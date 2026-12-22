@@ -1,0 +1,75 @@
+# Bookly
+
+Multi-tenant appointment booking SaaS for service businesses. Customers book on a public page or through an AI assistant. Businesses manage services, staff, schedules, payments and customers.
+
+- Spec: `docs/ARCHITECTURE.md`
+- Build order: `docs/PHASES.md`
+- Design: `docs/design/DESIGN.md` (style), `docs/design/tokens.css` (Tailwind theme), `docs/design/IMPLEMENTATION-NOTES.md` (behaviour), `docs/design/screens/` (reference HTML and PNG)
+
+Check the current phase and step before starting work. If the code and the spec disagree, say so instead of choosing silently.
+
+## Stack
+
+- Turborepo, pnpm, TypeScript strict
+- `apps/web`: Next.js App Router, Tailwind, shadcn/ui restyled with our tokens, TanStack Query, AI SDK UI
+- `apps/api`: NestJS REST API
+- `apps/worker`: NestJS with BullMQ
+- `packages/scheduling`, `domain`, `db`, `ai`, `shared`, `emails`, `evals`
+- Self-hosted Supabase: PostgreSQL, Auth, Storage, Realtime. Do not use the Data API or Edge Functions.
+- Prisma, with raw SQL migrations for constraints, RLS, roles and functions
+- OpenAI through the AI SDK, only in `packages/ai`. Model names come from env, never hard-coded.
+- Stripe Connect and Billing (test mode), Resend, Langfuse Cloud
+- Dokploy on a VPS, GHCR, GitHub Actions
+
+Check the official docs for the installed version of Prisma, Supabase, Stripe, AI SDK and Next.js. Do not rely on memory for their APIs.
+
+## Non-negotiable rules
+
+1. **PostgreSQL prevents double bookings.** Never remove or weaken `appointments_no_overlap`, or replace it with a check in code. Handle error `23P01` as `SLOT_TAKEN`.
+2. **Tenant tables only through `withTenant()`.** The app connects as `bookly_app`, never as an owner, superuser or service role. Every tenant table has `tenant_id`, RLS and composite foreign keys. New `SECURITY DEFINER` functions need approval.
+3. **One booking service.** The page, dashboard and assistant all use `packages/domain`. Appointment status changes only through its state machine.
+4. **Time.** Store appointments in UTC and working hours in local time with the business time zone. No date arithmetic on raw `Date` objects. `packages/scheduling` never reads the clock; pass `now` in.
+5. **Money.** Integer minor units with a currency. Only a verified webhook confirms a payment.
+6. **Everything external is idempotent.** Webhooks, refunds, emails and booking creation must be safe to repeat. Never call an external service inside a database transaction.
+7. **The assistant cannot commit changes.** Its tools read or propose. Only the customer's confirm request executes. The tenant and customer identity come from the server, never from the model. The insights chat uses fixed read-only tools that return totals, never model-written SQL.
+8. **Validate inputs** with Zod schemas from `packages/shared`: requests, jobs, webhooks and model output.
+9. **No secrets or customer data** in code, logs or traces.
+
+## Conventions
+
+- One NestJS module per domain. Controllers stay thin; logic lives in `packages/domain`.
+- Typed domain errors, mapped to HTTP responses in one filter.
+- Plan limits come from the `PLANS` config, never from scattered checks.
+- Archive services and staff; do not delete them.
+- Migrations must work with the previous app version. Review Prisma's generated SQL before committing, because it may try to drop objects it does not know about.
+- Tests use real PostgreSQL, not mocks, for booking, tenancy and payments. Every rule above has a test that tries to break it.
+- Comments explain why, not what.
+
+## Design rules
+
+- Order of authority: `ARCHITECTURE.md`, then `IMPLEMENTATION-NOTES.md`, then `DESIGN.md`, then the mocks. Sample data in the mocks is not a requirement.
+- The exported HTML is a visual reference. Do not paste it into the app.
+- Use design tokens only, never raw colour values in components.
+- shadcn/ui provides behaviour and structure, not the look. Restyle each component to match the mocks as soon as it is added: height, radius, selected state, no borders or shadows. Never ship the default style. Add components only when needed, and do not use shadcn blocks or page templates.
+- `docs/design/tokens.css` is the only theme. When `shadcn init` or `add` generates colours, radii or a dark theme, delete them.
+- In shadcn, `accent` means the hover background. Our brand colour is `primary`.
+- Build these ourselves, with no shadcn version: service tile, staff option, day selector, time tile, booking summary, calendar grid and appointment block. Single-choice tiles are real radio groups.
+- The accent colour is replaceable per business. Check contrast and choose light or dark text for it.
+- For each UI step, take Playwright screenshots at 390px and 1440px, compare them with the mocks, and fix the differences.
+
+## Commands
+
+(Fill in as they are created.)
+
+- `pnpm dev`, `pnpm lint`, `pnpm typecheck`, `pnpm test`
+- `pnpm e2e` – Playwright
+- `pnpm eval` – assistant evals
+- `pnpm db:migrate`, `pnpm db:seed`
+
+## Working style
+
+- Work on one step at a time. State a short plan first. Wait for approval when the step changes the schema, security, payments or assistant tools.
+- When finished, run lint, typecheck and tests, tick the step in `docs/PHASES.md`, and summarise changes and open questions.
+- Never skip, weaken or delete a failing test to make a step pass.
+- Ask before adding a dependency that is not in the stack.
+- Do not build anything from the "Not in v1" list.

@@ -1,0 +1,57 @@
+# Design implementation notes
+
+Behaviour and corrections that the mocks do not show. Where a mock and this file disagree, follow this file.
+
+## All screens
+
+- Selected items use the solid accent. All text and icons inside them, including secondary text, use the light on-accent colour with WCAG AA contrast.
+- Selected and unselected tiles are the same size.
+- Minimum text size is 14px. Times and prices use tabular numerals.
+- Status is never shown by colour alone.
+- Staff colours appear only in the dashboard, never on customer pages. They repeat when there are more staff than colours.
+- Every screen needs loading, empty, error, disabled and focus states.
+- Dates and times follow the business locale and time zone.
+
+## Booking page
+
+- Mobile: while the summary is off screen, show a floating bottom bar with the chosen time, price and "Continue". Hide it when the full summary is visible.
+- Day selector: add previous and next week buttons and a "Pick a date" option.
+- Price lines: labels on the left, amounts aligned right.
+- "Continue" leads to name and email. The slot is held after that, with a visible countdown while the customer pays.
+- If the slot is taken, say so and show the nearest free times.
+- Show "Book by chat" and deposits only when the business's plan includes them. Show the "Powered by Bookly" badge on the Free plan.
+
+## Calendar
+
+- Position and size blocks from real start and end times.
+- Blocks of 45 minutes or less show only the time and customer name. Text is never cut off.
+- Confirmed: single check icon. Completed: double check icon, with the block slightly faded.
+- Cancelled: a narrow strip on the right edge of the column (about 20% of its width), icon only, with details on click. A new appointment in the same time uses the remaining width.
+- Icon-only statuses need a tooltip and a screen reader label.
+- The current-time line runs in front of all blocks.
+- "Mark no-show" is available only after the start time.
+- The side panel opens only when an appointment is selected.
+- With more than five staff, keep a minimum column width and scroll sideways. The time column and staff names stay fixed.
+- On mobile, show one staff member at a time with a switcher.
+
+## Schedule editor
+
+- Breaks have editable start and end fields, plus "Add break" and remove.
+- Save is disabled while any error exists. The save bar sticks to the bottom of the window.
+- If new hours or time off overlap existing appointments, list them before saving. Never cancel them automatically.
+- Add a link back to the staff list.
+
+## Analytics
+
+- "Last month" means the previous calendar month. Always show the exact date range used.
+- List staff in calendar order, not by score.
+- Show changes in rates as percentage points, for example "-1.1 pp".
+- Chart values, axis and labels come from the same data. The mock's peak of 18 does not match its bars.
+- CSV export and the insights chat appear only on the Business plan.
+
+## AI chat
+
+- Header label: "AI booking assistant".
+- After "Confirm and pay deposit", collect name and email, then hold the slot and take payment.
+- Once a time is chosen, earlier time tiles become inactive.
+- The confirmation card is built from database values, never from model text.

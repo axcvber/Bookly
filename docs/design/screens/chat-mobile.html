@@ -1,0 +1,241 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Atelier Nord — AI Booking Chat</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#005136',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#0D6B4A',
+        'on-primary-container': '#FFFFFF',
+        'primary-tint': '#E8FFEF',
+        'on-primary-tint': '#002114',
+        'secondary': '#5E5E5E',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#E4E2E2',
+        'on-secondary-container': '#1B1C1C',
+        'error': '#BB161D',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#410003',
+        'background': '#FBF9F9',
+        'on-background': '#1B1C1C',
+        'surface': '#FBF9F9',
+        'surface-dim': '#DBDAD9',
+        'surface-bright': '#FFFFFF',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F5F3F3',
+        'surface-container': '#EFEDED',
+        'surface-container-high': '#E9E8E7',
+        'surface-container-highest': '#E3E2E2',
+        'on-surface': '#1B1C1C',
+        'on-surface-variant': '#464747',
+        'outline': '#5E5E5E',
+        'outline-variant': '#C7C6C6',
+        'inverse-surface': '#303031',
+        'inverse-on-surface': '#F2F0F0',
+        'staff-blue': '#2151DA',
+        'on-staff-blue': '#FFFFFF',
+        'staff-blue-container': '#D6E4FF',
+        'on-staff-blue-container': '#001551',
+        'staff-violet': '#7331DF',
+        'on-staff-violet': '#FFFFFF',
+        'staff-violet-container': '#EBDDFF',
+        'on-staff-violet-container': '#250059',
+        'staff-berry': '#B81059',
+        'on-staff-berry': '#FFFFFF',
+        'staff-berry-container': '#FFD6E7',
+        'on-staff-berry-container': '#3F0019',
+        'staff-orange': '#AC3400',
+        'on-staff-orange': '#FFFFFF',
+        'staff-orange-container': '#FFE2CC',
+        'on-staff-orange-container': '#390C00',
+        'staff-gold': '#755B00',
+        'on-staff-gold': '#FFFFFF',
+        'staff-gold-container': '#FFF0B3',
+        'on-staff-gold-container': '#261E00',
+      },
+      borderRadius: {
+        'DEFAULT': '14px',
+        'tile': '14px',
+        'button': '14px',
+        'panel': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'panel-pad': '20px',
+        'panel-gap': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+        'control-height': '52px',
+        'booking-max': '1200px',
+      },
+      fontFamily: {
+        'display': ['"Hanken Grotesk"', 'sans-serif'],
+        'headline': ['"Hanken Grotesk"', 'sans-serif'],
+        'title': ['"Hanken Grotesk"', 'sans-serif'],
+        'body': ['"Hanken Grotesk"', 'sans-serif'],
+        'label': ['"Hanken Grotesk"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-strong': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-lg': ['16px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'tile-select': '150ms',
+        'button-press': '100ms',
+        'panel-enter': '220ms',
+        'panel-exit': '150ms',
+      },
+      transitionDelay: {
+        'tile-select': '0ms',
+        'button-press': '0ms',
+        'panel-enter': '0ms',
+        'panel-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'tile-select': 'cubic-bezier(0.2, 0, 0, 1)',
+        'button-press': 'ease-out',
+        'panel-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'panel-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface-container text-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-surface-container flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Header -->
+    <header class="sticky top-0 z-20 bg-surface-container-lowest p-gutter-lg flex items-center justify-between gap-gutter-sm">
+      <div class="flex items-center gap-gutter-sm min-w-0">
+        <div class="w-9 h-9 rounded-tile bg-primary text-on-primary flex items-center justify-center shrink-0" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M6 22V13C6 8.58172 9.58172 5 14 5C18.4183 5 22 8.58172 22 13V22" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path>
+            <path d="M10.5 22V14C10.5 12.067 12.067 10.5 14 10.5C15.933 10.5 17.5 12.067 17.5 14V22" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path>
+          </svg>
+        </div>
+        <h1 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Atelier Nord</h1>
+      </div>
+
+      <a href="#booking-form" class="font-label text-label-md text-primary hover:underline shrink-0" data-design-text-token="label-md">
+        Use the booking form
+      </a>
+    </header>
+
+    <!-- Chat Thread -->
+    <main class="flex-1 p-gutter-lg flex flex-col gap-gutter-lg">
+
+      <!-- Customer Request -->
+      <!-- COMPONENT: message-bubble-outgoing -->
+      <div data-component-id="message-bubble-outgoing" data-component-type="message-bubble" data-component-variant="outgoing" class="self-end max-w-[85%] p-gutter-lg rounded-panel bg-primary text-on-primary">
+        <p class="font-body text-body-md text-on-primary" data-design-text-token="body-md">
+          A haircut with Maren tomorrow after 15:00
+        </p>
+      </div>
+
+      <!-- Assistant Time Options -->
+      <!-- COMPONENT: message-bubble-incoming -->
+      <div data-component-id="message-bubble-incoming" data-component-type="message-bubble" data-component-variant="incoming" class="self-start w-full p-gutter-lg rounded-panel bg-surface-container-lowest text-on-surface flex flex-col gap-gutter-md">
+        <p class="font-body text-body-md text-on-surface" data-design-text-token="body-md">
+          Maren has three openings tomorrow afternoon:
+        </p>
+
+        <div class="grid grid-cols-3 gap-gutter-sm">
+          <!-- COMPONENT: time-tile-default -->
+          <button data-component-id="time-tile-default" data-component-type="time-tile" data-component-variant="default" type="button" aria-pressed="false" class="h-control-height px-3 rounded-tile bg-surface-container-low text-on-surface inline-flex items-center justify-center transition-colors duration-tile-select ease-tile-select hover:bg-surface-container">
+            <span class="font-label text-label-lg tabular-nums" data-design-text-token="label-lg">15:15</span>
+          </button>
+
+          <!-- COMPONENT: time-tile-selected -->
+          <button data-component-id="time-tile-selected" data-component-type="time-tile" data-component-variant="selected" type="button" aria-pressed="true" class="h-control-height px-3 rounded-tile bg-primary text-on-primary inline-flex items-center justify-center transition-colors duration-tile-select ease-tile-select">
+            <span class="font-label text-label-lg tabular-nums text-on-primary" data-design-text-token="label-lg">16:00</span>
+          </button>
+
+          <!-- COMPONENT: time-tile-default -->
+          <button data-component-id="time-tile-default" data-component-type="time-tile" data-component-variant="default" type="button" aria-pressed="false" class="h-control-height px-3 rounded-tile bg-surface-container-low text-on-surface inline-flex items-center justify-center transition-colors duration-tile-select ease-tile-select hover:bg-surface-container">
+            <span class="font-label text-label-lg tabular-nums" data-design-text-token="label-lg">17:30</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Customer Picks 16:00 -->
+      <!-- COMPONENT: message-bubble-outgoing -->
+      <div data-component-id="message-bubble-outgoing" data-component-type="message-bubble" data-component-variant="outgoing" class="self-end px-gutter-lg py-gutter-md rounded-panel bg-primary text-on-primary">
+        <span class="font-body text-body-strong tabular-nums text-on-primary" data-design-text-token="body-strong">16:00</span>
+      </div>
+
+      <!-- Solid Accent Confirmation Block -->
+      <section aria-label="Booking confirmation" class="rounded-panel bg-primary text-on-primary p-panel-pad flex flex-col gap-gutter-md">
+        <div class="flex flex-col gap-0.5">
+          <span class="font-display text-display-lg-mobile text-on-primary tabular-nums" data-design-text-token="display-lg-mobile">16:00–16:45</span>
+          <span class="font-body text-body-strong text-on-primary" data-design-text-token="body-strong">Wed 23 December</span>
+        </div>
+
+        <div class="flex items-center justify-between gap-gutter-sm py-2 border-t border-b border-on-primary/20">
+          <div class="flex flex-col">
+            <span class="font-body text-body-strong text-on-primary" data-design-text-token="body-strong">Architectural haircut</span>
+            <div class="flex items-center gap-1.5 mt-0.5">
+              <img src="images/maren.jpg" alt="Maren" class="w-5 h-5 rounded-full object-cover">
+              <span class="font-label text-label-md text-on-primary" data-design-text-token="label-md">Maren</span>
+            </div>
+          </div>
+          <div class="flex flex-col items-end">
+            <span class="font-title text-title-md text-on-primary tabular-nums" data-design-text-token="title-md">€85</span>
+            <span class="font-label text-label-md text-on-primary tabular-nums" data-design-text-token="label-md">€25 deposit</span>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-gutter-sm">
+          <button type="button" class="w-full h-control-height px-5 rounded-button bg-surface-container-lowest text-primary inline-flex items-center justify-center transition-all duration-button-press ease-button-press hover:bg-primary-tint active:scale-[0.98]">
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Confirm and pay deposit</span>
+          </button>
+          <button type="button" class="w-full h-control-height px-5 rounded-button bg-primary-container text-on-primary-container inline-flex items-center justify-center transition-all duration-button-press ease-button-press active:scale-[0.98]">
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Change</span>
+          </button>
+        </div>
+      </section>
+
+      <p class="font-label text-label-md text-on-surface-variant text-center" data-design-text-token="label-md">
+        Nothing is booked until you confirm.
+      </p>
+
+    </main>
+
+    <!-- Bottom Text Input -->
+    <footer class="sticky bottom-0 z-20 bg-surface-container-lowest p-gutter-md flex items-center gap-gutter-sm">
+      <input type="text" aria-label="Message Atelier Nord" placeholder="Ask or type a time..." class="h-control-height flex-1 min-w-0 px-4 rounded-tile bg-surface-container-low border-0 text-body-md text-on-surface placeholder:text-on-surface-variant focus:ring-2 focus:ring-primary">
+      <button type="button" aria-label="Send message" class="h-control-height w-control-height rounded-button bg-primary text-on-primary inline-flex items-center justify-center shrink-0 transition-all duration-button-press ease-button-press hover:bg-primary-container active:scale-[0.98]">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_upward</span>
+      </button>
+    </footer>
+
+  </div>
+
+
+</body></html>

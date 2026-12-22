@@ -1,0 +1,138 @@
+/* Bookly Blocks: Tailwind CSS v4 theme, generated from DESIGN.md.
+ * A business accent overrides --color-primary, --color-primary-container and
+ * their on-* pairs at runtime, plus --color-primary-tint and its on-* pair. Check contrast before applying it. */
+
+@theme {
+  --font-sans: "Hanken Grotesk", sans-serif;
+
+  --color-primary: #005136;
+  --color-on-primary: #FFFFFF;
+  --color-primary-container: #0D6B4A;
+  --color-on-primary-container: #FFFFFF;
+  --color-primary-tint: #E8FFEF;
+  --color-on-primary-tint: #002114;
+  --color-secondary-container: #E4E2E2;
+  --color-on-secondary-container: #1B1C1C;
+  --color-error: #BB161D;
+  --color-on-error: #FFFFFF;
+  --color-error-container: #FFDAD6;
+  --color-on-error-container: #410003;
+  --color-background: #EFEDED;
+  --color-on-background: #1B1C1C;
+  --color-surface: #FBF9F9;
+  --color-surface-dim: #DBDAD9;
+  --color-surface-bright: #FFFFFF;
+  --color-surface-container-lowest: #FFFFFF;
+  --color-surface-container-low: #F5F3F3;
+  --color-surface-container: #EFEDED;
+  --color-surface-container-high: #E9E8E7;
+  --color-surface-container-highest: #E3E2E2;
+  --color-on-surface: #1B1C1C;
+  --color-on-surface-variant: #464747;
+  --color-outline: #5E5E5E;
+  --color-outline-variant: #C7C6C6;
+  --color-inverse-surface: #303031;
+  --color-inverse-on-surface: #F2F0F0;
+  --color-staff-blue: #2151DA;
+  --color-on-staff-blue: #FFFFFF;
+  --color-staff-blue-container: #D6E4FF;
+  --color-on-staff-blue-container: #001551;
+  --color-staff-violet: #7331DF;
+  --color-on-staff-violet: #FFFFFF;
+  --color-staff-violet-container: #EBDDFF;
+  --color-on-staff-violet-container: #250059;
+  --color-staff-berry: #B81059;
+  --color-on-staff-berry: #FFFFFF;
+  --color-staff-berry-container: #FFD6E7;
+  --color-on-staff-berry-container: #3F0019;
+  --color-staff-orange: #AC3400;
+  --color-on-staff-orange: #FFFFFF;
+  --color-staff-orange-container: #FFE2CC;
+  --color-on-staff-orange-container: #390C00;
+  --color-staff-gold: #755B00;
+  --color-on-staff-gold: #FFFFFF;
+  --color-staff-gold-container: #FFF0B3;
+  --color-on-staff-gold-container: #261E00;
+
+  --text-display-lg: 36px;
+  --text-display-lg--line-height: 42px;
+  --text-display-lg--letter-spacing: -0.75px;
+  --text-display-lg--font-weight: 700;
+  --text-display-lg-mobile: 28px;
+  --text-display-lg-mobile--line-height: 34px;
+  --text-display-lg-mobile--letter-spacing: -0.5px;
+  --text-display-lg-mobile--font-weight: 700;
+  --text-headline-lg: 24px;
+  --text-headline-lg--line-height: 30px;
+  --text-headline-lg--letter-spacing: -0.4px;
+  --text-headline-lg--font-weight: 700;
+  --text-headline-md: 20px;
+  --text-headline-md--line-height: 26px;
+  --text-headline-md--letter-spacing: -0.3px;
+  --text-headline-md--font-weight: 700;
+  --text-title-md: 18px;
+  --text-title-md--line-height: 24px;
+  --text-title-md--letter-spacing: -0.2px;
+  --text-title-md--font-weight: 700;
+  --text-body-md: 16px;
+  --text-body-md--line-height: 24px;
+  --text-body-md--letter-spacing: 0px;
+  --text-body-md--font-weight: 400;
+  --text-body-strong: 16px;
+  --text-body-strong--line-height: 24px;
+  --text-body-strong--letter-spacing: 0px;
+  --text-body-strong--font-weight: 600;
+  --text-label-lg: 16px;
+  --text-label-lg--line-height: 20px;
+  --text-label-lg--letter-spacing: 0px;
+  --text-label-lg--font-weight: 600;
+  --text-label-md: 14px;
+  --text-label-md--line-height: 20px;
+  --text-label-md--letter-spacing: 0px;
+  --text-label-md--font-weight: 500;
+
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 12px;
+  --spacing-gutter-lg: 16px;
+  --spacing-panel-pad: 20px;
+  --spacing-panel-gap: 24px;
+  --spacing-section: 32px;
+  --spacing-page-margin: 20px;
+  --spacing-control-height: 52px;
+  --container-booking: 1200px;
+
+  --radius-tile: 14px;
+  --radius-button: 14px;
+  --radius-panel: 20px;
+
+  /* shadcn/ui names mapped to Bookly tokens. --color-primary and
+     --color-background above are shared. The design system's grey "secondary"
+     (#5E5E5E) is available as "outline", because shadcn uses that name. */
+  --color-foreground: var(--color-on-surface);
+  --color-card: var(--color-surface-container-lowest);
+  --color-card-foreground: var(--color-on-surface);
+  --color-popover: var(--color-surface-container-lowest);
+  --color-popover-foreground: var(--color-on-surface);
+  --color-primary-foreground: var(--color-on-primary);
+  --color-secondary: var(--color-primary-tint);
+  --color-secondary-foreground: var(--color-on-primary-tint);
+  --color-muted: var(--color-surface-container-low);
+  --color-muted-foreground: var(--color-on-surface-variant);
+  --color-accent: var(--color-surface-container-high);
+  --color-accent-foreground: var(--color-on-surface);
+  --color-destructive: var(--color-error);
+  --color-destructive-foreground: var(--color-on-error);
+  --color-border: var(--color-outline-variant);
+  --color-input: var(--color-outline-variant);
+  --color-ring: var(--color-primary);
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+
+  --shadow-floating: 0 10px 28px -6px rgb(27 28 28 / 0.14);
+
+  --ease-enter: cubic-bezier(0.2, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 1, 1);
+}

@@ -1,0 +1,479 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Atelier Nord — Analytics</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#005136',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#0D6B4A',
+        'on-primary-container': '#FFFFFF',
+        'primary-tint': '#E8FFEF',
+        'on-primary-tint': '#002114',
+        'secondary': '#5E5E5E',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#E4E2E2',
+        'on-secondary-container': '#1B1C1C',
+        'error': '#BB161D',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#410003',
+        'background': '#FBF9F9',
+        'on-background': '#1B1C1C',
+        'surface': '#FBF9F9',
+        'surface-dim': '#DBDAD9',
+        'surface-bright': '#FFFFFF',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F5F3F3',
+        'surface-container': '#EFEDED',
+        'surface-container-high': '#E9E8E7',
+        'surface-container-highest': '#E3E2E2',
+        'on-surface': '#1B1C1C',
+        'on-surface-variant': '#464747',
+        'outline': '#5E5E5E',
+        'outline-variant': '#C7C6C6',
+        'inverse-surface': '#303031',
+        'inverse-on-surface': '#F2F0F0',
+        'staff-blue': '#2151DA',
+        'on-staff-blue': '#FFFFFF',
+        'staff-blue-container': '#D6E4FF',
+        'on-staff-blue-container': '#001551',
+        'staff-violet': '#7331DF',
+        'on-staff-violet': '#FFFFFF',
+        'staff-violet-container': '#EBDDFF',
+        'on-staff-violet-container': '#250059',
+        'staff-berry': '#B81059',
+        'on-staff-berry': '#FFFFFF',
+        'staff-berry-container': '#FFD6E7',
+        'on-staff-berry-container': '#3F0019',
+        'staff-orange': '#AC3400',
+        'on-staff-orange': '#FFFFFF',
+        'staff-orange-container': '#FFE2CC',
+        'on-staff-orange-container': '#390C00',
+        'staff-gold': '#755B00',
+        'on-staff-gold': '#FFFFFF',
+        'staff-gold-container': '#FFF0B3',
+        'on-staff-gold-container': '#261E00',
+      },
+      borderRadius: {
+        'DEFAULT': '14px',
+        'tile': '14px',
+        'button': '14px',
+        'panel': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'panel-pad': '20px',
+        'panel-gap': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+        'control-height': '52px',
+        'booking-max': '1200px',
+      },
+      fontFamily: {
+        'display': ['"Hanken Grotesk"', 'sans-serif'],
+        'headline': ['"Hanken Grotesk"', 'sans-serif'],
+        'title': ['"Hanken Grotesk"', 'sans-serif'],
+        'body': ['"Hanken Grotesk"', 'sans-serif'],
+        'label': ['"Hanken Grotesk"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-strong': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-lg': ['16px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'tile-select': '150ms',
+        'button-press': '100ms',
+        'panel-enter': '220ms',
+        'panel-exit': '150ms',
+      },
+      transitionDelay: {
+        'tile-select': '0ms',
+        'button-press': '0ms',
+        'panel-enter': '0ms',
+        'panel-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'tile-select': 'cubic-bezier(0.2, 0, 0, 1)',
+        'button-press': 'ease-out',
+        'panel-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'panel-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface-container text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] w-full flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Slim Left Navigation -->
+    <aside class="w-56 shrink-0 bg-surface-container-lowest p-panel-pad flex flex-col gap-section">
+      <div class="flex items-center gap-gutter-md">
+        <div class="w-10 h-10 rounded-tile bg-primary text-on-primary flex items-center justify-center shrink-0" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M6 22V13C6 8.58172 9.58172 5 14 5C18.4183 5 22 8.58172 22 13V22" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path>
+            <path d="M10.5 22V14C10.5 12.067 12.067 10.5 14 10.5C15.933 10.5 17.5 12.067 17.5 14V22" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path>
+          </svg>
+        </div>
+        <div class="flex flex-col min-w-0">
+          <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Atelier Nord</span>
+          <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Studio admin</span>
+        </div>
+      </div>
+
+      <nav aria-label="Primary navigation" class="flex flex-col gap-gutter-xs">
+        <a href="#calendar" class="h-control-height px-gutter-md rounded-button text-on-surface flex items-center gap-gutter-md transition-colors duration-tile-select ease-tile-select hover:bg-surface-container-low">
+          <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">calendar_month</span>
+          <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Calendar</span>
+        </a>
+        <a href="#customers" class="h-control-height px-gutter-md rounded-button text-on-surface flex items-center gap-gutter-md transition-colors duration-tile-select ease-tile-select hover:bg-surface-container-low">
+          <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">group</span>
+          <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Customers</span>
+        </a>
+        <a href="#services" class="h-control-height px-gutter-md rounded-button text-on-surface flex items-center gap-gutter-md transition-colors duration-tile-select ease-tile-select hover:bg-surface-container-low">
+          <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">content_cut</span>
+          <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Services</span>
+        </a>
+        <a href="#staff" class="h-control-height px-gutter-md rounded-button text-on-surface flex items-center gap-gutter-md transition-colors duration-tile-select ease-tile-select hover:bg-surface-container-low">
+          <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">badge</span>
+          <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Staff</span>
+        </a>
+        <a href="#analytics" aria-current="page" class="h-control-height px-gutter-md rounded-button bg-primary text-on-primary flex items-center gap-gutter-md transition-colors duration-tile-select ease-tile-select">
+          <span class="material-symbols-outlined text-[20px] text-on-primary" aria-hidden="true">bar_chart</span>
+          <span class="font-label text-label-lg text-on-primary" data-design-text-token="label-lg">Analytics</span>
+        </a>
+        <a href="#settings" class="h-control-height px-gutter-md rounded-button text-on-surface flex items-center gap-gutter-md transition-colors duration-tile-select ease-tile-select hover:bg-surface-container-low">
+          <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">settings</span>
+          <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Settings</span>
+        </a>
+      </nav>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 min-w-0 p-panel-pad flex flex-col gap-panel-gap">
+
+      <!-- Top Bar -->
+      <header class="bg-surface-container-lowest rounded-panel p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-lg">
+        <div class="flex flex-wrap items-center gap-gutter-md">
+          <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Analytics</h1>
+          <div class="px-gutter-lg py-2 rounded-tile bg-surface-container-low flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">date_range</span>
+            <span class="font-body text-body-strong text-on-surface" data-design-text-token="body-strong">Last 30 days</span>
+            <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">vs previous 30 days</span>
+          </div>
+        </div>
+
+        <!-- COMPONENT: button-secondary -->
+        <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="h-control-height px-6 rounded-button bg-primary-tint text-on-primary-tint inline-flex items-center justify-center gap-2 transition-all duration-button-press ease-button-press hover:bg-secondary-container active:scale-[0.98]">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">download</span>
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">Export CSV</span>
+        </button>
+      </header>
+
+      <!-- Content Grid: Main Metrics + Right AI Panel -->
+      <div class="grid grid-cols-1 xl:grid-cols-[1fr_360px] gap-panel-gap items-start">
+
+        <!-- Left Metrics & Charts -->
+        <main class="flex flex-col gap-panel-gap min-w-0">
+
+          <!-- Four Key Figures -->
+          <section aria-label="Key metrics" class="grid grid-cols-2 lg:grid-cols-4 gap-gutter-lg">
+            <div class="bg-surface-container-lowest rounded-panel p-panel-pad flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Bookings</span>
+              <span class="font-display text-display-lg text-on-surface tabular-nums" data-design-text-token="display-lg">342</span>
+              <span class="font-label text-label-md text-primary tabular-nums" data-design-text-token="label-md">+14% vs prev 30d</span>
+            </div>
+            <div class="bg-surface-container-lowest rounded-panel p-panel-pad flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Revenue after refunds</span>
+              <span class="font-display text-display-lg text-on-surface tabular-nums" data-design-text-token="display-lg">€28,450</span>
+              <span class="font-label text-label-md text-primary tabular-nums" data-design-text-token="label-md">+11% vs prev 30d</span>
+            </div>
+            <div class="bg-surface-container-lowest rounded-panel p-panel-pad flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Cancellation rate</span>
+              <span class="font-display text-display-lg text-on-surface tabular-nums" data-design-text-token="display-lg">4.2%</span>
+              <span class="font-label text-label-md text-primary tabular-nums" data-design-text-token="label-md">-1.1% vs prev 30d</span>
+            </div>
+            <div class="bg-surface-container-lowest rounded-panel p-panel-pad flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">No-show rate</span>
+              <span class="font-display text-display-lg text-on-surface tabular-nums" data-design-text-token="display-lg">1.8%</span>
+              <span class="font-label text-label-md text-primary tabular-nums" data-design-text-token="label-md">-0.6% vs prev 30d</span>
+            </div>
+          </section>
+
+          <!-- Large Bookings-per-Day Bar Chart -->
+          <section aria-labelledby="daily-bookings-heading" class="bg-surface-container-lowest rounded-panel p-panel-pad flex flex-col gap-gutter-lg">
+            <div class="flex items-center justify-between gap-gutter-md">
+              <h2 id="daily-bookings-heading" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Bookings per day</h2>
+              <span class="font-label text-label-md text-on-surface-variant tabular-nums" data-design-text-token="label-md">Peak: 18 on Sat 19 Dec</span>
+            </div>
+
+            <div class="flex gap-gutter-md items-end">
+              <!-- Y-axis labels -->
+              <div class="h-44 flex flex-col justify-between text-right shrink-0">
+                <span class="font-label text-label-md text-on-surface-variant tabular-nums" data-design-text-token="label-md">20</span>
+                <span class="font-label text-label-md text-on-surface-variant tabular-nums" data-design-text-token="label-md">10</span>
+                <span class="font-label text-label-md text-on-surface-variant tabular-nums" data-design-text-token="label-md">0</span>
+              </div>
+
+              <!-- 30 Bars -->
+              <div class="flex-1 flex flex-col gap-gutter-sm min-w-0">
+                <div class="h-44 grid grid-cols-[repeat(30,minmax(0,1fr))] items-end gap-1">
+                  <div class="rounded-t-sm bg-primary/80" style="height: 45%;"></div>
+                  <div class="rounded-t-sm bg-primary/80" style="height: 55%;"></div>
+                  <div class="rounded-t-sm bg-primary/80" style="height: 65%;"></div>
+                  <div class="rounded-t-sm bg-primary/80" style="height: 50%;"></div>
+                  <div class="rounded-t-sm bg-primary/80" style="height: 75%;"></div>
+                  <div class="rounded-t-sm bg-primary" style="height: 85%;"></div>
+                  <div class="rounded-t-sm bg-surface-container-highest" style="height: 15%;"></div>
+                  <div class="rounded-t-sm bg-primary/80" style="height: 50%;"></div>
+                  <div class="rounded-t-sm bg-primary/80" style="height: 60%;"></div>
+                  <div class="rounded-t-sm bg-primary/80" style="height: 70%;"></div>
+                  <div class="rounded-t-sm bg-primary/80" style="height: 65%;"></div>
+                  <div class="rounded-t-sm bg-primary/80" style="height: 80%;"></div>
+                  <div class="rounded-t-sm bg-primary" style="height: 88%;"></div>
+                  <div class="rounded-t-sm bg-surface-container-highest" style="height: 12%;"></div>
+                  <div class="rounded-t-sm bg-primary/80" style="height: 55%;"></div>
+                  <div class="rounded-t-sm bg-primary/80" style="height: 62%;"></div>
+                  <div class="rounded-t-sm bg-primary/80" style="height: 74%;"></div>
+                  <div class="rounded-t-sm bg-primary/80" style="height: 68%;"></div>
+                  <div class="rounded-t-sm bg-primary/80" style="height: 82%;"></div>
+                  <div class="rounded-t-sm bg-primary" style="height: 90%;"></div>
+                  <div class="rounded-t-sm bg-surface-container-highest" style="height: 18%;"></div>
+                  <div class="rounded-t-sm bg-primary/80" style="height: 60%;"></div>
+                  <div class="rounded-t-sm bg-primary/80" style="height: 72%;"></div>
+                  <div class="rounded-t-sm bg-primary/80" style="height: 78%;"></div>
+                  <div class="rounded-t-sm bg-primary/80" style="height: 74%;"></div>
+                  <div class="rounded-t-sm bg-primary" style="height: 86%;"></div>
+                  <div class="rounded-t-sm bg-primary" style="height: 92%;"></div>
+                  <div class="rounded-t-sm bg-surface-container-highest" style="height: 15%;"></div>
+                  <div class="rounded-t-sm bg-primary/80" style="height: 65%;"></div>
+                  <div class="rounded-t-sm bg-primary" style="height: 76%;"></div>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="font-label text-label-md text-on-surface-variant tabular-nums" data-design-text-token="label-md">23 Nov</span>
+                  <span class="font-label text-label-md text-on-surface-variant tabular-nums" data-design-text-token="label-md">30 Nov</span>
+                  <span class="font-label text-label-md text-on-surface-variant tabular-nums" data-design-text-token="label-md">7 Dec</span>
+                  <span class="font-label text-label-md text-on-surface-variant tabular-nums" data-design-text-token="label-md">14 Dec</span>
+                  <span class="font-label text-label-md text-on-surface-variant tabular-nums" data-design-text-token="label-md">22 Dec</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Popular Services & Staff Utilisation -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-panel-gap">
+            <!-- Popular services -->
+            <section aria-labelledby="popular-services-heading" class="bg-surface-container-lowest rounded-panel p-panel-pad flex flex-col gap-gutter-lg">
+              <h2 id="popular-services-heading" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Popular services</h2>
+              <div class="flex flex-col gap-gutter-md">
+                <div class="flex flex-col gap-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-body text-body-strong text-on-surface" data-design-text-token="body-strong">Architectural haircut</span>
+                    <span class="font-label text-label-md text-on-surface-variant tabular-nums" data-design-text-token="label-md">148 bookings</span>
+                  </div>
+                  <div class="h-3 rounded-full bg-surface-container-low overflow-hidden">
+                    <div class="h-full rounded-full bg-primary" style="width: 86%;"></div>
+                  </div>
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-body text-body-strong text-on-surface" data-design-text-token="body-strong">Balayage &amp; gloss</span>
+                    <span class="font-label text-label-md text-on-surface-variant tabular-nums" data-design-text-token="label-md">84 bookings</span>
+                  </div>
+                  <div class="h-3 rounded-full bg-surface-container-low overflow-hidden">
+                    <div class="h-full rounded-full bg-primary" style="width: 52%;"></div>
+                  </div>
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-body text-body-strong text-on-surface" data-design-text-token="body-strong">Scalp therapy</span>
+                    <span class="font-label text-label-md text-on-surface-variant tabular-nums" data-design-text-token="label-md">62 bookings</span>
+                  </div>
+                  <div class="h-3 rounded-full bg-surface-container-low overflow-hidden">
+                    <div class="h-full rounded-full bg-primary" style="width: 38%;"></div>
+                  </div>
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-body text-body-strong text-on-surface" data-design-text-token="body-strong">Fringe and neck trim</span>
+                    <span class="font-label text-label-md text-on-surface-variant tabular-nums" data-design-text-token="label-md">48 bookings</span>
+                  </div>
+                  <div class="h-3 rounded-full bg-surface-container-low overflow-hidden">
+                    <div class="h-full rounded-full bg-primary" style="width: 28%;"></div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Staff utilisation -->
+            <section aria-labelledby="staff-utilisation-heading" class="bg-surface-container-lowest rounded-panel p-panel-pad flex flex-col gap-gutter-lg">
+              <h2 id="staff-utilisation-heading" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Staff utilisation</h2>
+              <div class="flex flex-col gap-gutter-md">
+                <div class="flex flex-col gap-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-gutter-sm">
+                      <img src="images/maren.jpg" alt="Maren" class="w-6 h-6 rounded-full object-cover">
+                      <span class="font-body text-body-strong text-on-surface" data-design-text-token="body-strong">Maren</span>
+                    </div>
+                    <span class="font-label text-label-md text-on-surface tabular-nums" data-design-text-token="label-md">91%</span>
+                  </div>
+                  <div class="h-3 rounded-full bg-surface-container-low overflow-hidden">
+                    <div class="h-full rounded-full bg-staff-blue" style="width: 91%;"></div>
+                  </div>
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-gutter-sm">
+                      <img src="images/nadia.jpg" alt="Nadia" class="w-6 h-6 rounded-full object-cover">
+                      <span class="font-body text-body-strong text-on-surface" data-design-text-token="body-strong">Nadia</span>
+                    </div>
+                    <span class="font-label text-label-md text-on-surface tabular-nums" data-design-text-token="label-md">86%</span>
+                  </div>
+                  <div class="h-3 rounded-full bg-surface-container-low overflow-hidden">
+                    <div class="h-full rounded-full bg-staff-berry" style="width: 86%;"></div>
+                  </div>
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-gutter-sm">
+                      <img src="images/soren.jpg" alt="Soren" class="w-6 h-6 rounded-full object-cover">
+                      <span class="font-body text-body-strong text-on-surface" data-design-text-token="body-strong">Soren</span>
+                    </div>
+                    <span class="font-label text-label-md text-on-surface tabular-nums" data-design-text-token="label-md">78%</span>
+                  </div>
+                  <div class="h-3 rounded-full bg-surface-container-low overflow-hidden">
+                    <div class="h-full rounded-full bg-staff-violet" style="width: 78%;"></div>
+                  </div>
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-gutter-sm">
+                      <img src="images/ida.jpg" alt="Ida" class="w-6 h-6 rounded-full object-cover">
+                      <span class="font-body text-body-strong text-on-surface" data-design-text-token="body-strong">Ida</span>
+                    </div>
+                    <span class="font-label text-label-md text-on-surface tabular-nums" data-design-text-token="label-md">72%</span>
+                  </div>
+                  <div class="h-3 rounded-full bg-surface-container-low overflow-hidden">
+                    <div class="h-full rounded-full bg-staff-orange" style="width: 72%;"></div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </main>
+
+        <!-- Right Panel: Ask about your business -->
+        <aside aria-label="Ask about your business" class="bg-surface-container-lowest rounded-panel p-panel-pad flex flex-col gap-gutter-lg xl:sticky xl:top-5">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">auto_awesome</span>
+            <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Ask about your business</h2>
+          </div>
+
+          <div class="flex flex-col gap-gutter-md">
+            <!-- Owner Question -->
+            <!-- COMPONENT: message-bubble-outgoing -->
+            <div data-component-id="message-bubble-outgoing" data-component-type="message-bubble" data-component-variant="outgoing" class="self-end max-w-[90%] p-gutter-lg rounded-panel bg-primary text-on-primary">
+              <p class="font-body text-body-md text-on-primary" data-design-text-token="body-md">
+                Which service earned the most last month?
+              </p>
+            </div>
+
+            <!-- Assistant Answer -->
+            <!-- COMPONENT: message-bubble-incoming -->
+            <div data-component-id="message-bubble-incoming" data-component-type="message-bubble" data-component-variant="incoming" class="self-start w-full p-gutter-lg rounded-panel bg-surface-container-low text-on-surface flex flex-col gap-gutter-md">
+              <p class="font-body text-body-md text-on-surface" data-design-text-token="body-md">
+                <span class="font-body text-body-strong" data-design-text-token="body-strong">Architectural haircut</span> earned the most with <span class="font-body text-body-strong tabular-nums" data-design-text-token="body-strong">€12,580</span> across 148 bookings.
+              </p>
+              <span class="font-label text-label-md text-on-surface-variant tabular-nums" data-design-text-token="label-md">23 Nov – 22 Dec</span>
+
+              <!-- Small Bar Comparison -->
+              <div class="flex flex-col gap-gutter-sm pt-1">
+                <div class="flex flex-col gap-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Architectural haircut</span>
+                    <span class="font-label text-label-md text-on-surface tabular-nums" data-design-text-token="label-md">€12,580</span>
+                  </div>
+                  <div class="h-2.5 rounded-full bg-surface-container-highest overflow-hidden">
+                    <div class="h-full rounded-full bg-primary" style="width: 100%;"></div>
+                  </div>
+                </div>
+
+                <div class="flex flex-col gap-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Balayage &amp; gloss</span>
+                    <span class="font-label text-label-md text-on-surface-variant tabular-nums" data-design-text-token="label-md">€9,240</span>
+                  </div>
+                  <div class="h-2.5 rounded-full bg-surface-container-highest overflow-hidden">
+                    <div class="h-full rounded-full bg-secondary" style="width: 73%;"></div>
+                  </div>
+                </div>
+
+                <div class="flex flex-col gap-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Scalp therapy</span>
+                    <span class="font-label text-label-md text-on-surface-variant tabular-nums" data-design-text-token="label-md">€4,470</span>
+                  </div>
+                  <div class="h-2.5 rounded-full bg-surface-container-highest overflow-hidden">
+                    <div class="h-full rounded-full bg-secondary" style="width: 36%;"></div>
+                  </div>
+                </div>
+
+                <div class="flex flex-col gap-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Fringe and neck trim</span>
+                    <span class="font-label text-label-md text-on-surface-variant tabular-nums" data-design-text-token="label-md">€2,160</span>
+                  </div>
+                  <div class="h-2.5 rounded-full bg-surface-container-highest overflow-hidden">
+                    <div class="h-full rounded-full bg-secondary" style="width: 17%;"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Input Row -->
+          <div class="flex items-center gap-gutter-sm pt-2">
+            <input type="text" aria-label="Ask a question about your business" placeholder="Ask a question..." class="h-control-height flex-1 min-w-0 px-4 rounded-tile bg-surface-container-low border-0 text-body-md text-on-surface placeholder:text-on-surface-variant focus:ring-2 focus:ring-primary">
+            <button type="button" aria-label="Send question" class="h-control-height w-control-height rounded-button bg-primary text-on-primary inline-flex items-center justify-center shrink-0 transition-all duration-button-press ease-button-press hover:bg-primary-container active:scale-[0.98]">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_upward</span>
+            </button>
+          </div>
+        </aside>
+
+      </div>
+    </div>
+  </div>
+
+
+</body></html>

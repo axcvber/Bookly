@@ -1,0 +1,427 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Atelier Nord — Schedule Editor</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#005136',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#0D6B4A',
+        'on-primary-container': '#FFFFFF',
+        'primary-tint': '#E8FFEF',
+        'on-primary-tint': '#002114',
+        'secondary': '#5E5E5E',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#E4E2E2',
+        'on-secondary-container': '#1B1C1C',
+        'error': '#BB161D',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#410003',
+        'background': '#FBF9F9',
+        'on-background': '#1B1C1C',
+        'surface': '#FBF9F9',
+        'surface-dim': '#DBDAD9',
+        'surface-bright': '#FFFFFF',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F5F3F3',
+        'surface-container': '#EFEDED',
+        'surface-container-high': '#E9E8E7',
+        'surface-container-highest': '#E3E2E2',
+        'on-surface': '#1B1C1C',
+        'on-surface-variant': '#464747',
+        'outline': '#5E5E5E',
+        'outline-variant': '#C7C6C6',
+        'inverse-surface': '#303031',
+        'inverse-on-surface': '#F2F0F0',
+        'staff-blue': '#2151DA',
+        'on-staff-blue': '#FFFFFF',
+        'staff-blue-container': '#D6E4FF',
+        'on-staff-blue-container': '#001551',
+        'staff-violet': '#7331DF',
+        'on-staff-violet': '#FFFFFF',
+        'staff-violet-container': '#EBDDFF',
+        'on-staff-violet-container': '#250059',
+        'staff-berry': '#B81059',
+        'on-staff-berry': '#FFFFFF',
+        'staff-berry-container': '#FFD6E7',
+        'on-staff-berry-container': '#3F0019',
+        'staff-orange': '#AC3400',
+        'on-staff-orange': '#FFFFFF',
+        'staff-orange-container': '#FFE2CC',
+        'on-staff-orange-container': '#390C00',
+        'staff-gold': '#755B00',
+        'on-staff-gold': '#FFFFFF',
+        'staff-gold-container': '#FFF0B3',
+        'on-staff-gold-container': '#261E00',
+      },
+      borderRadius: {
+        'DEFAULT': '14px',
+        'tile': '14px',
+        'button': '14px',
+        'panel': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'panel-pad': '20px',
+        'panel-gap': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+        'control-height': '52px',
+        'booking-max': '1200px',
+      },
+      fontFamily: {
+        'display': ['"Hanken Grotesk"', 'sans-serif'],
+        'headline': ['"Hanken Grotesk"', 'sans-serif'],
+        'title': ['"Hanken Grotesk"', 'sans-serif'],
+        'body': ['"Hanken Grotesk"', 'sans-serif'],
+        'label': ['"Hanken Grotesk"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-strong': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-lg': ['16px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'tile-select': '150ms',
+        'button-press': '100ms',
+        'panel-enter': '220ms',
+        'panel-exit': '150ms',
+      },
+      transitionDelay: {
+        'tile-select': '0ms',
+        'button-press': '0ms',
+        'panel-enter': '0ms',
+        'panel-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'tile-select': 'cubic-bezier(0.2, 0, 0, 1)',
+        'button-press': 'ease-out',
+        'panel-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'panel-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface-container text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] w-full flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Slim Left Navigation -->
+    <aside class="w-56 shrink-0 bg-surface-container-lowest p-panel-pad flex flex-col gap-section">
+      <div class="flex items-center gap-gutter-md">
+        <div class="w-10 h-10 rounded-tile bg-primary text-on-primary flex items-center justify-center shrink-0" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M6 22V13C6 8.58172 9.58172 5 14 5C18.4183 5 22 8.58172 22 13V22" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path>
+            <path d="M10.5 22V14C10.5 12.067 12.067 10.5 14 10.5C15.933 10.5 17.5 12.067 17.5 14V22" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path>
+          </svg>
+        </div>
+        <div class="flex flex-col min-w-0">
+          <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Atelier Nord</span>
+          <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Studio admin</span>
+        </div>
+      </div>
+
+      <nav aria-label="Primary navigation" class="flex flex-col gap-gutter-xs">
+        <a href="#calendar" class="h-control-height px-gutter-md rounded-button text-on-surface flex items-center gap-gutter-md transition-colors duration-tile-select ease-tile-select hover:bg-surface-container-low">
+          <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">calendar_month</span>
+          <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Calendar</span>
+        </a>
+        <a href="#customers" class="h-control-height px-gutter-md rounded-button text-on-surface flex items-center gap-gutter-md transition-colors duration-tile-select ease-tile-select hover:bg-surface-container-low">
+          <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">group</span>
+          <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Customers</span>
+        </a>
+        <a href="#services" class="h-control-height px-gutter-md rounded-button text-on-surface flex items-center gap-gutter-md transition-colors duration-tile-select ease-tile-select hover:bg-surface-container-low">
+          <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">content_cut</span>
+          <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Services</span>
+        </a>
+        <a href="#staff" aria-current="page" class="h-control-height px-gutter-md rounded-button bg-primary text-on-primary flex items-center gap-gutter-md transition-colors duration-tile-select ease-tile-select">
+          <span class="material-symbols-outlined text-[20px] text-on-primary" aria-hidden="true">badge</span>
+          <span class="font-label text-label-lg text-on-primary" data-design-text-token="label-lg">Staff</span>
+        </a>
+        <a href="#analytics" class="h-control-height px-gutter-md rounded-button text-on-surface flex items-center gap-gutter-md transition-colors duration-tile-select ease-tile-select hover:bg-surface-container-low">
+          <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">bar_chart</span>
+          <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Analytics</span>
+        </a>
+        <a href="#settings" class="h-control-height px-gutter-md rounded-button text-on-surface flex items-center gap-gutter-md transition-colors duration-tile-select ease-tile-select hover:bg-surface-container-low">
+          <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">settings</span>
+          <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Settings</span>
+        </a>
+      </nav>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 min-w-0 p-panel-pad flex flex-col gap-panel-gap pb-24">
+
+      <!-- Maren Profile Header -->
+      <header class="bg-surface-container-lowest rounded-panel p-panel-pad flex flex-col gap-gutter-lg">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-lg">
+          <div class="flex items-center gap-gutter-lg">
+            <img src="images/maren.jpg" alt="Maren" class="w-16 h-16 rounded-full object-cover shrink-0">
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex items-center gap-gutter-sm">
+                <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Maren Lindholm</h1>
+                <span class="w-3 h-3 rounded-full bg-staff-blue inline-block" aria-hidden="true"></span>
+              </div>
+              <span class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Senior stylist · Schedule &amp; availability</span>
+            </div>
+          </div>
+
+          <!-- Bookable Switch -->
+          <div class="flex items-center gap-gutter-md bg-surface-container-low px-gutter-lg py-gutter-md rounded-tile">
+            <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Bookable online</span>
+            <button id="bookable-switch" type="button" role="switch" aria-checked="true" aria-label="Bookable online" class="w-12 h-7 rounded-full bg-primary p-1 inline-flex items-center justify-end transition-colors duration-tile-select ease-tile-select focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+              <span class="w-5 h-5 rounded-full bg-on-primary block"></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Assigned Services -->
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <span class="font-label text-label-md text-on-surface-variant mr-1" data-design-text-token="label-md">Assigned services</span>
+          <span class="px-gutter-md py-1.5 rounded-full bg-primary-tint text-on-primary-tint font-label text-label-md" data-design-text-token="label-md">Architectural haircut</span>
+          <span class="px-gutter-md py-1.5 rounded-full bg-primary-tint text-on-primary-tint font-label text-label-md" data-design-text-token="label-md">Scalp therapy</span>
+          <span class="px-gutter-md py-1.5 rounded-full bg-primary-tint text-on-primary-tint font-label text-label-md" data-design-text-token="label-md">Fringe and neck trim</span>
+          <span class="px-gutter-md py-1.5 rounded-full bg-primary-tint text-on-primary-tint font-label text-label-md" data-design-text-token="label-md">Balayage &amp; gloss</span>
+        </div>
+      </header>
+
+      <!-- Weekly Hours -->
+      <section aria-labelledby="weekly-hours-heading" class="bg-surface-container-lowest rounded-panel p-panel-pad flex flex-col gap-gutter-lg">
+        <div class="flex items-center justify-between gap-gutter-md">
+          <h2 id="weekly-hours-heading" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Weekly hours</h2>
+          <span class="font-label text-label-md text-on-surface-variant tabular-nums" data-design-text-token="label-md">08:00–20:00 studio window</span>
+        </div>
+
+        <div class="flex flex-col gap-gutter-sm">
+          <!-- Monday -->
+          <div class="rounded-tile bg-surface-container-low p-gutter-md grid grid-cols-[160px_220px_1fr_180px] items-center gap-gutter-lg">
+            <div class="flex items-center gap-gutter-md">
+              <button type="button" role="switch" aria-checked="true" aria-label="Monday open" class="w-11 h-6 rounded-full bg-primary p-0.5 inline-flex items-center justify-end shrink-0">
+                <span class="w-5 h-5 rounded-full bg-on-primary block"></span>
+              </button>
+              <span class="font-body text-body-strong text-on-surface" data-design-text-token="body-strong">Monday</span>
+            </div>
+            <div class="flex items-center gap-gutter-sm">
+              <span class="px-3 py-1.5 rounded-tile bg-surface-container-lowest font-label text-label-md text-on-surface tabular-nums" data-design-text-token="label-md">09:00</span>
+              <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">–</span>
+              <span class="px-3 py-1.5 rounded-tile bg-surface-container-lowest font-label text-label-md text-on-surface tabular-nums" data-design-text-token="label-md">18:00</span>
+            </div>
+            <!-- Horizontal Time Bar (08:00–20:00 = 12h): 09:00–12:30 (8.33% to 37.5%), break 12:30–13:15, 13:15–18:00 (43.75% to 83.33%) -->
+            <div class="h-4 rounded-full bg-surface-container-highest relative overflow-hidden" aria-hidden="true">
+              <div class="absolute top-0 bottom-0 rounded-l-full bg-primary" style="left: 8.33%; width: 29.17%;"></div>
+              <div class="absolute top-0 bottom-0 rounded-r-full bg-primary" style="left: 43.75%; width: 39.58%;"></div>
+            </div>
+            <span class="font-label text-label-md text-on-surface-variant tabular-nums text-right" data-design-text-token="label-md">Break 12:30–13:15</span>
+          </div>
+
+          <!-- Tuesday -->
+          <div class="rounded-tile bg-surface-container-low p-gutter-md grid grid-cols-[160px_220px_1fr_180px] items-center gap-gutter-lg">
+            <div class="flex items-center gap-gutter-md">
+              <button type="button" role="switch" aria-checked="true" aria-label="Tuesday open" class="w-11 h-6 rounded-full bg-primary p-0.5 inline-flex items-center justify-end shrink-0">
+                <span class="w-5 h-5 rounded-full bg-on-primary block"></span>
+              </button>
+              <span class="font-body text-body-strong text-on-surface" data-design-text-token="body-strong">Tuesday</span>
+            </div>
+            <div class="flex items-center gap-gutter-sm">
+              <span class="px-3 py-1.5 rounded-tile bg-surface-container-lowest font-label text-label-md text-on-surface tabular-nums" data-design-text-token="label-md">09:00</span>
+              <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">–</span>
+              <span class="px-3 py-1.5 rounded-tile bg-surface-container-lowest font-label text-label-md text-on-surface tabular-nums" data-design-text-token="label-md">18:00</span>
+            </div>
+            <div class="h-4 rounded-full bg-surface-container-highest relative overflow-hidden" aria-hidden="true">
+              <div class="absolute top-0 bottom-0 rounded-l-full bg-primary" style="left: 8.33%; width: 29.17%;"></div>
+              <div class="absolute top-0 bottom-0 rounded-r-full bg-primary" style="left: 43.75%; width: 39.58%;"></div>
+            </div>
+            <span class="font-label text-label-md text-on-surface-variant tabular-nums text-right" data-design-text-token="label-md">Break 12:30–13:15</span>
+          </div>
+
+          <!-- Wednesday (Validation Error: break ends before it starts) -->
+          <div class="rounded-tile bg-error-container/40 p-gutter-md flex flex-col gap-gutter-sm">
+            <div class="grid grid-cols-[160px_220px_1fr_180px] items-center gap-gutter-lg">
+              <div class="flex items-center gap-gutter-md">
+                <button type="button" role="switch" aria-checked="true" aria-label="Wednesday open" class="w-11 h-6 rounded-full bg-primary p-0.5 inline-flex items-center justify-end shrink-0">
+                  <span class="w-5 h-5 rounded-full bg-on-primary block"></span>
+                </button>
+                <span class="font-body text-body-strong text-on-surface" data-design-text-token="body-strong">Wednesday</span>
+              </div>
+              <div class="flex items-center gap-gutter-sm">
+                <span class="px-3 py-1.5 rounded-tile bg-surface-container-lowest font-label text-label-md text-on-surface tabular-nums" data-design-text-token="label-md">09:00</span>
+                <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">–</span>
+                <span class="px-3 py-1.5 rounded-tile bg-surface-container-lowest font-label text-label-md text-on-surface tabular-nums" data-design-text-token="label-md">18:00</span>
+              </div>
+              <div class="h-4 rounded-full bg-surface-container-highest relative overflow-hidden" aria-hidden="true">
+                <div class="absolute top-0 bottom-0 rounded-full bg-error" style="left: 8.33%; width: 75%;"></div>
+              </div>
+              <div class="flex items-center justify-end gap-1">
+                <span class="px-2.5 py-1 rounded-tile bg-error-container text-on-error-container ring-2 ring-error font-label text-label-md tabular-nums" data-design-text-token="label-md">13:30–13:00</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 pl-44">
+              <span class="material-symbols-outlined text-[16px] text-error" aria-hidden="true">error</span>
+              <span class="font-label text-label-md text-error" data-design-text-token="label-md">Break ends before it starts. Set an end time after 13:30.</span>
+            </div>
+          </div>
+
+          <!-- Thursday -->
+          <div class="rounded-tile bg-surface-container-low p-gutter-md grid grid-cols-[160px_220px_1fr_180px] items-center gap-gutter-lg">
+            <div class="flex items-center gap-gutter-md">
+              <button type="button" role="switch" aria-checked="true" aria-label="Thursday open" class="w-11 h-6 rounded-full bg-primary p-0.5 inline-flex items-center justify-end shrink-0">
+                <span class="w-5 h-5 rounded-full bg-on-primary block"></span>
+              </button>
+              <span class="font-body text-body-strong text-on-surface" data-design-text-token="body-strong">Thursday</span>
+            </div>
+            <div class="flex items-center gap-gutter-sm">
+              <span class="px-3 py-1.5 rounded-tile bg-surface-container-lowest font-label text-label-md text-on-surface tabular-nums" data-design-text-token="label-md">10:00</span>
+              <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">–</span>
+              <span class="px-3 py-1.5 rounded-tile bg-surface-container-lowest font-label text-label-md text-on-surface tabular-nums" data-design-text-token="label-md">19:30</span>
+            </div>
+            <div class="h-4 rounded-full bg-surface-container-highest relative overflow-hidden" aria-hidden="true">
+              <div class="absolute top-0 bottom-0 rounded-l-full bg-primary" style="left: 16.67%; width: 29.17%;"></div>
+              <div class="absolute top-0 bottom-0 rounded-r-full bg-primary" style="left: 52.08%; width: 43.75%;"></div>
+            </div>
+            <span class="font-label text-label-md text-on-surface-variant tabular-nums text-right" data-design-text-token="label-md">Break 13:30–14:15</span>
+          </div>
+
+          <!-- Friday -->
+          <div class="rounded-tile bg-surface-container-low p-gutter-md grid grid-cols-[160px_220px_1fr_180px] items-center gap-gutter-lg">
+            <div class="flex items-center gap-gutter-md">
+              <button type="button" role="switch" aria-checked="true" aria-label="Friday open" class="w-11 h-6 rounded-full bg-primary p-0.5 inline-flex items-center justify-end shrink-0">
+                <span class="w-5 h-5 rounded-full bg-on-primary block"></span>
+              </button>
+              <span class="font-body text-body-strong text-on-surface" data-design-text-token="body-strong">Friday</span>
+            </div>
+            <div class="flex items-center gap-gutter-sm">
+              <span class="px-3 py-1.5 rounded-tile bg-surface-container-lowest font-label text-label-md text-on-surface tabular-nums" data-design-text-token="label-md">09:00</span>
+              <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">–</span>
+              <span class="px-3 py-1.5 rounded-tile bg-surface-container-lowest font-label text-label-md text-on-surface tabular-nums" data-design-text-token="label-md">17:30</span>
+            </div>
+            <div class="h-4 rounded-full bg-surface-container-highest relative overflow-hidden" aria-hidden="true">
+              <div class="absolute top-0 bottom-0 rounded-l-full bg-primary" style="left: 8.33%; width: 29.17%;"></div>
+              <div class="absolute top-0 bottom-0 rounded-r-full bg-primary" style="left: 43.75%; width: 35.42%;"></div>
+            </div>
+            <span class="font-label text-label-md text-on-surface-variant tabular-nums text-right" data-design-text-token="label-md">Break 12:30–13:15</span>
+          </div>
+
+          <!-- Saturday -->
+          <div class="rounded-tile bg-surface-container-low p-gutter-md grid grid-cols-[160px_220px_1fr_180px] items-center gap-gutter-lg">
+            <div class="flex items-center gap-gutter-md">
+              <button type="button" role="switch" aria-checked="true" aria-label="Saturday open" class="w-11 h-6 rounded-full bg-primary p-0.5 inline-flex items-center justify-end shrink-0">
+                <span class="w-5 h-5 rounded-full bg-on-primary block"></span>
+              </button>
+              <span class="font-body text-body-strong text-on-surface" data-design-text-token="body-strong">Saturday</span>
+            </div>
+            <div class="flex items-center gap-gutter-sm">
+              <span class="px-3 py-1.5 rounded-tile bg-surface-container-lowest font-label text-label-md text-on-surface tabular-nums" data-design-text-token="label-md">09:30</span>
+              <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">–</span>
+              <span class="px-3 py-1.5 rounded-tile bg-surface-container-lowest font-label text-label-md text-on-surface tabular-nums" data-design-text-token="label-md">15:30</span>
+            </div>
+            <div class="h-4 rounded-full bg-surface-container-highest relative overflow-hidden" aria-hidden="true">
+              <div class="absolute top-0 bottom-0 rounded-l-full bg-primary" style="left: 12.5%; width: 25%;"></div>
+              <div class="absolute top-0 bottom-0 rounded-r-full bg-primary" style="left: 41.67%; width: 20.83%;"></div>
+            </div>
+            <span class="font-label text-label-md text-on-surface-variant tabular-nums text-right" data-design-text-token="label-md">Break 12:30–13:00</span>
+          </div>
+
+          <!-- Sunday (Closed) -->
+          <div class="rounded-tile bg-surface-container-low p-gutter-md grid grid-cols-[160px_220px_1fr_180px] items-center gap-gutter-lg">
+            <div class="flex items-center gap-gutter-md">
+              <button type="button" role="switch" aria-checked="false" aria-label="Sunday closed" class="w-11 h-6 rounded-full bg-surface-container-highest p-0.5 inline-flex items-center justify-start shrink-0">
+                <span class="w-5 h-5 rounded-full bg-on-surface-variant block"></span>
+              </button>
+              <span class="font-body text-body-strong text-on-surface-variant" data-design-text-token="body-strong">Sunday</span>
+            </div>
+            <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Closed</span>
+            <div class="h-4 rounded-full bg-surface-container-highest" aria-hidden="true"></div>
+            <span class="font-label text-label-md text-on-surface-variant text-right" data-design-text-token="label-md">No shifts</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Date Overrides & Time Off -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-panel-gap">
+        <!-- Date overrides -->
+        <section aria-labelledby="overrides-heading" class="bg-surface-container-lowest rounded-panel p-panel-pad flex flex-col gap-gutter-lg">
+          <div class="flex items-center justify-between gap-gutter-md">
+            <h2 id="overrides-heading" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Date overrides</h2>
+            <!-- COMPONENT: button-secondary -->
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="h-control-height px-5 rounded-button bg-primary-tint text-on-primary-tint inline-flex items-center justify-center gap-2 transition-all duration-button-press ease-button-press hover:bg-secondary-container active:scale-[0.98]">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Add override</span>
+            </button>
+          </div>
+          <div class="rounded-tile bg-surface-container-low p-gutter-lg flex items-center justify-between gap-gutter-md">
+            <div class="flex flex-col gap-0.5">
+              <span class="font-body text-body-strong text-on-surface tabular-nums" data-design-text-token="body-strong">Thu 24 December</span>
+              <span class="font-label text-label-md text-on-surface-variant tabular-nums" data-design-text-token="label-md">09:00–13:00</span>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-primary-tint text-on-primary-tint font-label text-label-md" data-design-text-token="label-md">Short hours</span>
+          </div>
+        </section>
+
+        <!-- Time off -->
+        <section aria-labelledby="timeoff-heading" class="bg-surface-container-lowest rounded-panel p-panel-pad flex flex-col gap-gutter-lg">
+          <div class="flex items-center justify-between gap-gutter-md">
+            <h2 id="timeoff-heading" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Time off</h2>
+            <!-- COMPONENT: button-secondary -->
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="h-control-height px-5 rounded-button bg-primary-tint text-on-primary-tint inline-flex items-center justify-center gap-2 transition-all duration-button-press ease-button-press hover:bg-secondary-container active:scale-[0.98]">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Add time off</span>
+            </button>
+          </div>
+          <div class="rounded-tile bg-surface-container-low p-gutter-lg flex items-center justify-between gap-gutter-md">
+            <div class="flex flex-col gap-0.5">
+              <span class="font-body text-body-strong text-on-surface tabular-nums" data-design-text-token="body-strong">28–30 December</span>
+              <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Holiday</span>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-surface-container text-on-surface-variant font-label text-label-md" data-design-text-token="label-md">3 days</span>
+          </div>
+        </section>
+      </div>
+
+      <!-- Sticky Floating Save Bar -->
+      <div class="sticky bottom-5 z-30 bg-surface-container-lowest rounded-panel p-gutter-lg shadow-lg flex items-center justify-between gap-gutter-lg">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-[20px] text-error" aria-hidden="true">edit_note</span>
+          <span class="font-body text-body-strong text-on-surface" data-design-text-token="body-strong">Unsaved changes</span>
+        </div>
+        <div class="flex items-center gap-gutter-md">
+          <!-- COMPONENT: button-secondary -->
+          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="h-control-height px-6 rounded-button bg-surface-container-low text-on-surface inline-flex items-center justify-center transition-all duration-button-press ease-button-press hover:bg-surface-container active:scale-[0.98]">
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Discard</span>
+          </button>
+          <!-- COMPONENT: button-primary -->
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="h-control-height px-6 rounded-button bg-primary text-on-primary inline-flex items-center justify-center transition-all duration-button-press ease-button-press hover:bg-primary-container active:scale-[0.98]">
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Save</span>
+          </button>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+
+</body></html>

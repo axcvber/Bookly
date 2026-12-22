@@ -1,0 +1,527 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Atelier Nord — Book an appointment</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#005136',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#0D6B4A',
+        'on-primary-container': '#FFFFFF',
+        'primary-tint': '#E8FFEF',
+        'on-primary-tint': '#002114',
+        'secondary': '#5E5E5E',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#E4E2E2',
+        'on-secondary-container': '#1B1C1C',
+        'error': '#BB161D',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#410003',
+        'background': '#FBF9F9',
+        'on-background': '#1B1C1C',
+        'surface': '#FBF9F9',
+        'surface-dim': '#DBDAD9',
+        'surface-bright': '#FFFFFF',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F5F3F3',
+        'surface-container': '#EFEDED',
+        'surface-container-high': '#E9E8E7',
+        'surface-container-highest': '#E3E2E2',
+        'on-surface': '#1B1C1C',
+        'on-surface-variant': '#464747',
+        'outline': '#5E5E5E',
+        'outline-variant': '#C7C6C6',
+        'inverse-surface': '#303031',
+        'inverse-on-surface': '#F2F0F0',
+        'staff-blue': '#2151DA',
+        'on-staff-blue': '#FFFFFF',
+        'staff-blue-container': '#D6E4FF',
+        'on-staff-blue-container': '#001551',
+        'staff-violet': '#7331DF',
+        'on-staff-violet': '#FFFFFF',
+        'staff-violet-container': '#EBDDFF',
+        'on-staff-violet-container': '#250059',
+        'staff-berry': '#B81059',
+        'on-staff-berry': '#FFFFFF',
+        'staff-berry-container': '#FFD6E7',
+        'on-staff-berry-container': '#3F0019',
+        'staff-orange': '#AC3400',
+        'on-staff-orange': '#FFFFFF',
+        'staff-orange-container': '#FFE2CC',
+        'on-staff-orange-container': '#390C00',
+        'staff-gold': '#755B00',
+        'on-staff-gold': '#FFFFFF',
+        'staff-gold-container': '#FFF0B3',
+        'on-staff-gold-container': '#261E00',
+      },
+      borderRadius: {
+        'DEFAULT': '14px',
+        'tile': '14px',
+        'button': '14px',
+        'panel': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'panel-pad': '20px',
+        'panel-gap': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+        'control-height': '52px',
+        'booking-max': '1200px',
+      },
+      fontFamily: {
+        'display': ['"Hanken Grotesk"', 'sans-serif'],
+        'headline': ['"Hanken Grotesk"', 'sans-serif'],
+        'title': ['"Hanken Grotesk"', 'sans-serif'],
+        'body': ['"Hanken Grotesk"', 'sans-serif'],
+        'label': ['"Hanken Grotesk"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-strong': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-lg': ['16px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'tile-select': '150ms',
+        'button-press': '100ms',
+        'panel-enter': '220ms',
+        'panel-exit': '150ms',
+      },
+      transitionDelay: {
+        'tile-select': '0ms',
+        'button-press': '0ms',
+        'panel-enter': '0ms',
+        'panel-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'tile-select': 'cubic-bezier(0.2, 0, 0, 1)',
+        'button-press': 'ease-out',
+        'panel-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'panel-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface-container text-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col pb-section" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Studio Header -->
+    <header class="w-full">
+      <div class="w-full h-32 overflow-hidden bg-surface-container-high">
+        <img src="images/studio.jpg" alt="Atelier Nord hair studio interior with pale oak stations and natural daylight" class="w-full h-full object-cover">
+      </div>
+
+      <div class="px-page-margin pt-panel-pad pb-panel-pad bg-surface-container-lowest flex flex-col gap-4">
+        <div class="flex items-start gap-gutter-md">
+          <div class="w-12 h-12 rounded-tile bg-primary text-on-primary flex items-center justify-center shrink-0" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M6 22V13C6 8.58172 9.58172 5 14 5C18.4183 5 22 8.58172 22 13V22" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path>
+              <path d="M10.5 22V14C10.5 12.067 12.067 10.5 14 10.5C15.933 10.5 17.5 12.067 17.5 14V22" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path>
+            </svg>
+          </div>
+          <div class="flex flex-col gap-1 min-w-0">
+            <h1 class="font-display text-display-lg-mobile text-on-surface text-balance" data-design-text-token="display-lg-mobile">Atelier Nord</h1>
+            <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Bredgade 42, København</p>
+            <div class="pt-1 flex items-center gap-2">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container text-on-surface font-label text-label-md tabular-nums" data-design-text-token="label-md">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">schedule</span>
+                Open until 20:00
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- COMPONENT: button-secondary -->
+        <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="w-full h-control-height px-5 rounded-button bg-primary-tint text-on-primary-tint inline-flex items-center justify-center gap-2 transition-all duration-button-press ease-button-press hover:bg-secondary-container active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">chat_bubble_outline</span>
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">Book by chat</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Booking Flow -->
+    <main class="px-page-margin pt-panel-gap flex flex-col gap-section">
+
+      <!-- 1. Choose a service -->
+      <section aria-labelledby="heading-service" class="flex flex-col gap-gutter-md">
+        <h2 id="heading-service" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Choose a service</h2>
+        <div class="flex flex-col gap-gutter-sm" role="radiogroup" aria-labelledby="heading-service">
+          <!-- COMPONENT: service-tile-selected -->
+          <button data-component-id="service-tile-selected" data-component-type="service-tile" data-component-variant="selected" data-service-name="Architectural haircut" data-service-duration="45 min" data-service-price="€85" type="button" role="radio" aria-checked="true" class="service-option w-full text-left p-gutter-lg rounded-tile bg-primary text-on-primary flex items-center justify-between gap-4 transition-colors duration-tile-select ease-tile-select focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+            <div class="flex flex-col gap-1">
+              <span class="font-body text-body-strong" data-design-text-token="body-strong">Architectural haircut</span>
+              <span class="service-duration font-label text-label-md text-on-primary tabular-nums" data-design-text-token="label-md">45 min</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="font-title text-title-md tabular-nums" data-design-text-token="title-md">€85</span>
+              <span class="service-check material-symbols-outlined text-[20px] text-on-primary" aria-hidden="true">check_circle</span>
+            </div>
+          </button>
+
+          <!-- COMPONENT: service-tile-default -->
+          <button data-component-id="service-tile-default" data-component-type="service-tile" data-component-variant="default" data-service-name="Scalp therapy" data-service-duration="60 min" data-service-price="€110" type="button" role="radio" aria-checked="false" class="service-option w-full text-left p-gutter-lg rounded-tile bg-surface-container-lowest text-on-surface flex items-center justify-between gap-4 transition-colors duration-tile-select ease-tile-select hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+            <div class="flex flex-col gap-1">
+              <span class="font-body text-body-strong" data-design-text-token="body-strong">Scalp therapy</span>
+              <span class="service-duration font-label text-label-md text-on-surface-variant tabular-nums" data-design-text-token="label-md">60 min</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="font-title text-title-md tabular-nums" data-design-text-token="title-md">€110</span>
+              <span class="service-check material-symbols-outlined text-[20px] text-on-primary hidden" aria-hidden="true">check_circle</span>
+            </div>
+          </button>
+
+          <!-- COMPONENT: service-tile-default -->
+          <button data-component-id="service-tile-default" data-component-type="service-tile" data-component-variant="default" data-service-name="Fringe and neck trim" data-service-duration="30 min" data-service-price="€45" type="button" role="radio" aria-checked="false" class="service-option w-full text-left p-gutter-lg rounded-tile bg-surface-container-lowest text-on-surface flex items-center justify-between gap-4 transition-colors duration-tile-select ease-tile-select hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+            <div class="flex flex-col gap-1">
+              <span class="font-body text-body-strong" data-design-text-token="body-strong">Fringe and neck trim</span>
+              <span class="service-duration font-label text-label-md text-on-surface-variant tabular-nums" data-design-text-token="label-md">30 min</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="font-title text-title-md tabular-nums" data-design-text-token="title-md">€45</span>
+              <span class="service-check material-symbols-outlined text-[20px] text-on-primary hidden" aria-hidden="true">check_circle</span>
+            </div>
+          </button>
+        </div>
+      </section>
+
+      <!-- 2. Who would you like? -->
+      <section aria-labelledby="heading-staff" class="flex flex-col gap-gutter-md">
+        <h2 id="heading-staff" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Who would you like?</h2>
+        <div class="grid grid-cols-2 gap-gutter-sm" role="radiogroup" aria-labelledby="heading-staff">
+          <!-- COMPONENT: staff-avatar-option-any -->
+          <button data-component-id="staff-avatar-option-any" data-component-type="staff-avatar-option" data-component-variant="any" data-staff-name="Anyone available" data-staff-img type="button" role="radio" aria-checked="false" class="staff-option relative p-gutter-md rounded-tile bg-surface-container-lowest text-on-surface flex flex-col items-center gap-2 transition-colors duration-tile-select ease-tile-select hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+            <span class="staff-check material-symbols-outlined text-[18px] text-on-primary absolute top-2.5 right-2.5 hidden" aria-hidden="true">check_circle</span>
+            <span class="staff-any-badge w-12 h-12 rounded-full bg-surface-container text-on-surface flex items-center justify-center">
+              <span class="material-symbols-outlined text-[24px]" aria-hidden="true">groups</span>
+            </span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Anyone available</span>
+          </button>
+
+          <!-- COMPONENT: staff-avatar-option-selected -->
+          <button data-component-id="staff-avatar-option-selected" data-component-type="staff-avatar-option" data-component-variant="selected" data-staff-name="Maren" data-staff-img="../../images/avatar_maren.jpg" type="button" role="radio" aria-checked="true" class="staff-option relative p-gutter-md rounded-tile bg-primary text-on-primary flex flex-col items-center gap-2 transition-colors duration-tile-select ease-tile-select focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+            <span class="staff-check material-symbols-outlined text-[18px] text-on-primary absolute top-2.5 right-2.5" aria-hidden="true">check_circle</span>
+            <img src="images/maren.jpg" alt="Maren" class="w-12 h-12 rounded-full object-cover">
+            <span class="font-label text-label-md" data-design-text-token="label-md">Maren</span>
+          </button>
+
+          <!-- COMPONENT: staff-avatar-option-default -->
+          <button data-component-id="staff-avatar-option-default" data-component-type="staff-avatar-option" data-component-variant="default" data-staff-name="Soren" data-staff-img="../../images/avatar_soren.jpg" type="button" role="radio" aria-checked="false" class="staff-option relative p-gutter-md rounded-tile bg-surface-container-lowest text-on-surface flex flex-col items-center gap-2 transition-colors duration-tile-select ease-tile-select hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+            <span class="staff-check material-symbols-outlined text-[18px] text-on-primary absolute top-2.5 right-2.5 hidden" aria-hidden="true">check_circle</span>
+            <img src="images/soren.jpg" alt="Soren" class="w-12 h-12 rounded-full object-cover">
+            <span class="font-label text-label-md" data-design-text-token="label-md">Soren</span>
+          </button>
+
+          <!-- COMPONENT: staff-avatar-option-default -->
+          <button data-component-id="staff-avatar-option-default" data-component-type="staff-avatar-option" data-component-variant="default" data-staff-name="Nadia" data-staff-img="../../images/avatar_nadia.jpg" type="button" role="radio" aria-checked="false" class="staff-option relative p-gutter-md rounded-tile bg-surface-container-lowest text-on-surface flex flex-col items-center gap-2 transition-colors duration-tile-select ease-tile-select hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+            <span class="staff-check material-symbols-outlined text-[18px] text-on-primary absolute top-2.5 right-2.5 hidden" aria-hidden="true">check_circle</span>
+            <img src="images/nadia.jpg" alt="Nadia" class="w-12 h-12 rounded-full object-cover">
+            <span class="font-label text-label-md" data-design-text-token="label-md">Nadia</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 3. Pick a time -->
+      <section aria-labelledby="heading-time" class="flex flex-col gap-gutter-lg">
+        <h2 id="heading-time" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Pick a time</h2>
+
+        <!-- 7-day strip -->
+        <!-- COMPONENT: day-selector-default -->
+        <div data-component-id="day-selector-default" data-component-type="day-selector" data-component-variant="default" role="radiogroup" aria-label="Choose a day" class="flex items-center gap-gutter-sm overflow-x-auto pb-1">
+          <button type="button" role="radio" aria-checked="false" disabled class="shrink-0 w-16 py-3 rounded-tile bg-surface-container-high text-on-surface-variant opacity-55 cursor-not-allowed flex flex-col items-center gap-1">
+            <span class="font-label text-label-md" data-design-text-token="label-md">Mon</span>
+            <span class="font-title text-title-md tabular-nums" data-design-text-token="title-md">21</span>
+          </button>
+
+          <button data-day-label="Tue 22 December" type="button" role="radio" aria-checked="true" class="day-option relative shrink-0 w-16 py-3 rounded-tile bg-primary text-on-primary flex flex-col items-center gap-1 transition-colors duration-tile-select ease-tile-select focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+            <span class="day-weekday font-label text-label-md text-on-primary" data-design-text-token="label-md">Tue</span>
+            <span class="font-title text-title-md tabular-nums" data-design-text-token="title-md">22</span>
+            <span class="day-check material-symbols-outlined text-[16px] text-on-primary" aria-hidden="true">check_circle</span>
+          </button>
+
+          <button data-day-label="Wed 23 December" type="button" role="radio" aria-checked="false" class="day-option shrink-0 w-16 py-3 rounded-tile bg-surface-container-lowest text-on-surface flex flex-col items-center gap-1 transition-colors duration-tile-select ease-tile-select hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+            <span class="day-weekday font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Wed</span>
+            <span class="font-title text-title-md tabular-nums" data-design-text-token="title-md">23</span>
+            <span class="day-check material-symbols-outlined text-[16px] text-on-primary hidden" aria-hidden="true">check_circle</span>
+          </button>
+
+          <button data-day-label="Thu 24 December" type="button" role="radio" aria-checked="false" class="day-option shrink-0 w-16 py-3 rounded-tile bg-surface-container-lowest text-on-surface flex flex-col items-center gap-1 transition-colors duration-tile-select ease-tile-select hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+            <span class="day-weekday font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Thu</span>
+            <span class="font-title text-title-md tabular-nums" data-design-text-token="title-md">24</span>
+            <span class="day-check material-symbols-outlined text-[16px] text-on-primary hidden" aria-hidden="true">check_circle</span>
+          </button>
+
+          <button data-day-label="Fri 25 December" type="button" role="radio" aria-checked="false" class="day-option shrink-0 w-16 py-3 rounded-tile bg-surface-container-lowest text-on-surface flex flex-col items-center gap-1 transition-colors duration-tile-select ease-tile-select hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+            <span class="day-weekday font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Fri</span>
+            <span class="font-title text-title-md tabular-nums" data-design-text-token="title-md">25</span>
+            <span class="day-check material-symbols-outlined text-[16px] text-on-primary hidden" aria-hidden="true">check_circle</span>
+          </button>
+
+          <button data-day-label="Sat 26 December" type="button" role="radio" aria-checked="false" class="day-option shrink-0 w-16 py-3 rounded-tile bg-surface-container-lowest text-on-surface flex flex-col items-center gap-1 transition-colors duration-tile-select ease-tile-select hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+            <span class="day-weekday font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Sat</span>
+            <span class="font-title text-title-md tabular-nums" data-design-text-token="title-md">26</span>
+            <span class="day-check material-symbols-outlined text-[16px] text-on-primary hidden" aria-hidden="true">check_circle</span>
+          </button>
+
+          <button type="button" role="radio" aria-checked="false" disabled class="shrink-0 w-16 py-3 rounded-tile bg-surface-container-high text-on-surface-variant opacity-55 cursor-not-allowed flex flex-col items-center gap-1">
+            <span class="font-label text-label-md" data-design-text-token="label-md">Sun</span>
+            <span class="font-title text-title-md tabular-nums" data-design-text-token="title-md">27</span>
+          </button>
+        </div>
+
+        <!-- Time Groups: Morning, Afternoon, Evening (only available times) -->
+        <div class="flex flex-col gap-gutter-lg" role="radiogroup" aria-label="Choose a time">
+          <div class="flex flex-col gap-gutter-sm">
+            <h3 class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Morning</h3>
+            <div class="grid grid-cols-2 gap-gutter-sm">
+              <!-- COMPONENT: time-tile-default -->
+              <button data-component-id="time-tile-default" data-component-type="time-tile" data-component-variant="default" data-time-label="10:45" data-time-end="11:30" type="button" role="radio" aria-checked="false" class="time-option h-16 px-4 rounded-tile bg-surface-container-lowest text-on-surface inline-flex items-center justify-center transition-colors duration-tile-select ease-tile-select hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+                <span class="font-headline text-headline-md tabular-nums" data-design-text-token="headline-md">10:45</span>
+              </button>
+
+              <!-- COMPONENT: time-tile-default -->
+              <button data-component-id="time-tile-default" data-component-type="time-tile" data-component-variant="default" data-time-label="11:30" data-time-end="12:15" type="button" role="radio" aria-checked="false" class="time-option h-16 px-4 rounded-tile bg-surface-container-lowest text-on-surface inline-flex items-center justify-center transition-colors duration-tile-select ease-tile-select hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+                <span class="font-headline text-headline-md tabular-nums" data-design-text-token="headline-md">11:30</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-gutter-sm">
+            <h3 class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Afternoon</h3>
+            <div class="grid grid-cols-2 gap-gutter-sm">
+              <!-- COMPONENT: time-tile-selected -->
+              <button data-component-id="time-tile-selected" data-component-type="time-tile" data-component-variant="selected" data-time-label="13:15" data-time-end="14:00" type="button" role="radio" aria-checked="true" class="time-option h-16 px-4 rounded-tile bg-primary text-on-primary inline-flex items-center justify-center transition-colors duration-tile-select ease-tile-select focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+                <span class="font-headline text-headline-md tabular-nums" data-design-text-token="headline-md">13:15</span>
+              </button>
+
+              <!-- COMPONENT: time-tile-default -->
+              <button data-component-id="time-tile-default" data-component-type="time-tile" data-component-variant="default" data-time-label="14:30" data-time-end="15:15" type="button" role="radio" aria-checked="false" class="time-option h-16 px-4 rounded-tile bg-surface-container-lowest text-on-surface inline-flex items-center justify-center transition-colors duration-tile-select ease-tile-select hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+                <span class="font-headline text-headline-md tabular-nums" data-design-text-token="headline-md">14:30</span>
+              </button>
+
+              <!-- COMPONENT: time-tile-default -->
+              <button data-component-id="time-tile-default" data-component-type="time-tile" data-component-variant="default" data-time-label="16:00" data-time-end="16:45" type="button" role="radio" aria-checked="false" class="time-option h-16 px-4 rounded-tile bg-surface-container-lowest text-on-surface inline-flex items-center justify-center transition-colors duration-tile-select ease-tile-select hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+                <span class="font-headline text-headline-md tabular-nums" data-design-text-token="headline-md">16:00</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-gutter-sm">
+            <h3 class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Evening</h3>
+            <div class="grid grid-cols-2 gap-gutter-sm">
+              <!-- COMPONENT: time-tile-default -->
+              <button data-component-id="time-tile-default" data-component-type="time-tile" data-component-variant="default" data-time-label="18:30" data-time-end="19:15" type="button" role="radio" aria-checked="false" class="time-option h-16 px-4 rounded-tile bg-surface-container-lowest text-on-surface inline-flex items-center justify-center transition-colors duration-tile-select ease-tile-select hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+                <span class="font-headline text-headline-md tabular-nums" data-design-text-token="headline-md">18:30</span>
+              </button>
+
+              <!-- COMPONENT: time-tile-default -->
+              <button data-component-id="time-tile-default" data-component-type="time-tile" data-component-variant="default" data-time-label="19:15" data-time-end="20:00" type="button" role="radio" aria-checked="false" class="time-option h-16 px-4 rounded-tile bg-surface-container-lowest text-on-surface inline-flex items-center justify-center transition-colors duration-tile-select ease-tile-select hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+                <span class="font-headline text-headline-md tabular-nums" data-design-text-token="headline-md">19:15</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Booking Summary Block -->
+      <!-- COMPONENT: booking-summary-default -->
+      <section data-component-id="booking-summary-default" data-component-type="booking-summary" data-component-variant="default" aria-label="Booking summary" class="rounded-panel bg-surface-container-lowest overflow-hidden flex flex-col">
+        <div class="p-panel-pad bg-primary text-on-primary flex flex-col gap-3">
+          <span id="summary-timerange" class="font-display text-display-lg tabular-nums" data-design-text-token="display-lg">13:15–14:00</span>
+          <div class="flex flex-col gap-1">
+            <span id="summary-day" class="font-body text-body-strong opacity-90" data-design-text-token="body-strong">Tue 22 December</span>
+            <span id="summary-service" class="font-headline text-headline-md" data-design-text-token="headline-md">Architectural haircut</span>
+          </div>
+          <div class="pt-1 flex items-center gap-3">
+            <img id="summary-staff-img" src="images/maren.jpg" alt="Maren" class="w-10 h-10 rounded-full object-cover">
+            <span id="summary-staff" class="font-body text-body-strong" data-design-text-token="body-strong">Maren</span>
+          </div>
+        </div>
+
+        <div class="p-panel-pad flex flex-col gap-4">
+          <div class="flex flex-col gap-1.5">
+            <span id="summary-total" class="font-title text-title-md text-on-surface tabular-nums" data-design-text-token="title-md">Total €85</span>
+            <span class="font-body text-body-md text-on-surface-variant tabular-nums" data-design-text-token="body-md">€25 deposit today</span>
+            <span id="summary-studio-due" class="font-body text-body-md text-on-surface-variant tabular-nums" data-design-text-token="body-md">€60 at the studio</span>
+            <span class="font-label text-label-md text-on-surface-variant pt-1" data-design-text-token="label-md">Free cancellation up to 24 hours before</span>
+          </div>
+
+          <!-- COMPONENT: button-primary -->
+          <button id="confirm-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full h-control-height px-6 rounded-button bg-primary text-on-primary inline-flex items-center justify-center transition-all duration-button-press ease-button-press hover:bg-primary-container active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+            <span id="confirm-label" class="font-label text-label-lg" data-design-text-token="label-lg">Continue</span>
+          </button>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script data-stitch-original-script="4d0c411f941b2c0b===../../images/avatar_maren.jpg">
+    (function () {
+      var state = {
+        service: 'Architectural haircut',
+        price: '€85',
+        priceNum: 85,
+        staff: 'Maren',
+        staffImg: 'https://lh3.googleusercontent.com/aida/ALJJyrCNVN0QtZMbHSWCpNvmbKnwECDv9_gGfBdyHL6Fv9BkTqL9fKgsl4f5NmJnjvej9LFpXbnpx3m6oGGXxBgRcDS8FARwFkmSb-QC33KOhWTf576dx1HoTmLPkCiKkl62PHJFeLcq2I7OTP3xVdtr48z2D77mSQb1SNUwGVJFUflglAbJ7VGHoGvWuLfXHZ1874_TqhqQjpPRyXoIb-ZT-MDCwgu9iy0Vdhm2EvlN46RWuYxmW2CW',
+        day: 'Tue 22 December',
+        timeStart: '13:15',
+        timeEnd: '14:00'
+      };
+
+      function updateSummary() {
+        document.getElementById('summary-timerange').textContent = state.timeStart + '–' + state.timeEnd;
+        document.getElementById('summary-day').textContent = state.day;
+        document.getElementById('summary-service').textContent = state.service;
+        document.getElementById('summary-staff').textContent = state.staff;
+        var imgEl = document.getElementById('summary-staff-img');
+        if (state.staffImg) {
+          imgEl.src = state.staffImg;
+          imgEl.alt = state.staff;
+          imgEl.classList.remove('hidden');
+        } else {
+          imgEl.classList.add('hidden');
+        }
+        document.getElementById('summary-total').textContent = 'Total ' + state.price;
+        document.getElementById('summary-studio-due').textContent = '€' + Math.max(0, state.priceNum - 25) + ' at the studio';
+      }
+
+      document.querySelectorAll('.service-option').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('.service-option').forEach(function (el) {
+            el.classList.remove('bg-primary', 'text-on-primary');
+            el.classList.add('bg-surface-container-lowest', 'text-on-surface');
+            el.setAttribute('aria-checked', 'false');
+            var dur = el.querySelector('.service-duration');
+            if (dur) {
+              dur.classList.remove('text-on-primary');
+              dur.classList.add('text-on-surface-variant');
+            }
+            var chk = el.querySelector('.service-check');
+            if (chk) chk.classList.add('hidden');
+          });
+          btn.classList.remove('bg-surface-container-lowest', 'text-on-surface');
+          btn.classList.add('bg-primary', 'text-on-primary');
+          btn.setAttribute('aria-checked', 'true');
+          var dur = btn.querySelector('.service-duration');
+          if (dur) {
+            dur.classList.remove('text-on-surface-variant');
+            dur.classList.add('text-on-primary');
+          }
+          var chk = btn.querySelector('.service-check');
+          if (chk) chk.classList.remove('hidden');
+          state.service = btn.dataset.serviceName;
+          state.price = btn.dataset.servicePrice;
+          state.priceNum = parseInt(btn.dataset.servicePrice.replace(/[^\d]/g, ''), 10) || 85;
+          updateSummary();
+        });
+      });
+
+      document.querySelectorAll('.staff-option').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('.staff-option').forEach(function (el) {
+            el.classList.remove('bg-primary', 'text-on-primary');
+            el.classList.add('bg-surface-container-lowest', 'text-on-surface');
+            el.setAttribute('aria-checked', 'false');
+            var badge = el.querySelector('.staff-any-badge');
+            if (badge) {
+              badge.classList.remove('bg-primary-container', 'text-on-primary');
+              badge.classList.add('bg-surface-container', 'text-on-surface');
+            }
+            var chk = el.querySelector('.staff-check');
+            if (chk) chk.classList.add('hidden');
+          });
+          btn.classList.remove('bg-surface-container-lowest', 'text-on-surface');
+          btn.classList.add('bg-primary', 'text-on-primary');
+          btn.setAttribute('aria-checked', 'true');
+          var badge = btn.querySelector('.staff-any-badge');
+          if (badge) {
+            badge.classList.remove('bg-surface-container', 'text-on-surface');
+            badge.classList.add('bg-primary-container', 'text-on-primary');
+          }
+          var chk = btn.querySelector('.staff-check');
+          if (chk) chk.classList.remove('hidden');
+          state.staff = btn.dataset.staffName;
+          state.staffImg = btn.dataset.staffImg;
+          updateSummary();
+        });
+      });
+
+      document.querySelectorAll('.day-option').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('.day-option').forEach(function (el) {
+            el.classList.remove('bg-primary', 'text-on-primary');
+            el.classList.add('bg-surface-container-lowest', 'text-on-surface');
+            el.setAttribute('aria-checked', 'false');
+            var wd = el.querySelector('.day-weekday');
+            if (wd) {
+              wd.classList.remove('text-on-primary');
+              wd.classList.add('text-on-surface-variant');
+            }
+            var chk = el.querySelector('.day-check');
+            if (chk) chk.classList.add('hidden');
+          });
+          btn.classList.remove('bg-surface-container-lowest', 'text-on-surface');
+          btn.classList.add('bg-primary', 'text-on-primary');
+          btn.setAttribute('aria-checked', 'true');
+          var wd = btn.querySelector('.day-weekday');
+          if (wd) {
+            wd.classList.remove('text-on-surface-variant');
+            wd.classList.add('text-on-primary');
+          }
+          var chk = btn.querySelector('.day-check');
+          if (chk) chk.classList.remove('hidden');
+          state.day = btn.dataset.dayLabel;
+          updateSummary();
+        });
+      });
+
+      document.querySelectorAll('.time-option').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('.time-option').forEach(function (el) {
+            el.classList.remove('bg-primary', 'text-on-primary');
+            el.classList.add('bg-surface-container-lowest', 'text-on-surface');
+            el.setAttribute('aria-checked', 'false');
+          });
+          btn.classList.remove('bg-surface-container-lowest', 'text-on-surface');
+          btn.classList.add('bg-primary', 'text-on-primary');
+          btn.setAttribute('aria-checked', 'true');
+          state.timeStart = btn.dataset.timeLabel;
+          state.timeEnd = btn.dataset.timeEnd;
+          updateSummary();
+        });
+      });
+
+      document.getElementById('confirm-btn').addEventListener('click', function () {
+        document.getElementById('confirm-label').textContent = 'Continuing...';
+      });
+    })();
+  </script>
+
+
+</body></html>

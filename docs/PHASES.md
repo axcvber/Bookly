@@ -1,0 +1,129 @@
+# Bookly – Development Phases
+
+Seven phases. Each ends with a gate: don't start the next phase until the gate passes and the result is deployed.
+
+Do one step per Claude Code session, and split a step if it grows too large. Tick steps as they are done. Section numbers refer to `ARCHITECTURE.md`.
+
+---
+
+## Phase 1 – Foundation
+
+**Goal:** a secure multi-tenant skeleton, deployed.
+
+- [ ] **1.1 Monorepo.** Turborepo, pnpm, apps and packages from §4, strict TypeScript, lint, Vitest. Pin the Prisma major version and record why.
+- [ ] **1.2 Local environment.** Supabase and Redis with Docker Compose. `.env.example`, with env validation at startup in every app.
+- [ ] **1.3 Database core.** `app` schema, `bookly_migrator` and `bookly_app` roles, `tenants`, `memberships`, `invitations`, `audit_log`, RLS policies.
+- [ ] **1.4 Tenant access.** `withTenant()` helper and the first pre-tenant lookup functions. Isolation tests, run as `bookly_app`: reads, writes, foreign keys and no tenant set.
+- [ ] **1.5 Auth.** Supabase Auth sign up and sign in, JWT verification in NestJS, create business, invite and accept.
+- [ ] **1.6 Roles.** Guards for owner, admin and staff, with a test for each boundary.
+- [ ] **1.7 Design system.** Tailwind theme from `docs/design/tokens.css`, self-hosted Hanken Grotesk, shadcn/ui components restyled to match the mocks, custom booking components, all states shown on a `/dev/components` page. Stop for approval before building pages.
+- [ ] **1.8 Web shell.** Auth pages, dashboard layout, business switcher, empty pages.
+- [ ] **1.9 CI.** Lint, typecheck and tests against real PostgreSQL and Redis.
+- [ ] **1.10 Deployment.** Supabase, Redis and the apps on Dokploy, images through GHCR, migration step, HTTPS, private Studio, nightly off-server backup.
+
+**Gate:** a user can sign up, create a business and invite a teammate on the live URL; isolation tests pass in CI.
+
+---
+
+## Phase 2 – Business setup
+
+**Goal:** a business can describe everything needed to take bookings.
+
+- [ ] **2.1 Business profile.** Slug, time zone, currency, logo upload, accent colour, contact details.
+- [ ] **2.2 Services.** Create, edit, archive, prices in minor units, durations, buffers.
+- [ ] **2.3 Staff.** Profiles, photo, optional login, assigned services.
+- [ ] **2.4 Schedules.** Weekly hours with breaks, date overrides, time off, business holidays. Design: `schedule-desktop`.
+- [ ] **2.5 Policies.** Slot interval, minimum notice, maximum days ahead, cancellation and reschedule rules.
+- [ ] **2.6 Onboarding.** Guided manual setup that ends with a published booking link.
+- [ ] **2.7 Seed data.** A demo business with staff, services, schedules and past bookings. Add bookings when the table exists in 3.2.
+
+**Gate:** a new owner can reach a published page without help.
+
+---
+
+## Phase 3 – Scheduling and booking
+
+**Goal:** correct availability and no double bookings.
+
+- [ ] **3.1 Availability engine.** Pure `packages/scheduling` from §6. Unit tests for breaks, buffers, overrides, notice, midnight and daylight saving. Property tests: no returned slot overlaps a busy range.
+- [ ] **3.2 Appointments schema.** `customers`, `appointments`, `appointment_events`, exclusion constraint in a SQL migration, CI check that the constraint exists.
+- [ ] **3.3 Booking service.** State machine, holds, expiry, idempotency keys, `SLOT_TAKEN` handling, "any available" assignment.
+- [ ] **3.4 Concurrency tests.** 100 parallel requests for one slot create one booking; the same for reschedules and expiring holds.
+- [ ] **3.5 Public booking page.** Service, staff, date and time, details, confirmation. Mobile first, usable with a keyboard and screen reader. Design: `booking-mobile`, `booking-desktop`.
+- [ ] **3.6 Manage booking.** Secure link to view, cancel and reschedule within the policy. Also warn in the schedule editor when changes overlap existing appointments.
+- [ ] **3.7 Abuse protection.** Rate limits, bot check, limit on active holds.
+
+**Gate:** concurrency and daylight saving tests pass in CI; a booking without payment works on the live URL.
+
+---
+
+## Phase 4 – Daily operations
+
+**Goal:** a business can run its day in Bookly.
+
+- [ ] **4.1 Calendar.** Day and week views by staff member, filtered by role. Design: `calendar-desktop`.
+- [ ] **4.2 Manual bookings.** Create, move, cancel, mark no-show.
+- [ ] **4.3 Live updates.** Private Realtime channel per tenant that triggers a reload. Test that another tenant cannot subscribe.
+- [ ] **4.4 Notifications.** `notifications` table, worker, retries, failure list, reminder times per business.
+- [ ] **4.5 Emails.** Confirmation, reminder, reschedule and cancellation templates, `.ics` file, manage link.
+- [ ] **4.6 Customers.** List, detail, notes, history, no-show count, export and erase.
+
+**Gate:** rescheduling sends exactly one reminder at the new time; the calendar updates live in a second browser.
+
+---
+
+## Phase 5 – Payments and plans
+
+**Goal:** both Stripe integrations work in test mode, including failure cases.
+
+- [ ] **5.1 Webhook base.** Separate endpoints for Connect and Billing, signature checks, `stripe_events`, idempotent jobs.
+- [ ] **5.2 Connect onboarding.** Connect a test account, show its status, block paid services until it is ready.
+- [ ] **5.3 Paid bookings.** Deposit and full payment, hold countdown, confirmation by webhook only.
+- [ ] **5.4 Failure cases.** Failed payment, abandoned payment, late payment, duplicate and out-of-order events.
+- [ ] **5.5 Refunds.** Policy-based and manual refunds, with emails.
+- [ ] **5.6 Subscriptions.** Free, Pro and Business. Checkout, Customer Portal, switching between paid plans, failed renewals, cancellation.
+- [ ] **5.7 Plan limits.** Central `PLANS` config from §7, usage counts, server checks, 80% warning, upgrade prompts, downgrade handling, "Powered by Bookly" badge. Tests at, below and above each limit. AI limits are added in Phase 6.
+
+**Gate:** every case in 5.4 has an automated test; upgrade and downgrade work on the live URL.
+
+---
+
+## Phase 6 – AI and analytics
+
+**Goal:** an assistant that takes real actions safely, and useful numbers for owners.
+
+- [ ] **6.1 AI base.** OpenAI through the AI SDK, model names in env, Langfuse tracing, cost tracking, plan limits, cost cap per tenant.
+- [ ] **6.2 Read tools.** Services, staff and slots, with server-side date handling.
+- [ ] **6.3 Pending actions.** Propose tools, confirmation card, single-use confirm endpoint, expiry.
+- [ ] **6.4 Customer verification.** Email code or manage link before existing bookings are shown.
+- [ ] **6.5 Chat interface.** Streaming, slot buttons, confirmation card, switch to the normal form at any time. Design: `chat-mobile`.
+- [ ] **6.6 Evals.** About 50 conversations with a fixed clock, metrics from §9, zero-tolerance checks in CI.
+- [ ] **6.7 Setup assistant.** Text or price list to an editable draft in onboarding.
+- [ ] **6.8 Analytics.** Bookings, revenue net of refunds, popular services, cancellations, no-shows, staff utilisation. Design: `analytics-desktop`. History by plan, CSV export for Business. All dates use the business time zone.
+- [ ] **6.9 Owner insights chat.** Read-only tools over the 6.8 queries, Business plan only, about 20 eval questions with exact figures.
+
+**Gate:** all targets in §9 are met; invented slots, unconfirmed changes and data leaks are 0; insights figures match the analytics page.
+
+---
+
+## Phase 7 – Launch
+
+**Goal:** a public demo anyone can try, with proof that it works.
+
+- [ ] **7.1 Observability.** Structured logs with request IDs, health checks, external uptime alert.
+- [ ] **7.2 Security review.** Headers, permissions, secrets, dependency audit, attempts to cross tenants and roles.
+- [ ] **7.3 Load test.** k6 on availability and booking; record p50 and p95 on the VPS.
+- [ ] **7.4 Restore test.** Restore the latest backup to a clean environment and write down the steps.
+- [ ] **7.5 End-to-end tests.** Playwright for the flows in §12.
+- [ ] **7.6 Public demo.** One-click owner login, public booking page, Stripe test card hint, no emails to unverified addresses, nightly reset.
+- [ ] **7.7 Landing page.** Product summary, pricing, demo button.
+- [ ] **7.8 Excalidraw diagrams.** System overview, booking states, paid booking flow, two customers and one slot, assistant confirmation flow. Keep sources and SVGs in `docs/diagrams/`.
+- [ ] **7.9 README and video.** Problem, architecture, how double booking is prevented, test and eval results, trade-offs, known limits, short walkthrough video.
+
+**Gate:** a stranger can book as a customer and see it appear in the owner's calendar, using only the public demo.
+
+---
+
+## Later
+
+Google Calendar sync, waitlist, SMS, several services per appointment.

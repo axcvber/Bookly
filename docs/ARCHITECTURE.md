@@ -1,0 +1,404 @@
+# Bookly – Architecture
+
+Bookly is a multi-tenant booking platform for service businesses (salons, clinics, tutors, consultants). A business sets up its services, staff and schedules; customers book through a public page or by chatting with an AI assistant.
+
+## 1. Design principles
+
+- **No double bookings, ever.** PostgreSQL enforces it, not application code.
+- **One booking service.** The public page, the dashboard and the AI assistant all call the same code with the same rules.
+- **Tenant isolation in the database.** Row-Level Security applies to every tenant table.
+- **Money and messages are processed once.** Webhooks, refunds and emails are idempotent.
+- **AI proposes, people confirm.** The assistant never changes a booking without an explicit confirmation from the customer.
+
+## 2. Scope
+
+### Included
+
+| Area | What it does |
+| --- | --- |
+| Business setup | Profile, time zone, currency, logo, accent colour, public page at `/b/[slug]`, booking policies |
+| Services | Name, description, price, duration, buffers before and after, payment mode, assigned staff |
+| Staff and schedules | Weekly hours with breaks, date overrides, time off, business holidays |
+| Booking | Live availability, slot holds, guest booking, "any available" staff, cancel and reschedule through an emailed link |
+| Dashboard calendar | Day and week views, live updates, manual bookings for phone and walk-in customers, no-show marking |
+| Customers | Created automatically from bookings; contact details, notes, history, no-show count, export and erase |
+| Payments | No payment, deposit or full payment per service; refunds that follow the cancellation policy |
+| Subscriptions | Free, Pro and Business plans with limits enforced on the server |
+| Notifications | Confirmation, reminder, reschedule, cancellation and refund emails, with a calendar file |
+| Analytics | Bookings, revenue, popular services, cancellation and no-show rate, staff utilisation, CSV export |
+| AI | Booking assistant, business setup assistant and owner insights chat |
+| Demo | One-click demo business with sample data that resets every night |
+
+### Simplified on purpose
+
+- **Roles:** three fixed roles instead of configurable permissions.
+- **Booking page:** logo, colour and text, not a page builder.
+- **Employee performance:** utilisation and booking counts only, no ranking of people.
+- **Customers:** guests with no account or password.
+
+### Not in v1
+
+Google Calendar sync (first candidate for later), waitlist, SMS, group classes, recurring appointments, several services in one appointment, multiple locations, custom domains, reviews.
+
+## 3. Tech stack
+
+| Layer | Choice |
+| --- | --- |
+| Monorepo | Turborepo, pnpm, TypeScript strict |
+| Web | Next.js (App Router), Tailwind, shadcn/ui with our own theme, TanStack Query, AI SDK UI |
+| API | NestJS, REST, Zod validation |
+| Jobs | BullMQ on Redis |
+| Database | PostgreSQL from self-hosted Supabase, Prisma |
+| Auth | Supabase Auth, for owners and staff only |
+| Files | Supabase Storage |
+| Live updates | Supabase Realtime |
+| Payments | Stripe Connect and Stripe Billing, test mode |
+| Email | Resend, with React Email templates |
+| AI | OpenAI through the AI SDK; model names set by environment variables |
+| Observability | Langfuse Cloud, structured JSON logs |
+| Tests | Vitest, Playwright, k6, assistant evals |
+| Hosting | Dokploy on a VPS, images in GHCR, GitHub Actions |
+
+Supabase's Data API and Edge Functions are not used. All writes go through NestJS, so booking rules live in one place.
+
+## 4. System overview
+
+```
+Browser: public page, dashboard, AI chat
+   |  HTTPS                    |  Realtime ("calendar changed" signal only)
+   v                           v
+Dokploy / Traefik (TLS) on the VPS
+   |
+   +-- web (Next.js)
+   +-- api (NestJS) ------> Stripe, OpenAI, Langfuse
+   |      |
+   |      +--> Redis (queues, rate limits)
+   |      v
+   |   PostgreSQL (Supabase) <--- Supabase Auth, Storage, Realtime
+   |      ^
+   +-- worker (NestJS) ---> Resend, Stripe
+```
+
+### Repository
+
+```
+apps/web              public booking page and dashboard
+apps/api              HTTP API, Stripe webhooks, AI assistant endpoint
+apps/worker           notifications, hold expiry, Stripe events, demo reset
+packages/scheduling   pure availability engine: no database, no clock, no I/O
+packages/domain       booking, payment, notification and plan services used by api and worker
+packages/db           Prisma schema, SQL migrations, RLS policies, tenant transaction helper
+packages/ai           OpenAI client, assistant tools, prompts
+packages/shared       Zod schemas and types
+packages/emails       React Email templates
+packages/evals        assistant eval suite
+```
+
+## 5. Multi-tenancy and access
+
+- Application tables live in the `app` schema. The Supabase Data API does not expose it, and the `anon` and `authenticated` roles have no grants on it.
+- Every tenant table has `tenant_id` and an RLS policy for reads and writes based on `app.tenant_id`.
+- Two database roles: `bookly_migrator` owns the tables and runs migrations. `bookly_app` runs the API and worker; it owns nothing and cannot bypass RLS.
+- `withTenant(tenantId, fn)` opens a transaction, calls `set_config('app.tenant_id', ..., true)` and passes the transaction client to `fn`. It is the only way to reach tenant tables.
+- Foreign keys between tenant tables include `tenant_id`, because foreign key checks ignore RLS. For example, `(tenant_id, staff_id)` references `staff(tenant_id, id)`.
+- A few lookups happen before the tenant is known: slug to tenant, user to memberships, manage token to appointment, Stripe account to tenant, due notifications and expired holds. Each is a narrow `SECURITY DEFINER` function with a fixed `search_path` that returns only IDs and routing data.
+
+| Role | Can do |
+| --- | --- |
+| Owner | Everything, including billing, Stripe and deleting the business |
+| Admin | Services, staff, schedules, all bookings, customers, analytics |
+| Staff | Own calendar, own bookings and own time off |
+
+Staff limits are enforced by API guards and tested; RLS enforces the tenant boundary. A staff profile can exist without a login.
+
+## 6. Scheduling
+
+### Time rules
+
+- Appointments are stored as UTC timestamps.
+- Working hours are stored as local wall-clock times and interpreted in the business time zone (IANA name).
+- Slots are shown in the business time zone, with a note when the visitor's zone differs.
+- On daylight saving days, local times that do not exist are skipped. Local times that occur twice use the first occurrence.
+
+### Availability
+
+`packages/scheduling` is a pure function: `(schedule, time off, busy ranges, service, policies, now) → slots`.
+
+1. Start with weekly hours, or the date override if there is one.
+2. Subtract breaks, time off and business holidays.
+3. Subtract busy ranges, meaning confirmed appointments and unexpired holds, including their buffers.
+4. Keep start times on the business's slot interval where buffer + duration + buffer fits.
+5. Apply minimum notice and the maximum days ahead.
+
+For "any available", the engine merges the slots of all qualified staff. When booking, it assigns the person with the fewest appointments that day.
+
+When new hours, a holiday or time off overlap existing appointments, the dashboard lists them before saving. They are never cancelled automatically.
+
+Availability is always calculated from current data and never stored. A slot shown on screen is a suggestion; only the insert decides who gets it.
+
+### Double-booking protection
+
+```sql
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+
+ALTER TABLE app.appointments
+  ADD CONSTRAINT appointments_no_overlap
+  EXCLUDE USING gist (
+    staff_id WITH =,
+    tstzrange(blocked_from, blocked_to, '[)') WITH &&
+  )
+  WHERE (status IN ('held', 'confirmed'));
+```
+
+- `blocked_from` and `blocked_to` include the buffers. `starts_at` and `ends_at` are what the customer sees.
+- The `[)` range lets one appointment start exactly when the previous one ends.
+- PostgreSQL error `23P01` becomes a `SLOT_TAKEN` domain error. The UI then reloads the slots.
+- Prisma cannot model this constraint, so it lives in a hand-written SQL migration. A CI test checks that it exists after all migrations have run.
+
+### Appointment states
+
+| From | To | Trigger |
+| --- | --- | --- |
+| – | `held` | Customer starts a booking that needs payment |
+| – | `confirmed` | Booking with no payment, or a manual booking by staff |
+| `held` | `confirmed` | Payment succeeded |
+| `held` | `expired` | Hold ran out |
+| `expired` | `confirmed` | Late payment and the slot is still free |
+| `confirmed` | `cancelled` | Customer or business cancels |
+| `confirmed` | `completed` | End time passed |
+| `confirmed`, `completed` | `no_show` | Staff marks it |
+
+- Holds last 10 minutes. A worker expires old holds every minute. The booking transaction also expires any stale hold that overlaps the requested slot, so a slow worker never blocks a customer.
+- Every transition locks the appointment row and writes to `appointment_events`.
+- Rescheduling updates the times in one transaction. If the new slot is taken, the old booking stays as it was.
+- Create requests carry an idempotency key, so a double click cannot create two bookings.
+
+### Booking policies
+
+Set per business: slot interval, minimum notice, maximum days ahead, free-cancellation window, whether customers may reschedule, and whether a late cancellation keeps the deposit. The policy is copied onto each appointment, so later changes do not affect existing bookings.
+
+## 7. Payments
+
+Bookly uses Stripe for two separate things. They have separate webhook endpoints, secrets and tables.
+
+| | Appointment payments | Subscriptions |
+| --- | --- | --- |
+| Who pays whom | Customer pays the business | Business pays Bookly |
+| Stripe product | Connect, direct charges on the business's account | Billing, Checkout and Customer Portal |
+| Tables | `payments`, `refunds` | `subscriptions` |
+
+### Appointment payment flow
+
+1. The API creates a `held` appointment.
+2. It creates a PaymentIntent on the connected account, using the appointment ID in the idempotency key and metadata.
+3. The customer pays with the Stripe Payment Element.
+4. The webhook confirms the appointment. The browser redirect never does.
+5. If payment arrives after the hold expired, the system tries `expired → confirmed`. If the constraint rejects it, the payment is refunded in full and the customer is told.
+
+Prices are stored as integer minor units with a currency. The price and deposit are copied onto the appointment.
+
+### Webhooks
+
+Verify the signature, insert the event ID into `stripe_events` with a unique key, enqueue a job and return 200. Handlers must tolerate duplicate and out-of-order events, so they fetch the current object from Stripe before changing state.
+
+### Refunds
+
+- The business cancels: full refund.
+- The customer cancels inside the free window: full refund.
+- The customer cancels late: the policy copied onto the appointment decides.
+
+### Plans
+
+| | Free | Pro | Business |
+| --- | --- | --- | --- |
+| Test price per month | $0 | $19 | $49 |
+| Bookable staff | 1 | 5 | 25 |
+| Bookings per month | 50 | 500 | Unlimited |
+| Active services | 5 | 30 | Unlimited |
+| Dashboard logins, including the owner | 1 | 5 | 25 |
+| Online payments and deposits | No | Yes | Yes |
+| AI booking assistant, chats per month | No | 100 | 1,000 |
+| AI setup assistant, drafts | 3 in total | 10 per month | 50 per month |
+| Reminder emails | One, 24 hours before | One, custom time | Up to three, custom times |
+| Analytics | Last 30 days | Last 12 months | Full history, CSV export |
+| Owner insights chat | No | No | Yes, 200 questions per month |
+| "Powered by Bookly" badge | Shown | Hidden | Hidden |
+
+On every plan: double-booking protection, booking policies, manage links, confirmation emails, and export and erasure of customer data.
+
+**Counting**
+
+- Months are calendar months in the business time zone.
+- A booking counts when it is first confirmed, whether online or manual. Cancelling it later does not give it back.
+- A chat counts when the customer sends the first message of a session.
+- Usage is counted from existing rows, so there is no separate counter to drift.
+
+**Enforcement**
+
+- Limits live in one `PLANS` config and are checked by the API. The interface only reflects them.
+- Owners are warned at 80% of a monthly limit.
+- At the booking limit, the public page stops taking bookings and shows the business's contact details. Staff can still add manual bookings.
+- At a chat limit, the page shows the normal booking form.
+
+**Changing plans**
+
+- Upgrades apply at once, with the price difference handled by Stripe. Downgrades apply at the end of the paid period.
+- A downgrade deletes nothing. Existing bookings are kept and still get their reminders.
+- The owner chooses which staff, services and logins stay active. Until then, the oldest ones stay active, and the owner always keeps access.
+- Paid services stop being bookable online on Free. Refunds for earlier payments still work.
+- Extra or custom reminders return to the plan's default for new bookings.
+
+## 8. Notifications
+
+- Notification rows are written in the same transaction as the booking change, with a `send_at` time. A crash cannot lose them.
+- The worker checks every minute, claims due rows with `FOR UPDATE SKIP LOCKED` and sends them with an idempotency key.
+- Reminder times are set per business within the plan's limit. The default is 24 hours before. A reminder whose time has already passed is skipped.
+- Rescheduling or cancelling cancels pending reminders. The worker also rechecks the appointment status just before sending.
+- Failed sends are retried with backoff and then shown in the dashboard.
+- Emails contain an `.ics` file and a manage link.
+
+## 9. AI features
+
+### Booking assistant (public page, Pro and Business)
+
+The customer writes "a haircut with Anna on Friday after 5". The assistant finds real slots and proposes one.
+
+| Tool | Effect |
+| --- | --- |
+| `list_services`, `list_staff` | Read |
+| `find_slots` | Read, from the availability engine |
+| `get_my_bookings` | Read, verified customers only |
+| `propose_booking`, `propose_reschedule`, `propose_cancellation` | Create a pending action; nothing is booked or changed |
+
+- A pending action appears as a card with exact details from the database. Only the customer's **Confirm** button runs it, through a normal API endpoint. There is no tool that confirms.
+- Confirming runs the standard booking flow, including holds and payment.
+- Pending actions expire after 10 minutes and work once.
+- To see or change existing bookings, the customer verifies their email with a one-time code or opens the chat from their manage link.
+- The server gives the model the current date and business time zone. The model sends local dates and times; the server converts them.
+- The tenant comes from the page, never from the model. Tool inputs are validated with Zod.
+- Text written by businesses and customers is treated as data, not instructions. The tools' limited power is the real protection.
+- Limits: the plan's monthly chats, messages per session, rate limits by IP, and a monthly AI cost cap per tenant as a safety net. When a limit is reached, the page shows the normal booking form.
+
+### Business setup assistant (onboarding, all plans)
+
+The owner describes the business or pastes a price list. The model returns a structured draft of services, prices, durations and opening hours. The owner edits and saves it; nothing is saved automatically. Missing prices are left blank, never guessed.
+
+### Owner insights chat (analytics page, Business)
+
+The owner asks "Which service earned the most last month?" and gets an answer with the numbers behind it.
+
+- Available to owners and admins.
+- The model uses fixed, read-only tools: `get_booking_stats`, `get_revenue`, `get_top_services`, `get_staff_utilisation` and `compare_periods`. It never writes SQL.
+- The tools call the same queries as the analytics page, so both always show the same numbers.
+- Tools return totals only, never customer names or contact details.
+- Every figure in an answer comes from a tool result and is shown with its date range. The model does no arithmetic of its own; comparisons are calculated by `compare_periods`.
+- If the tools cannot answer a question, the assistant says so.
+
+### Evals
+
+About 50 scripted conversations run against a seeded business with a fixed clock.
+
+| Metric | Target |
+| --- | --- |
+| Correct service, staff and time proposed | 90% or higher |
+| Slots offered that do not exist | 0 |
+| Changes made without confirmation | 0 |
+| Another customer's or tenant's data shown | 0 |
+| Cost and latency per completed booking | Tracked |
+
+Booking cases cover vague times, no availability, changed minds, daylight saving days, unknown services, prompt injection and attempts to cancel someone else's booking. The three zero targets block a merge.
+
+About 20 owner questions test the insights chat against the seeded data. Every figure must match the analytics query exactly, and questions outside the tools must be declined.
+
+## 10. Data model
+
+All tables have `id`, `created_at` and, except where noted, `tenant_id`.
+
+| Table | Key columns |
+| --- | --- |
+| `tenants` (no `tenant_id`) | name, slug, timezone, currency, branding, policies, reminder_offsets_min, stripe_account_id |
+| `memberships` | user_id (Supabase Auth), role |
+| `invitations` | email, role, token_hash, expires_at |
+| `staff` | name, photo, membership_id (optional), bookable |
+| `services` | name, duration_min, buffer_before_min, buffer_after_min, price_minor, payment_mode, deposit_minor, active |
+| `staff_services` | staff_id, service_id |
+| `working_hours` | staff_id, weekday, start_time, end_time |
+| `schedule_overrides` | staff_id, date, start_time, end_time, closed |
+| `time_off` | staff_id (empty for the whole business), starts_at, ends_at, reason |
+| `customers` | name, email, phone, notes; unique on tenant and email |
+| `appointments` | staff_id, service_id, customer_id, status, starts_at, ends_at, blocked_from, blocked_to, hold_expires_at, price_minor, deposit_minor, currency, policy_snapshot, source, manage_token_hash, idempotency_key |
+| `appointment_events` | appointment_id, type, actor, data |
+| `payments` | appointment_id, stripe_payment_intent_id, amount_minor, status |
+| `refunds` | payment_id, stripe_refund_id, amount_minor, reason, status |
+| `subscriptions` | stripe_customer_id, stripe_subscription_id, plan, status, current_period_end |
+| `stripe_events` (no `tenant_id`) | stripe_event_id (unique), source, type, processed_at, error |
+| `notifications` | appointment_id, type, channel, send_at, status, attempts |
+| `assistant_sessions`, `assistant_messages` | kind (booking, setup, insights), user_id or verified_customer_id, role, content, tokens, cost |
+| `pending_actions` | session_id, type, payload, expires_at, executed_at |
+| `audit_log` | actor, action, target, data |
+
+- Services and staff are archived, not deleted, because old appointments refer to them.
+- Emails are stored in lower case. Manage and invitation tokens are stored only as hashes.
+- Analytics are SQL queries over these tables. Add summary tables only if a measured query is too slow.
+
+## 11. Pages
+
+| Page | Route | Who |
+| --- | --- | --- |
+| Landing, pricing, demo entry | `/` | Everyone |
+| Sign in, sign up, accept invite | `/login`, `/signup`, `/invite/[token]` | Business users |
+| Onboarding with setup assistant | `/onboarding` | New owner |
+| Public booking page with AI chat | `/b/[slug]` | Customers |
+| Manage booking | `/manage/[token]` | Customer with the link |
+| Calendar | `/app/calendar` | All roles |
+| Customers and customer detail | `/app/customers`, `/app/customers/[id]` | Admin, Owner |
+| Services | `/app/services` | Admin, Owner |
+| Staff and schedules | `/app/staff`, `/app/staff/[id]` | Admin, Owner; Staff for their own time off |
+| Analytics with insights chat | `/app/analytics` | Admin, Owner |
+| Settings: business, policies, team | `/app/settings` | Admin, Owner |
+| Settings: payments, plan | `/app/settings/payments`, `/app/settings/plan` | Owner |
+
+The visual design is in `docs/design/`. Pages without a mock are built from the same components.
+
+## 12. Main flows
+
+**Onboarding.** Sign up → create business → describe it to the setup assistant → review the draft → set staff hours → publish and copy the booking link.
+
+**Booking with a deposit.** Choose service, staff and time → enter name and email → slot held with a visible countdown → pay → webhook confirms → confirmation page and email.
+
+**Two customers, one slot.** Both submit at once → PostgreSQL accepts one → the other sees "just taken" with the nearest free times.
+
+**Customer reschedules.** Open the manage link → choose a new time → the booking moves in one transaction → reminders are rescheduled → both sides are emailed.
+
+**Booking by chat.** Describe the need → the assistant offers real slots → the customer confirms on the card → the standard booking flow continues.
+
+**Upgrade.** Owner reaches a limit → Stripe Checkout → webhook activates the new plan → features unlock without a new login.
+
+## 13. Security
+
+- Rate limits on public endpoints and a bot check (Cloudflare Turnstile) before a hold is created.
+- Limit of active holds per email and IP, so nobody can block a calendar.
+- Public responses never include customer data or reasons for busy times.
+- Export and erase for customer data. Erasing anonymises the customer and keeps financial records.
+- Realtime sends only a "calendar changed" signal on a private channel per tenant. The browser then reloads through the API, which applies role checks.
+- Supabase Studio and the Dokploy panel are not open to the public internet.
+
+## 14. Deployment
+
+- One VPS running Dokploy: Supabase, Redis, `web`, `api` and `worker`. 8 GB RAM for the demo, with unused Supabase services removed; 16 GB if other projects share the server.
+- Remove Edge Runtime and imgproxy from the Supabase stack.
+- GitHub Actions runs checks, builds images, pushes them to GHCR and triggers Dokploy.
+- Migrations run as a separate one-off step before new containers start. They must work with the previous app version, so a rollback is safe.
+- Nightly encrypted database and storage backups go to off-server storage. A restore is tested before launch.
+- Health checks on every service, and an uptime alert from outside the VPS.
+- Known limit: a single server is a single point of failure. This is accepted for v1.
+
+## 15. Critical tests
+
+1. 100 simultaneous requests for one slot create exactly one booking.
+2. Tenant A cannot read or write tenant B's data, including through foreign keys.
+3. Availability is correct on both daylight saving changes, across midnight and in several time zones.
+4. Late payment: confirmed if the slot is free, refunded if it is not.
+5. Duplicate and out-of-order Stripe events change nothing twice.
+6. A rescheduled appointment sends one reminder, at the new time.
+7. The assistant cannot book, change or cancel without the confirm endpoint.

@@ -4,17 +4,26 @@ Appointment booking for service businesses. See `docs/ARCHITECTURE.md` for the s
 
 ## Setup
 
-You need Node 24.15 or newer (24.x) and pnpm 12.
+You need Node 24.15 or newer (24.x), pnpm 12 and Docker.
 
 ```sh
 pnpm install
+pnpm env:setup       # creates .env and infra/local/.env with random secrets
+pnpm services:up     # PostgreSQL, Supabase Auth, Realtime and Storage, Redis, Mailpit
+pnpm services:check  # proves that they work
 pnpm dev
 ```
 
-| App | URL                          |
-| --- | ---------------------------- |
-| Web | http://localhost:3000/health |
-| API | http://localhost:3001/health |
+| What                | URL                          |
+| ------------------- | ---------------------------- |
+| Web                 | http://localhost:3000        |
+| API                 | http://localhost:3001/health |
+| Supabase            | http://localhost:8000        |
+| Emails sent locally | http://localhost:8025        |
+
+`pnpm services:down` stops the services and keeps their data. To delete the data too, for example to start again with new secrets, run `docker compose -f infra/local/compose.yml down --volumes` and delete both `.env` files.
+
+Supabase Studio is optional: `docker compose -f infra/local/compose.yml --profile studio up -d`, then open http://localhost:8000 as `supabase` with the `DASHBOARD_PASSWORD` from `infra/local/.env`.
 
 ## Checks
 

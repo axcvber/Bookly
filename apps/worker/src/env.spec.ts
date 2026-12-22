@@ -1,0 +1,21 @@
+import { validateEnv } from './env.js';
+
+const valid = {
+  DATABASE_URL: 'postgresql://bookly_app:pw@localhost:5432/postgres',
+  REDIS_URL: 'redis://localhost:6379',
+};
+
+describe('validateEnv', () => {
+  it('accepts a complete environment', () => {
+    expect(validateEnv(valid)).toEqual(valid);
+  });
+
+  it.each(Object.keys(valid))('rejects a missing %s', (name) => {
+    expect(() => validateEnv({ ...valid, [name]: undefined })).toThrow(`${name}: is missing`);
+  });
+
+  it('refuses to run as a privileged database user', () => {
+    const DATABASE_URL = 'postgresql://postgres:pw@localhost:5432/postgres';
+    expect(() => validateEnv({ ...valid, DATABASE_URL })).toThrow('must connect as bookly_app');
+  });
+});

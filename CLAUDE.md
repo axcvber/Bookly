@@ -59,9 +59,12 @@ Check the official docs for the installed version of Prisma, Supabase, Stripe, A
 
 ## Commands
 
-(Fill in as they are created.)
+- `pnpm env:setup` – create `.env` (apps) and `infra/local/.env` (services) with random local secrets
+- `pnpm services:up`, `pnpm services:down` (keeps data), `pnpm services:check`
+- `pnpm dev`, `pnpm build`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm format`
 
-- `pnpm dev`, `pnpm lint`, `pnpm typecheck`, `pnpm test`
+Not created yet:
+
 - `pnpm e2e` – Playwright
 - `pnpm eval` – assistant evals
 - `pnpm db:migrate`, `pnpm db:seed`

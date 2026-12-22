@@ -9,10 +9,14 @@
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
-    "lint": "turbo run lint && prettier --check .",
-    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint && eslint scripts eslint.config.js && prettier --check .",
+    "typecheck": "turbo run typecheck && tsc --noEmit -p scripts",
     "test": "turbo run test",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "env:setup": "node scripts/setup-env.ts",
+    "services:up": "docker compose -f infra/local/compose.yml up -d --wait",
+    "services:down": "docker compose -f infra/local/compose.yml --profile studio down",
+    "services:check": "node --env-file=infra/local/.env scripts/check-services.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

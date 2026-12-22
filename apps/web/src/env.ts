@@ -1,0 +1,13 @@
+import { httpUrlSchema, parseEnv, type EnvSource } from '@bookly/shared';
+import { z } from 'zod';
+
+const envSchema = z.object({
+  API_URL: httpUrlSchema,
+  SUPABASE_URL: httpUrlSchema,
+  // The prefix check stops the secret key from ever reaching the web app.
+  SUPABASE_PUBLISHABLE_KEY: z.string().startsWith('sb_publishable_', 'must be a publishable key'),
+});
+
+export type Env = z.output<typeof envSchema>;
+
+export const validateEnv = (source: EnvSource): Env => parseEnv(envSchema, source);

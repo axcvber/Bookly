@@ -1,0 +1,27 @@
+{
+  "name": "bookly",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.16.1",
+  "engines": {
+    "node": ">=24.15 <25"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint && prettier --check .",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.19.5",
+    "eslint": "10.17.0",
+    "eslint-config-prettier": "10.2.0",
+    "prettier": "3.10.3",
+    "turbo": "2.11.17",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0"
+  }
+}

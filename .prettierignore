@@ -1,0 +1,9 @@
+pnpm-lock.yaml
+dist
+.next
+.turbo
+next-env.d.ts
+# Hand-written or vendored: formatting them would only create noise.
+docs
+CLAUDE.md
+infra/local/supabase

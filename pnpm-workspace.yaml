@@ -1,0 +1,39 @@
+packages:
+  - apps/*
+  - packages/*
+
+saveExact: true
+engineStrict: true
+# Exact versions released within a day of the first install. Remove these entries
+# once they are older; do not add ranges.
+minimumReleaseAgeExclude:
+  - '@nestjs/common@12.7.4'
+  - '@nestjs/core@12.7.4'
+  - '@nestjs/platform-express@12.7.4'
+  - '@nestjs/testing@12.7.4'
+  - '@typescript-eslint/eslint-plugin@8.77.0'
+  - '@typescript-eslint/parser@8.77.0'
+  - '@typescript-eslint/project-service@8.77.0'
+  - '@typescript-eslint/scope-manager@8.77.0'
+  - '@typescript-eslint/tsconfig-utils@8.77.0'
+  - '@typescript-eslint/type-utils@8.77.0'
+  - '@typescript-eslint/types@8.77.0'
+  - '@typescript-eslint/typescript-estree@8.77.0'
+  - '@typescript-eslint/utils@8.77.0'
+  - '@typescript-eslint/visitor-keys@8.77.0'
+  - typescript-eslint@8.77.0
+  - vite@8.4.5
+# Only packages whose install script we have read and need may run it.
+allowBuilds:
+  '@prisma/engines': true
+  prisma: false
+  sharp: false
+  unrs-resolver: false
+  '@swc/core': false
+# eslint-config-next adapts these plugins to ESLint 10 itself, but their
+# published peer ranges still stop at 9.
+peerDependencyRules:
+  allowedVersions:
+    eslint-plugin-import>eslint: '10'
+    eslint-plugin-jsx-a11y>eslint: '10'
+    eslint-plugin-react>eslint: '10'

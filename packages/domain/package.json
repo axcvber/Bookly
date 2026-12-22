@@ -1,0 +1,26 @@
+{
+  "name": "@bookly/domain",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "devDependencies": {
+    "@bookly/config": "workspace:*",
+    "@types/node": "24.19.5",
+    "typescript": "6.0.3",
+    "vite": "8.4.5",
+    "vitest": "4.1.12"
+  }
+}

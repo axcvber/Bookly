@@ -5,11 +5,12 @@ const valid = {
   DATABASE_URL: 'postgresql://bookly_app:pw@localhost:5432/postgres',
   REDIS_URL: 'redis://localhost:6379',
   SUPABASE_URL: 'http://localhost:8000',
+  WEB_URL: 'http://localhost:3000',
 };
 
 describe('validateEnv', () => {
   it('accepts a complete environment', () => {
-    expect(validateEnv(valid)).toEqual({ ...valid, API_PORT: 3001 });
+    expect(validateEnv(valid)).toEqual({ ...valid, API_PORT: 3001, API_DOCS: false });
   });
 
   it.each(Object.keys(valid))('rejects a missing %s', (name) => {

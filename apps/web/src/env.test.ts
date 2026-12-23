@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { validateEnv } from './env';
 
 const valid = {
+  WEB_URL: 'http://localhost:3000',
   API_URL: 'http://localhost:3001',
   SUPABASE_URL: 'http://localhost:8000',
   SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_example',

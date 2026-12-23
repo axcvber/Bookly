@@ -14,10 +14,10 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 - [x] **1.2 Local environment.** Supabase and Redis with Docker Compose. `.env.example`, with env validation at startup in every app.
 - [x] **1.3 Database core.** `app` schema, `bookly_migrator` and `bookly_app` roles, `tenants`, `memberships`, `invitations`, `audit_log`, RLS policies.
 - [x] **1.4 Tenant access.** `withTenant()` helper and the first pre-tenant lookup functions. Isolation tests, run as `bookly_app`: reads, writes, foreign keys and no tenant set.
-- [ ] **1.5 Auth.** Supabase Auth sign up and sign in, JWT verification in NestJS, create business, invite and accept.
-- [ ] **1.6 Roles.** Guards for owner, admin and staff, with a test for each boundary.
+- [x] **1.5 Auth.** Supabase Auth sign up and sign in with email or Google, JWT verification in NestJS, create business, invite and accept.
+- [ ] **1.6 Roles.** Guards for owner, admin and staff, with a test for each boundary. Team management: list members, change roles, remove people, cancel invitations. A business always keeps one owner.
 - [ ] **1.7 Design system.** Tailwind theme from `docs/design/tokens.css`, self-hosted Hanken Grotesk, shadcn/ui components restyled to match the mocks, custom booking components, all states shown on a `/dev/components` page. Stop for approval before building pages.
-- [ ] **1.8 Web shell.** Auth pages, dashboard layout, business switcher, empty pages.
+- [ ] **1.8 Web shell.** Auth pages including password reset, dashboard layout, business switcher, empty pages.
 - [ ] **1.9 CI and logging.** Lint, typecheck and tests against real PostgreSQL and Redis. Structured JSON logs with request IDs and no customer data.
 - [ ] **1.10 Deployment.** Supabase, Redis and the apps on Dokploy, images through GHCR, migration step, HTTPS, private Studio, nightly off-server backup, external uptime alert.
 

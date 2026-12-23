@@ -1,12 +1,43 @@
-import { Module } from '@nestjs/common';
+import {
+  Module,
+  StandardSchemaSerializerInterceptor,
+  StandardSchemaValidationPipe,
+} from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
+import { AuthModule } from './auth/auth.module.js';
+import { BusinessesModule } from './businesses/businesses.module.js';
+import { DatabaseModule } from './database/database.module.js';
 import { validateEnv } from './env.js';
+import { ErrorsFilter, InvalidInputError } from './errors/errors.filter.js';
 import { HealthModule } from './health/health.module.js';
+import { InvitationsModule } from './invitations/invitations.module.js';
+import { MeModule } from './me/me.module.js';
+
+const validationPipe = new StandardSchemaValidationPipe({
+  exceptionFactory: (issues) =>
+    new InvalidInputError(
+      issues.map(({ path = [], message }) => {
+        const field = path.map((part) => String(typeof part === 'object' ? part.key : part));
+        return field.length > 0 ? `${field.join('.')}: ${message}` : message;
+      }),
+    ),
+});
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, envFilePath: '../../.env', validate: validateEnv }),
+    DatabaseModule,
+    AuthModule,
     HealthModule,
+    MeModule,
+    BusinessesModule,
+    InvitationsModule,
+  ],
+  providers: [
+    { provide: APP_FILTER, useClass: ErrorsFilter },
+    { provide: APP_PIPE, useValue: validationPipe },
+    { provide: APP_INTERCEPTOR, useClass: StandardSchemaSerializerInterceptor },
   ],
 })
 export class AppModule {}

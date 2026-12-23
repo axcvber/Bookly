@@ -20,10 +20,13 @@ pnpm dev
 | ------------------- | ---------------------------- |
 | Web                 | http://localhost:3000        |
 | API                 | http://localhost:3001/health |
+| API documentation   | http://localhost:3001/docs   |
 | Supabase            | http://localhost:8000        |
 | Emails sent locally | http://localhost:8025        |
 
 `pnpm services:down` stops the services and keeps their data. To delete the data too, for example to start again with new secrets, run `docker compose -f infra/local/compose.yml down --volumes` and delete both `.env` files.
+
+To sign in with Google locally, add your own Google client to `infra/local/.env`; the comments there explain how. Then open http://localhost:3000/auth/google.
 
 Supabase Studio is optional: `docker compose -f infra/local/compose.yml --profile studio up -d`, then open http://localhost:8000 as `supabase` with the `DASHBOARD_PASSWORD` from `infra/local/.env`.
 

@@ -2,6 +2,7 @@
 // withTenant() is the only way to reach tenant tables.
 export {
   createDatabase,
+  isUniqueViolation,
   type Database,
   type DatabaseOptions,
   type InvitationRef,

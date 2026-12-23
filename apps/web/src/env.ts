@@ -2,6 +2,7 @@ import { httpUrlSchema, parseEnv, type EnvSource } from '@bookly/shared';
 import { z } from 'zod';
 
 const envSchema = z.object({
+  WEB_URL: httpUrlSchema,
   API_URL: httpUrlSchema,
   SUPABASE_URL: httpUrlSchema,
   // The prefix check stops the secret key from ever reaching the web app.

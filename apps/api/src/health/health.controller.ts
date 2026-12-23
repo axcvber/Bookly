@@ -1,12 +1,19 @@
+import { healthResponseSchema, type HealthResponse } from '@bookly/shared';
 import { Controller, Get } from '@nestjs/common';
-import { HealthService, type Health } from './health.service.js';
+import { Endpoint } from '../openapi/endpoint.decorator.js';
+import { HealthService } from './health.service.js';
 
 @Controller('health')
 export class HealthController {
   constructor(private readonly healthService: HealthService) {}
 
   @Get()
-  check(): Health {
+  @Endpoint({
+    summary: 'Tell whether the API is up',
+    response: healthResponseSchema,
+    isPublic: true,
+  })
+  check(): HealthResponse {
     return this.healthService.check();
   }
 }

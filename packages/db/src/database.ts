@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient, type Prisma } from './generated/client.js';
+import { Prisma, PrismaClient } from './generated/client.js';
 import type { MemberRole } from './generated/enums.js';
 
 /** What code inside `withTenant()` can use. RLS limits it to one tenant. */
@@ -101,4 +101,9 @@ export function databaseFrom(prisma: PrismaClient): Database {
 
     disconnect: () => prisma.$disconnect(),
   };
+}
+
+/** A unique key already has this value. Lets callers react without Prisma. */
+export function isUniqueViolation(error: unknown): boolean {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
 }

@@ -35,6 +35,36 @@
         "SHADOW_DATABASE_URL",
         "POSTGRES_PASSWORD"
       ]
+    },
+    "@bookly/domain#test": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "passThroughEnv": [
+        "DATABASE_URL",
+        "MIGRATION_DATABASE_URL",
+        "SHADOW_DATABASE_URL",
+        "POSTGRES_PASSWORD"
+      ]
+    },
+    "@bookly/api#test": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "passThroughEnv": [
+        "DATABASE_URL",
+        "MIGRATION_DATABASE_URL",
+        "SHADOW_DATABASE_URL",
+        "POSTGRES_PASSWORD",
+        "SUPABASE_URL",
+        "SUPABASE_PUBLISHABLE_KEY",
+        "SUPABASE_SECRET_KEY",
+        "ANON_KEY_ASYMMETRIC",
+        "SERVICE_ROLE_KEY_ASYMMETRIC",
+        "REDIS_URL",
+        "WEB_URL",
+        "API_PORT",
+        "API_DOCS",
+        "JWT_KEYS"
+      ]
     }
   }
 }

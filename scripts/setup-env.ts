@@ -43,11 +43,14 @@ function opaqueKey(prefix: string): string {
   return `${key}_${checksum.slice(0, 8)}`;
 }
 
+// Filled in by hand, see the comments in the example files.
+const optional = new Set(['GOOGLE_CLIENT_ID', 'GOOGLE_SECRET']);
+
 const appPassword = hex(16);
 const migratorPassword = hex(16);
 const migratorUrl = `postgresql://bookly_migrator:${migratorPassword}@localhost:5432`;
 // Used nowhere else, so they can be added to an existing setup.
-const migratorValues = {
+const migratorValues: Record<string, string> = {
   BOOKLY_MIGRATOR_PASSWORD: migratorPassword,
   MIGRATION_DATABASE_URL: `${migratorUrl}/postgres?schema=app`,
   SHADOW_DATABASE_URL: `${migratorUrl}/bookly_shadow?schema=app`,
@@ -61,7 +64,9 @@ function fill(example: string, values: Record<string, string>): string {
     if (!line.test(content)) throw new Error(`${name} is not in ${example}`);
     content = content.replace(line, () => `${name}=${value}`);
   }
-  const empty = [...content.matchAll(/^(\w+)=$/gm)].map((match) => match[1]);
+  const empty = [...content.matchAll(/^(\w+)=$/gm)]
+    .map((match) => match[1] ?? '')
+    .filter((name) => !optional.has(name));
   if (empty.length > 0) throw new Error(`No value for ${empty.join(', ')}`);
   return content;
 }
@@ -78,20 +83,33 @@ if (existing.length === 2) {
 
 /** Never replaces a value: the database already stores the old ones. */
 function addMissing(): void {
-  const current = readFileSync(targets.services, 'utf8');
-  const missing = Object.entries(migratorValues).filter(
-    ([name]) => !new RegExp(`^${name}=`, 'm').test(current),
-  );
-  if (missing.length === 0) {
-    console.log('Nothing to do: both files already exist and are complete');
-    return;
+  let added = false;
+  for (const target of Object.values(targets)) {
+    const current = readFileSync(target, 'utf8');
+    const has = (name: string) => new RegExp(`^${name}=`, 'm').test(current);
+    const example = readFileSync(`${target}.example`, 'utf8');
+    const missing = [...example.matchAll(/^(\w+)=(.*)$/gm)]
+      .map((match) => ({ name: match[1] ?? '', value: match[2] ?? '' }))
+      .filter(({ name }) => !has(name));
+
+    const migrator = missing.filter(({ name }) => name in migratorValues);
+    if (migrator.length > 0 && migrator.length !== Object.keys(migratorValues).length) {
+      throw new Error('Some bookly_migrator variables are missing. Remove the rest and run again.');
+    }
+
+    const lines = missing.map(({ name, value }) => {
+      const filled = migratorValues[name] ?? value;
+      if (filled === '' && !optional.has(name)) {
+        throw new Error(`${name} is missing in ${target} and has to match other secrets there.`);
+      }
+      return `${name}=${filled}\n`;
+    });
+    if (lines.length === 0) continue;
+    appendFileSync(target, `${current.endsWith('\n') ? '' : '\n'}${lines.join('')}`);
+    console.log(`Added ${missing.map(({ name }) => name).join(', ')} to ${target}`);
+    added = true;
   }
-  if (missing.length !== Object.keys(migratorValues).length) {
-    throw new Error('Some bookly_migrator variables are missing. Remove the rest and run again.');
-  }
-  const lines = missing.map(([name, value]) => `${name}=${value}\n`).join('');
-  appendFileSync(targets.services, `${current.endsWith('\n') ? '' : '\n'}${lines}`);
-  console.log(`Added ${missing.map(([name]) => name).join(', ')} to infra/local/.env`);
+  if (!added) console.log('Nothing to do: both files already exist and are complete');
 }
 
 const app = fill(`${targets.app}.example`, {

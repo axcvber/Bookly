@@ -1,0 +1,56 @@
+import { randomBytes, randomUUID } from 'node:crypto';
+import { isUniqueViolation, type Database } from '@bookly/db';
+import type { BusinessResponse, CreateBusinessInput } from '@bookly/shared';
+import { slugify } from './slug.js';
+
+const SLUG_ATTEMPTS = 5;
+
+/** Creates a business with the user as its owner. */
+export async function createBusiness(
+  db: Database,
+  userId: string,
+  input: CreateBusinessInput,
+): Promise<BusinessResponse> {
+  const base = slugify(input.name);
+
+  for (let attempt = 1; ; attempt++) {
+    const id = randomUUID();
+    const slug = attempt === 1 ? base : `${base}-${randomBytes(3).toString('hex')}`;
+    try {
+      return await db.withTenant(id, async (tx) => {
+        const tenant = await tx.tenant.create({ data: { id, slug, ...input } });
+        await tx.membership.create({ data: { tenantId: id, userId, role: 'owner' } });
+        await tx.auditLogEntry.create({
+          data: {
+            tenantId: id,
+            actor: `user:${userId}`,
+            action: 'business.created',
+            target: `tenant:${id}`,
+          },
+        });
+        const { name, timezone, currency } = tenant;
+        return { id, name, slug, timezone, currency, role: 'owner' };
+      });
+    } catch (error) {
+      // Only the slug can clash, because every ID here is new. RLS hides other
+      // businesses, so trying is the only way to find out.
+      if (!isUniqueViolation(error) || attempt === SLUG_ATTEMPTS) throw error;
+    }
+  }
+}
+
+/** `userId` must come from a verified login. */
+export async function listBusinesses(db: Database, userId: string): Promise<BusinessResponse[]> {
+  const memberships = await db.findMembershipsByUser(userId);
+  const businesses = await Promise.all(
+    memberships.map(({ tenantId, role }) =>
+      db.withTenant(tenantId, async (tx) => {
+        const tenant = await tx.tenant.findUnique({ where: { id: tenantId } });
+        if (!tenant) return [];
+        const { id, name, slug, timezone, currency } = tenant;
+        return [{ id, name, slug, timezone, currency, role }];
+      }),
+    ),
+  );
+  return businesses.flat();
+}

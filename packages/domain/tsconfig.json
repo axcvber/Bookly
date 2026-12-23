@@ -1,1 +1,1 @@
-{ "extends": "@bookly/config/tsconfig/base.json", "include": ["src"] }
+{ "extends": "@bookly/config/tsconfig/base.json", "include": ["src", "test", "*.config.ts"] }

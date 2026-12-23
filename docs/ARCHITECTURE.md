@@ -46,10 +46,10 @@ Google Calendar sync (first candidate for later), waitlist, SMS, group classes, 
 | --- | --- |
 | Monorepo | Turborepo, pnpm, TypeScript strict |
 | Web | Next.js (App Router), Tailwind, shadcn/ui with our own theme, TanStack Query, AI SDK UI |
-| API | NestJS, REST, Zod validation |
+| API | NestJS, REST, Zod validation, OpenAPI documentation generated from the same schemas |
 | Jobs | BullMQ on Redis |
 | Database | PostgreSQL from self-hosted Supabase, Prisma |
-| Auth | Supabase Auth, for owners and staff only |
+| Auth | Supabase Auth with email and password or Google, for owners and staff only |
 | Files | Supabase Storage |
 | Live updates | Supabase Realtime |
 | Payments | Stripe Connect and Stripe Billing, test mode |
@@ -383,6 +383,8 @@ The visual design is in `docs/design/`. Pages without a mock are built from the 
 - Public responses never include customer data or reasons for busy times.
 - Export and erase for customer data. Erasing anonymises the customer and keeps financial records.
 - Realtime sends only a "calendar changed" signal on a private channel per tenant. The browser then reloads through the API, which applies role checks.
+- Every API route needs a login unless it is marked public, and routes for one business only answer its members. The API documentation is switched off in production.
+- An invitation works once, for 7 days, and only for the email address it was sent to.
 - Supabase Studio and the Dokploy panel are not open to the public internet.
 
 ## 14. Deployment

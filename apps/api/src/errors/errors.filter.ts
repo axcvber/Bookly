@@ -1,0 +1,85 @@
+import { DomainError, type DomainErrorCode } from '@bookly/domain';
+import type { ErrorResponse } from '@bookly/shared';
+import {
+  Catch,
+  HttpException,
+  HttpStatus,
+  Logger,
+  type ArgumentsHost,
+  type ExceptionFilter,
+} from '@nestjs/common';
+import type { Response } from 'express';
+
+/** The only place that turns domain errors into HTTP. */
+export const domainErrorStatus: Record<DomainErrorCode, HttpStatus> = {
+  BUSINESS_NOT_FOUND: HttpStatus.NOT_FOUND,
+  ROLE_NOT_ALLOWED: HttpStatus.FORBIDDEN,
+  INVITATION_NOT_FOUND: HttpStatus.NOT_FOUND,
+  INVITATION_WRONG_EMAIL: HttpStatus.FORBIDDEN,
+  INVITATION_EXPIRED: HttpStatus.GONE,
+  INVITATION_USED: HttpStatus.CONFLICT,
+  ALREADY_MEMBER: HttpStatus.CONFLICT,
+};
+
+const httpErrors: Partial<Record<number, ErrorResponse>> = {
+  400: { code: 'INVALID_INPUT', message: 'The request is not valid.' },
+  401: { code: 'NOT_SIGNED_IN', message: 'Sign in to continue.' },
+  404: { code: 'NOT_FOUND', message: 'This does not exist.' },
+  413: { code: 'TOO_LARGE', message: 'The request is too large.' },
+};
+
+/** Raised by InputValidationPipe, with one line per wrong field. */
+export class InvalidInputError extends Error {
+  constructor(readonly issues: string[]) {
+    super('Invalid input');
+  }
+}
+
+@Catch()
+export class ErrorsFilter implements ExceptionFilter {
+  private readonly logger = new Logger(ErrorsFilter.name);
+
+  catch(error: unknown, host: ArgumentsHost): void {
+    const { status, body } = this.describe(error);
+    host.switchToHttp().getResponse<Response>().status(status).json(body);
+  }
+
+  private describe(error: unknown): { status: number; body: ErrorResponse } {
+    if (error instanceof DomainError) {
+      const { code, message } = error;
+      return { status: domainErrorStatus[code], body: { code, message } };
+    }
+    if (error instanceof InvalidInputError) {
+      const body = { code: 'INVALID_INPUT', message: 'The request is not valid.' };
+      return { status: 400, body: { ...body, issues: error.issues } };
+    }
+
+    // Express reports broken JSON as an error with a status. Its message quotes
+    // the request, so only our own text is sent.
+    const status = error instanceof HttpException ? error.getStatus() : statusOf(error);
+    const known = httpErrors[status];
+    if (known) return { status, body: known };
+    if (status < 500) {
+      return { status, body: { code: 'REQUEST_REFUSED', message: 'The request was refused.' } };
+    }
+
+    this.log(error);
+    const body = { code: 'INTERNAL_ERROR', message: 'Something went wrong on our side.' };
+    return { status: 500, body };
+  }
+
+  /** Without the message: a database error can quote customer data. */
+  private log(error: unknown): void {
+    if (!(error instanceof Error)) return this.logger.error('A value that is not an Error');
+    const code = 'code' in error && typeof error.code === 'string' ? ` ${error.code}` : '';
+    const frames = error.stack?.split('\n').filter((line) => /^\s+at /.test(line)) ?? [];
+    this.logger.error(`${error.name}${code}`, frames.join('\n'));
+  }
+}
+
+function statusOf(error: unknown): number {
+  if (error instanceof Error && 'status' in error && typeof error.status === 'number') {
+    if (error.status >= 400 && error.status < 500) return error.status;
+  }
+  return 500;
+}

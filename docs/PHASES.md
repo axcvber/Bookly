@@ -18,8 +18,8 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 - [ ] **1.6 Roles.** Guards for owner, admin and staff, with a test for each boundary.
 - [ ] **1.7 Design system.** Tailwind theme from `docs/design/tokens.css`, self-hosted Hanken Grotesk, shadcn/ui components restyled to match the mocks, custom booking components, all states shown on a `/dev/components` page. Stop for approval before building pages.
 - [ ] **1.8 Web shell.** Auth pages, dashboard layout, business switcher, empty pages.
-- [ ] **1.9 CI.** Lint, typecheck and tests against real PostgreSQL and Redis.
-- [ ] **1.10 Deployment.** Supabase, Redis and the apps on Dokploy, images through GHCR, migration step, HTTPS, private Studio, nightly off-server backup.
+- [ ] **1.9 CI and logging.** Lint, typecheck and tests against real PostgreSQL and Redis. Structured JSON logs with request IDs and no customer data.
+- [ ] **1.10 Deployment.** Supabase, Redis and the apps on Dokploy, images through GHCR, migration step, HTTPS, private Studio, nightly off-server backup, external uptime alert.
 
 **Gate:** a user can sign up, create a business and invite a teammate on the live URL; isolation tests pass in CI.
 
@@ -27,17 +27,16 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 
 ## Phase 2 – Business setup
 
-**Goal:** a business can describe everything needed to take bookings.
+**Goal:** a business can enter everything needed to take bookings.
 
 - [ ] **2.1 Business profile.** Slug, time zone, currency, logo upload, accent colour, contact details.
 - [ ] **2.2 Services.** Create, edit, archive, prices in minor units, durations, buffers.
 - [ ] **2.3 Staff.** Profiles, photo, optional login, assigned services.
 - [ ] **2.4 Schedules.** Weekly hours with breaks, date overrides, time off, business holidays. Design: `schedule-desktop`.
 - [ ] **2.5 Policies.** Slot interval, minimum notice, maximum days ahead, cancellation and reschedule rules.
-- [ ] **2.6 Onboarding.** Guided manual setup that ends with a published booking link.
-- [ ] **2.7 Seed data.** A demo business with staff, services, schedules and past bookings. Add bookings when the table exists in 3.2.
+- [ ] **2.6 Seed data.** A demo business with staff, services, schedules and past bookings. Add bookings when the table exists in 3.2.
 
-**Gate:** a new owner can reach a published page without help.
+**Gate:** an owner can enter everything needed to take bookings.
 
 ---
 
@@ -52,8 +51,9 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 - [ ] **3.5 Public booking page.** Service, staff, date and time, details, confirmation. Mobile first, usable with a keyboard and screen reader. Design: `booking-mobile`, `booking-desktop`.
 - [ ] **3.6 Manage booking.** Secure link to view, cancel and reschedule within the policy. Also warn in the schedule editor when changes overlap existing appointments.
 - [ ] **3.7 Abuse protection.** Rate limits, bot check, limit on active holds.
+- [ ] **3.8 Onboarding.** Guided manual setup that ends with a published booking link.
 
-**Gate:** concurrency and daylight saving tests pass in CI; a booking without payment works on the live URL.
+**Gate:** concurrency and daylight saving tests pass in CI; a booking without payment works on the live URL; a new owner can reach a published page without help.
 
 ---
 
@@ -65,7 +65,7 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 - [ ] **4.2 Manual bookings.** Create, move, cancel, mark no-show.
 - [ ] **4.3 Live updates.** Private Realtime channel per tenant that triggers a reload. Test that another tenant cannot subscribe.
 - [ ] **4.4 Notifications.** `notifications` table, worker, retries, failure list, reminder times per business.
-- [ ] **4.5 Emails.** Confirmation, reminder, reschedule and cancellation templates, `.ics` file, manage link.
+- [ ] **4.5 Emails.** Confirmation, reminder, reschedule and cancellation templates, `.ics` file, manage link. Also the team invitation email; until then the owner copies the invite link.
 - [ ] **4.6 Customers.** List, detail, notes, history, no-show count, export and erase.
 
 **Gate:** rescheduling sends exactly one reminder at the new time; the calendar updates live in a second browser.
@@ -94,8 +94,8 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 
 - [ ] **6.1 AI base.** OpenAI through the AI SDK, model names in env, Langfuse tracing, cost tracking, plan limits, cost cap per tenant.
 - [ ] **6.2 Read tools.** Services, staff and slots, with server-side date handling.
-- [ ] **6.3 Pending actions.** Propose tools, confirmation card, single-use confirm endpoint, expiry.
-- [ ] **6.4 Customer verification.** Email code or manage link before existing bookings are shown.
+- [ ] **6.3 Customer verification.** Email code or manage link before existing bookings are shown.
+- [ ] **6.4 Pending actions.** Propose tools, confirmation card, single-use confirm endpoint, expiry.
 - [ ] **6.5 Chat interface.** Streaming, slot buttons, confirmation card, switch to the normal form at any time. Design: `chat-mobile`.
 - [ ] **6.6 Evals.** About 50 conversations with a fixed clock, metrics from §9, zero-tolerance checks in CI.
 - [ ] **6.7 Setup assistant.** Text or price list to an editable draft in onboarding.
@@ -110,7 +110,7 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 
 **Goal:** a public demo anyone can try, with proof that it works.
 
-- [ ] **7.1 Observability.** Structured logs with request IDs, health checks, external uptime alert.
+- [ ] **7.1 Observability review.** Logs, health checks and alerts cover every service, and logs contain no customer data.
 - [ ] **7.2 Security review.** Headers, permissions, secrets, dependency audit, attempts to cross tenants and roles.
 - [ ] **7.3 Load test.** k6 on availability and booking; record p50 and p95 on the VPS.
 - [ ] **7.4 Restore test.** Restore the latest backup to a clean environment and write down the steps.

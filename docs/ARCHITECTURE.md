@@ -106,8 +106,10 @@ packages/evals        assistant eval suite
 | Role | Can do |
 | --- | --- |
 | Owner | Everything, including billing, Stripe and deleting the business |
-| Admin | Services, staff, schedules, all bookings, customers, analytics |
+| Admin | Services, staff, schedules, all bookings, customers, analytics, business settings, inviting people and changing roles, except for owners |
 | Staff | Own calendar, own bookings and own time off |
+
+Admins cannot invite, change or remove an owner, or make anyone an owner. A business always has at least one owner.
 
 Staff limits are enforced by API guards and tested; RLS enforces the tenant boundary. A staff profile can exist without a login.
 

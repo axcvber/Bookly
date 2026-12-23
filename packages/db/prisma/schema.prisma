@@ -1,0 +1,102 @@
+// Row-Level Security, grants and check constraints are not visible here. They
+// are written by hand in the SQL migrations.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["app", "auth"]
+}
+
+enum MemberRole {
+  owner
+  admin
+  staff
+
+  @@map("member_role")
+  @@schema("app")
+}
+
+model Tenant {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  name      String
+  slug      String   @unique
+  /// IANA name, such as Europe/Copenhagen
+  timezone  String
+  /// ISO 4217 code
+  currency  String
+
+  memberships Membership[]
+  invitations Invitation[]
+  auditLog    AuditLogEntry[]
+
+  @@map("tenants")
+  @@schema("app")
+}
+
+model Membership {
+  id        String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenantId  String     @map("tenant_id") @db.Uuid
+  userId    String     @map("user_id") @db.Uuid
+  role      MemberRole
+
+  tenant Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user   AuthUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, userId])
+  @@index([userId])
+  @@map("memberships")
+  @@schema("app")
+}
+
+model Invitation {
+  id         String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenantId   String     @map("tenant_id") @db.Uuid
+  email      String
+  role       MemberRole
+  /// SHA-256 of the token, in hex. The token itself is never stored.
+  tokenHash  String     @unique @map("token_hash")
+  expiresAt  DateTime   @map("expires_at") @db.Timestamptz(6)
+  /// Set once, so an invitation works only one time.
+  acceptedAt DateTime?  @map("accepted_at") @db.Timestamptz(6)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, email])
+  @@map("invitations")
+  @@schema("app")
+}
+
+/// Append-only: bookly_app may add and read entries, not change or delete them.
+model AuditLogEntry {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenantId  String   @map("tenant_id") @db.Uuid
+  /// Who did it. Not a foreign key, so entries outlive the user.
+  actor     String
+  action    String
+  target    String
+  data      Json     @default("{}")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
+  @@map("audit_log")
+  @@schema("app")
+}
+
+/// Owned by Supabase Auth. Only the key we reference is listed.
+model AuthUser {
+  id String @id @db.Uuid
+
+  memberships Membership[]
+
+  @@map("users")
+  @@schema("auth")
+}

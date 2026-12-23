@@ -3,6 +3,7 @@ dist
 .next
 .turbo
 next-env.d.ts
+generated
 # Hand-written or vendored: formatting them would only create noise.
 docs
 CLAUDE.md

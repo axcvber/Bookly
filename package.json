@@ -16,7 +16,10 @@
     "env:setup": "node scripts/setup-env.ts",
     "services:up": "docker compose -f infra/local/compose.yml up -d --wait",
     "services:down": "docker compose -f infra/local/compose.yml --profile studio down",
-    "services:check": "node --env-file=infra/local/.env scripts/check-services.ts"
+    "services:check": "node --env-file=infra/local/.env scripts/check-services.ts",
+    "db:setup": "node --env-file=infra/local/.env scripts/setup-database.ts",
+    "db:migrate": "node scripts/migrate.ts",
+    "db:new-migration": "node scripts/new-migration.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

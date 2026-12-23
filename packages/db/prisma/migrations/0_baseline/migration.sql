@@ -1,0 +1,3 @@
+-- Empty on purpose. Supabase fills the auth schema before our first migration,
+-- and Prisma refuses to start on a database that is not empty. `pnpm db:migrate`
+-- marks this migration as applied, which is Prisma's documented way around it.

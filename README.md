@@ -11,6 +11,8 @@ pnpm install
 pnpm env:setup       # creates .env and infra/local/.env with random secrets
 pnpm services:up     # PostgreSQL, Supabase Auth, Realtime and Storage, Redis, Mailpit
 pnpm services:check  # proves that they work
+pnpm db:setup        # creates the database roles
+pnpm db:migrate      # creates the tables
 pnpm dev
 ```
 
@@ -30,5 +32,5 @@ Supabase Studio is optional: `docker compose -f infra/local/compose.yml --profil
 ```sh
 pnpm lint
 pnpm typecheck
-pnpm test
+pnpm test            # needs the services and a migrated database
 ```

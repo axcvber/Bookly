@@ -1,4 +1,5 @@
 // Creates .env and infra/local/.env with random secrets for local development.
+// If they exist, it only adds variables that newer versions of the project need.
 // The keys match Supabase's own utils/generate-keys.sh and add-new-auth-keys.sh.
 import {
   createHash,
@@ -8,17 +9,10 @@ import {
   randomUUID,
   sign,
 } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 const root = `${import.meta.dirname}/..`;
 const targets = { app: `${root}/.env`, services: `${root}/infra/local/.env` };
-
-const existing = Object.values(targets).filter((path) => existsSync(path));
-if (existing.length > 0) {
-  // New secrets would not match the ones already stored in the database.
-  console.error(`Nothing changed, because these files already exist:\n${existing.join('\n')}`);
-  process.exit(1);
-}
 
 const hex = (bytes: number) => randomBytes(bytes).toString('hex');
 const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
@@ -50,6 +44,14 @@ function opaqueKey(prefix: string): string {
 }
 
 const appPassword = hex(16);
+const migratorPassword = hex(16);
+const migratorUrl = `postgresql://bookly_migrator:${migratorPassword}@localhost:5432`;
+// Used nowhere else, so they can be added to an existing setup.
+const migratorValues = {
+  BOOKLY_MIGRATOR_PASSWORD: migratorPassword,
+  MIGRATION_DATABASE_URL: `${migratorUrl}/postgres?schema=app`,
+  SHADOW_DATABASE_URL: `${migratorUrl}/bookly_shadow?schema=app`,
+};
 const publishableKey = opaqueKey('sb_publishable_');
 
 function fill(example: string, values: Record<string, string>): string {
@@ -64,6 +66,34 @@ function fill(example: string, values: Record<string, string>): string {
   return content;
 }
 
+const existing = Object.values(targets).filter((path) => existsSync(path));
+if (existing.length === 1) {
+  console.error(`Only ${existing[0]} exists. Restore the other file, or delete this one.`);
+  process.exit(1);
+}
+if (existing.length === 2) {
+  addMissing();
+  process.exit(0);
+}
+
+/** Never replaces a value: the database already stores the old ones. */
+function addMissing(): void {
+  const current = readFileSync(targets.services, 'utf8');
+  const missing = Object.entries(migratorValues).filter(
+    ([name]) => !new RegExp(`^${name}=`, 'm').test(current),
+  );
+  if (missing.length === 0) {
+    console.log('Nothing to do: both files already exist and are complete');
+    return;
+  }
+  if (missing.length !== Object.keys(migratorValues).length) {
+    throw new Error('Some bookly_migrator variables are missing. Remove the rest and run again.');
+  }
+  const lines = missing.map(([name, value]) => `${name}=${value}\n`).join('');
+  appendFileSync(targets.services, `${current.endsWith('\n') ? '' : '\n'}${lines}`);
+  console.log(`Added ${missing.map(([name]) => name).join(', ')} to infra/local/.env`);
+}
+
 const app = fill(`${targets.app}.example`, {
   DATABASE_URL: `postgresql://bookly_app:${appPassword}@localhost:5432/postgres`,
   SUPABASE_PUBLISHABLE_KEY: publishableKey,
@@ -71,6 +101,7 @@ const app = fill(`${targets.app}.example`, {
 const services = fill(`${targets.services}.example`, {
   POSTGRES_PASSWORD: hex(16),
   BOOKLY_APP_PASSWORD: appPassword,
+  ...migratorValues,
   JWT_SECRET: jwtSecret,
   // Single quotes stop Docker Compose from interpreting the JSON.
   JWT_KEYS: `'${JSON.stringify([privateJwk, legacyJwk])}'`,

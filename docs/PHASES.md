@@ -12,7 +12,7 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 
 - [x] **1.1 Monorepo.** Turborepo, pnpm, apps and packages from §4, strict TypeScript, lint, Vitest. Pin the Prisma major version and record why.
 - [x] **1.2 Local environment.** Supabase and Redis with Docker Compose. `.env.example`, with env validation at startup in every app.
-- [ ] **1.3 Database core.** `app` schema, `bookly_migrator` and `bookly_app` roles, `tenants`, `memberships`, `invitations`, `audit_log`, RLS policies.
+- [x] **1.3 Database core.** `app` schema, `bookly_migrator` and `bookly_app` roles, `tenants`, `memberships`, `invitations`, `audit_log`, RLS policies.
 - [ ] **1.4 Tenant access.** `withTenant()` helper and the first pre-tenant lookup functions. Isolation tests, run as `bookly_app`: reads, writes, foreign keys and no tenant set.
 - [ ] **1.5 Auth.** Supabase Auth sign up and sign in, JWT verification in NestJS, create business, invite and accept.
 - [ ] **1.6 Roles.** Guards for owner, admin and staff, with a test for each boundary.

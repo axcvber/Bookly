@@ -17,16 +17,23 @@ Pin `prisma`, `@prisma/client` and `@prisma/adapter-pg` to exactly 7.10.1. Updat
 
 | Need | Prisma 7 |
 | --- | --- |
-| Hand-written SQL for constraints, RLS, roles and functions | `prisma migrate dev --create-only`, then edit the SQL |
+| Hand-written SQL for constraints, RLS, roles and functions | `pnpm db:new-migration` drafts the SQL, then we edit it |
 | `withTenant()` | `$transaction(async (tx) => ...)`, with `$executeRaw` inside |
 | Migrate as `bookly_migrator`, run as `bookly_app` | The CLI reads its URL from the Prisma config file. The app passes its own URL to the driver adapter |
 
 ## Not covered by the docs, so we test it
 
-- Whether `migrate dev` leaves exclusion constraints and RLS policies alone (steps 1.3 and 3.2).
-- Which privileges the restricted roles need (steps 1.3 and 1.4).
+- RLS policies, grants and check constraints do not show up as differences (tested in 1.3). Exclusion constraints still need the same test in 3.2.
+- `bookly_migrator` needs `CREATE` on the database, plus `USAGE` on `auth` and `REFERENCES (id)` on `auth.users`. `infra/database/roles.sql` grants them.
 
-`migrate dev` also needs a shadow database. Use a dedicated one, so `bookly_migrator` does not need `CREATEDB`.
+## Working next to Supabase's `auth` schema
+
+`memberships.user_id` references `auth.users`, so Prisma has to know that schema. This has two effects:
+
+- **`migrate dev` is not usable.** It sees Supabase's other `auth` tables as drift and offers to reset the schema. `pnpm db:new-migration` uses `migrate diff` instead, which never touches the live database.
+- **A new database is "not empty"**, so `migrate deploy` refuses to start. `pnpm db:migrate` first marks the empty migration `0_baseline` as applied, which is Prisma's documented solution.
+
+Foreign keys to tables outside Prisma use the `externalTables` feature, which is still in preview. Drafting migrations needs a shadow database; ours is `bookly_shadow`, so `bookly_migrator` does not need `CREATEDB`.
 
 ## Consequences
 
@@ -38,3 +45,5 @@ Prisma 8 replaces `$transaction` and the migration format, so moving to it will 
 - https://www.prisma.io/docs/orm/v7/prisma-migrate/workflows/unsupported-database-features
 - https://www.prisma.io/docs/orm/v7/prisma-client/using-raw-sql/raw-queries
 - https://www.prisma.io/docs/orm/v7/prisma-migrate/understanding-prisma-migrate/shadow-database
+- https://www.prisma.io/docs/orm/v7/prisma-schema/data-model/externally-managed-tables
+- https://www.prisma.io/docs/orm/v7/prisma-migrate/workflows/baselining

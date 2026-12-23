@@ -319,8 +319,8 @@ All tables have `id`, `created_at` and, except where noted, `tenant_id`.
 | Table | Key columns |
 | --- | --- |
 | `tenants` (no `tenant_id`) | name, slug, timezone, currency, branding, policies, reminder_offsets_min, stripe_account_id |
-| `memberships` | user_id (Supabase Auth), role |
-| `invitations` | email, role, token_hash, expires_at |
+| `memberships` | user_id (foreign key to `auth.users`, deleted with the user), role |
+| `invitations` | email, role (admin or staff), token_hash, expires_at, accepted_at |
 | `staff` | name, photo, membership_id (optional), bookable |
 | `services` | name, duration_min, buffer_before_min, buffer_after_min, price_minor, payment_mode, deposit_minor, active |
 | `staff_services` | staff_id, service_id |

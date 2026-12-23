@@ -61,13 +61,15 @@ Check the official docs for the installed version of Prisma, Supabase, Stripe, A
 
 - `pnpm env:setup` – create `.env` (apps) and `infra/local/.env` (services) with random local secrets
 - `pnpm services:up`, `pnpm services:down` (keeps data), `pnpm services:check`
+- `pnpm db:setup` – create the database roles; `pnpm db:migrate` – apply migrations. Tests need both, and running services
+- `pnpm db:new-migration <name>` – draft a migration, then add RLS, grants and checks by hand. Never run `prisma migrate dev` or `migrate reset`: they try to reset Supabase's `auth` schema
 - `pnpm dev`, `pnpm build`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm format`
 
 Not created yet:
 
 - `pnpm e2e` – Playwright
 - `pnpm eval` – assistant evals
-- `pnpm db:migrate`, `pnpm db:seed`
+- `pnpm db:seed`
 
 ## Working style
 

@@ -4,10 +4,37 @@
   "concurrency": "20",
   "globalDependencies": ["eslint.config.js"],
   "tasks": {
-    "build": { "dependsOn": ["^build"], "outputs": ["dist/**", ".next/**", "!.next/cache/**"] },
-    "lint": { "dependsOn": ["^build"] },
-    "typecheck": { "dependsOn": ["^build"] },
-    "test": { "dependsOn": ["^build"] },
-    "dev": { "dependsOn": ["^build"], "cache": false, "persistent": true }
+    "build": {
+      "dependsOn": ["^build", "generate"],
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
+    },
+    "lint": {
+      "dependsOn": ["^build", "generate"]
+    },
+    "typecheck": {
+      "dependsOn": ["^build", "generate"]
+    },
+    "test": {
+      "dependsOn": ["^build", "generate"]
+    },
+    "dev": {
+      "dependsOn": ["^build", "generate"],
+      "cache": false,
+      "persistent": true
+    },
+    "generate": {
+      "inputs": ["prisma/schema.prisma", "prisma7.config.ts", "package.json"],
+      "outputs": ["src/generated/**"]
+    },
+    "@bookly/db#test": {
+      "dependsOn": ["^build", "generate"],
+      "cache": false,
+      "passThroughEnv": [
+        "DATABASE_URL",
+        "MIGRATION_DATABASE_URL",
+        "SHADOW_DATABASE_URL",
+        "POSTGRES_PASSWORD"
+      ]
+    }
   }
 }

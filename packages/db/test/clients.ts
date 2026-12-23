@@ -1,17 +1,21 @@
 import { PrismaPg } from '@prisma/adapter-pg';
-import { Prisma, PrismaClient } from '../src/generated/client.js';
+import { createDatabase } from '../src/index.js';
+import { PrismaClient } from '../src/generated/client.js';
 
-function env(name: string): string {
+export function env(name: string): string {
   const value = process.env[name];
   if (!value) throw new Error(`${name} is missing. Run pnpm env:setup.`);
   return value;
 }
 
-function connect(url: string): PrismaClient {
-  return new PrismaClient({ adapter: new PrismaPg({ connectionString: url }) });
+export function connect(url: string, max = 10): PrismaClient {
+  return new PrismaClient({ adapter: new PrismaPg({ connectionString: url, max }) });
 }
 
-/** The role the apps use. Every isolation test runs as this one. */
+/** What the apps use. A small pool makes tests share connections. */
+export const db = createDatabase({ url: env('DATABASE_URL'), maxConnections: 3 });
+
+/** The same role without withTenant(), to test what happens when it is skipped. */
 export const app = connect(env('DATABASE_URL'));
 
 /** Owns the tables, so it can clean up after the tests. */
@@ -25,15 +29,4 @@ adminUrl.search = '';
 export const auth = connect(adminUrl.toString());
 
 export const disconnect = () =>
-  Promise.all([app.$disconnect(), migrator.$disconnect(), auth.$disconnect()]);
-
-/** Test helper only. The real one, `withTenant()`, comes in step 1.4. */
-export function asTenant<T>(
-  tenantId: string,
-  run: (tx: Prisma.TransactionClient) => Promise<T>,
-): Promise<T> {
-  return app.$transaction(async (tx) => {
-    await tx.$executeRaw`select set_config('app.tenant_id', ${tenantId}, true)`;
-    return run(tx);
-  });
-}
+  Promise.all([db.disconnect(), app.$disconnect(), migrator.$disconnect(), auth.$disconnect()]);

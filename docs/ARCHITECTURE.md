@@ -99,9 +99,9 @@ packages/evals        assistant eval suite
 - Application tables live in the `app` schema. The Supabase Data API does not expose it, and the `anon` and `authenticated` roles have no grants on it.
 - Every tenant table has `tenant_id` and an RLS policy for reads and writes based on `app.tenant_id`.
 - Two database roles: `bookly_migrator` owns the tables and runs migrations. `bookly_app` runs the API and worker; it owns nothing and cannot bypass RLS.
-- `withTenant(tenantId, fn)` opens a transaction, calls `set_config('app.tenant_id', ..., true)` and passes the transaction client to `fn`. It is the only way to reach tenant tables.
+- `withTenant(tenantId, fn)` opens a transaction, calls `set_config('app.tenant_id', ..., true)` and passes the transaction client to `fn`. It is the only way to reach tenant tables, and it cannot be nested.
 - Foreign keys between tenant tables include `tenant_id`, because foreign key checks ignore RLS. For example, `(tenant_id, staff_id)` references `staff(tenant_id, id)`.
-- A few lookups happen before the tenant is known: slug to tenant, user to memberships, manage token to appointment, Stripe account to tenant, due notifications and expired holds. Each is a narrow `SECURITY DEFINER` function with a fixed `search_path` that returns only IDs and routing data.
+- A few lookups happen before the tenant is known: slug to tenant, user to memberships, invitation token to invitation, manage token to appointment, Stripe account to tenant, due notifications and expired holds. Each is a narrow `SECURITY DEFINER` function with a fixed `search_path` that returns only IDs and routing data.
 
 | Role | Can do |
 | --- | --- |

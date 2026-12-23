@@ -62,6 +62,48 @@ describe('every table in the app schema', () => {
   });
 });
 
+// Foreign key checks ignore RLS, so without tenant_id in the key a row could
+// point at another tenant's data.
+it('foreign keys between tenant tables include tenant_id', async () => {
+  const rows = await auth.$queryRaw`
+    select c.conname::text as name from pg_constraint c
+    where c.contype = 'f' and c.connamespace = 'app'::regnamespace
+      -- Both tables belong to a tenant...
+      and exists (select from pg_attribute where attrelid = c.confrelid and attname = 'tenant_id')
+      -- ...but the key does not pair tenant_id with tenant_id.
+      and not exists (
+        select from unnest(c.conkey, c.confkey) as pair (own, other)
+        join pg_attribute a on a.attrelid = c.conrelid and a.attnum = pair.own
+        join pg_attribute b on b.attrelid = c.confrelid and b.attnum = pair.other
+        where a.attname = 'tenant_id' and b.attname = 'tenant_id')`;
+  expect(rows).toEqual([]);
+});
+
+// These functions bypass RLS. Add one here only after it has been approved.
+it('only the approved functions are SECURITY DEFINER, and each is locked down', async () => {
+  const rows = await auth.$queryRaw`
+    select p.oid::regprocedure::text as name, p.proowner::regrole::text as owner,
+      p.proconfig as config,
+      array(select coalesce(r.rolname, 'PUBLIC')::text
+        from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) acl
+        left join pg_roles r on r.oid = acl.grantee order by 1) as callers
+    from pg_proc p
+    where p.pronamespace = 'app'::regnamespace and p.prosecdef
+      -- Functions of extensions are not ours.
+      and not exists (select from pg_depend where objid = p.oid and deptype = 'e')
+    order by 1`;
+  const lockedDown = {
+    owner: 'bookly_migrator',
+    config: ['search_path=""'],
+    callers: ['bookly_app', 'bookly_migrator'],
+  };
+  expect(rows).toEqual([
+    { name: 'app.find_invitation_by_token_hash(text)', ...lockedDown },
+    { name: 'app.find_memberships_by_user(uuid)', ...lockedDown },
+    { name: 'app.find_tenant_id_by_slug(text)', ...lockedDown },
+  ]);
+});
+
 it('schema.prisma matches the migrations', async () => {
   const { stdout } = await promisify(execFile)(
     `${import.meta.dirname}/../node_modules/.bin/prisma`,

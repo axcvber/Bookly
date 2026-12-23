@@ -1,6 +1,7 @@
 /* Bookly Blocks: Tailwind CSS v4 theme, generated from DESIGN.md.
  * A business accent overrides --color-primary, --color-primary-container and
- * their on-* pairs at runtime, plus --color-primary-tint and its on-* pair. Check contrast before applying it. */
+ * their on-* pairs at runtime, plus --color-primary-tint with its on-* pair and
+ * --color-primary-strong. Check contrast before applying it. */
 
 @theme {
   --font-sans: "Hanken Grotesk", sans-serif;
@@ -11,6 +12,9 @@
   --color-on-primary-container: #FFFFFF;
   --color-primary-tint: #E8FFEF;
   --color-on-primary-tint: #002114;
+  /* The accent as text, icons and focus rings on light surfaces. Same as primary
+     unless the accent is too light to read; then it is darkened. */
+  --color-primary-strong: #005136;
   --color-secondary-container: #E4E2E2;
   --color-on-secondary-container: #1B1C1C;
   --color-error: #BB161D;
@@ -27,6 +31,8 @@
   --color-surface-container: #EFEDED;
   --color-surface-container-high: #E9E8E7;
   --color-surface-container-highest: #E3E2E2;
+  /* Under the pointer. Darker than the page, so it shows on white and on the page. */
+  --color-surface-hover: #DEDCDC;
   --color-on-surface: #1B1C1C;
   --color-on-surface-variant: #464747;
   --color-outline: #5E5E5E;
@@ -119,13 +125,13 @@
   --color-secondary-foreground: var(--color-on-primary-tint);
   --color-muted: var(--color-surface-container-low);
   --color-muted-foreground: var(--color-on-surface-variant);
-  --color-accent: var(--color-surface-container-high);
+  --color-accent: var(--color-surface-hover);
   --color-accent-foreground: var(--color-on-surface);
   --color-destructive: var(--color-error);
   --color-destructive-foreground: var(--color-on-error);
   --color-border: var(--color-outline-variant);
   --color-input: var(--color-outline-variant);
-  --color-ring: var(--color-primary);
+  --color-ring: var(--color-primary-strong);
   --radius-sm: 8px;
   --radius-md: 14px;
   --radius-lg: 14px;

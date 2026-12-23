@@ -1,0 +1,498 @@
+'use client';
+
+import { useState, type ReactNode } from 'react';
+import {
+  CalendarPlusIcon,
+  CalendarXIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronLeftIcon,
+  ClockIcon,
+  LogOutIcon,
+  MessageSquareIcon,
+  PlusIcon,
+  SettingsIcon,
+} from 'lucide-react';
+import { AccentStyle } from '@/components/accent-style';
+import { BookingSummary } from '@/components/booking/booking-summary';
+import { ChoiceGroup } from '@/components/booking/choice-group';
+import { DayOption } from '@/components/booking/day-option';
+import { ServiceTile } from '@/components/booking/service-tile';
+import { StaffOption } from '@/components/booking/staff-option';
+import { TimeTile } from '@/components/booking/time-tile';
+import { CalendarGrid } from '@/components/calendar/calendar-grid';
+import { Avatar } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Field } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
+import { Progress } from '@/components/ui/progress';
+import { SegmentedControl } from '@/components/ui/segmented-control';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Switch } from '@/components/ui/switch';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { cn } from '@/lib/cn';
+import { formatMoney } from '@/lib/format';
+import { busyStaff, photos, staff } from './data';
+
+const accents = [
+  { value: 'default', label: 'Deep Jade' },
+  { value: '#ffd400', label: 'Yellow' },
+  { value: '#e0637c', label: 'Rose' },
+  { value: '#1d4ed8', label: 'Blue' },
+];
+
+const services = [
+  {
+    value: 'haircut',
+    name: 'Architectural haircut',
+    duration: '45 min',
+    price: formatMoney(8500, 'EUR', 'en-IE'),
+  },
+  {
+    value: 'scalp',
+    name: 'Scalp therapy',
+    duration: '60 min',
+    price: formatMoney(11000, 'EUR', 'en-IE'),
+  },
+  {
+    value: 'fringe',
+    name: 'Fringe and neck trim',
+    duration: '30 min',
+    price: formatMoney(4500, 'EUR', 'en-IE'),
+  },
+];
+
+const days = [
+  ['Mon', 'Monday', 21, true],
+  ['Tue', 'Tuesday', 22],
+  ['Wed', 'Wednesday', 23],
+  ['Thu', 'Thursday', 24],
+  ['Fri', 'Friday', 25],
+  ['Sat', 'Saturday', 26],
+  ['Sun', 'Sunday', 27, true],
+] as const;
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  const id = title.toLowerCase().replace(/\W+/g, '-');
+  return (
+    <section id={id} aria-labelledby={`${id}-title`} className="flex flex-col gap-gutter-lg">
+      <h2 id={`${id}-title`} className="text-headline-lg">
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+function Example({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-gutter-sm">
+      <p className="text-label-md text-on-surface-variant">{title}</p>
+      {children}
+    </div>
+  );
+}
+
+const row = 'flex flex-wrap items-center gap-gutter-md';
+
+export function Gallery() {
+  const [accent, setAccent] = useState('default');
+  return (
+    <main className="mx-auto flex max-w-booking flex-col gap-12 px-page-margin py-section">
+      {accent !== 'default' && <AccentStyle color={accent} />}
+      <header className="flex flex-col gap-gutter-lg">
+        <h1 className="text-display-lg-mobile sm:text-display-lg">Components</h1>
+        <Example title="Try a business accent colour. Deep Jade is the default; the others are only examples to test with.">
+          <div className="max-w-full overflow-x-auto rounded-panel bg-surface-container-lowest p-gutter-md">
+            <SegmentedControl
+              label="Accent colour"
+              value={accent}
+              onValueChange={setAccent}
+              options={accents}
+            />
+          </div>
+        </Example>
+      </header>
+      <BookingExamples />
+      <ButtonExamples />
+      <FormExamples />
+      <FeedbackExamples />
+      <OverlayExamples />
+      <CalendarExamples />
+    </main>
+  );
+}
+
+function BookingExamples() {
+  const [service, setService] = useState<string | null>('haircut');
+  const [person, setPerson] = useState<string | null>('maren');
+  const [day, setDay] = useState<string | null>('22');
+  const [time, setTime] = useState<string | null>('13:15');
+  const [other, setOther] = useState<string | null>('long');
+  return (
+    <div className="grid items-start gap-section lg:grid-cols-[1fr_380px]">
+      <div className="flex min-w-0 flex-col gap-section">
+        <Section title="Choose a service">
+          <ChoiceGroup
+            label="Service"
+            value={service}
+            onValueChange={setService}
+            className="grid gap-gutter-sm sm:gap-gutter-md"
+          >
+            {services.map((item) => (
+              <ServiceTile key={item.value} {...item} />
+            ))}
+          </ChoiceGroup>
+        </Section>
+        <Section title="Who would you like?">
+          <ChoiceGroup
+            label="Staff"
+            value={person}
+            onValueChange={setPerson}
+            className="grid grid-cols-2 gap-gutter-sm sm:grid-cols-4 sm:gap-gutter-md"
+          >
+            <StaffOption value="any" name="Anyone available" isAnyone />
+            <StaffOption value="maren" name="Maren" photo={photos.maren} />
+            <StaffOption value="soren" name="Soren" photo={photos.soren} />
+            <StaffOption value="nadia" name="Nadia" photo={photos.nadia} />
+          </ChoiceGroup>
+        </Section>
+        <Section title="Pick a time">
+          <ChoiceGroup
+            label="Day"
+            value={day}
+            onValueChange={setDay}
+            // Room for the focus ring, which the scroll area would cut off.
+            className="-m-1 flex gap-gutter-sm overflow-x-auto p-1 *:flex-1"
+          >
+            {days.map(([weekday, name, date, disabled]) => (
+              <DayOption
+                key={date}
+                value={String(date)}
+                weekday={weekday}
+                day={String(date)}
+                label={`${name} ${date} December`}
+                disabled={disabled ?? false}
+              />
+            ))}
+          </ChoiceGroup>
+          <ChoiceGroup
+            label="Time"
+            value={time}
+            onValueChange={setTime}
+            className="flex flex-col gap-gutter-lg"
+          >
+            {[
+              ['Morning', '10:45', '11:30'],
+              ['Afternoon', '13:15', '14:30', '16:00'],
+              ['Evening', '18:30', '19:15'],
+            ].map(([part, ...times]) => (
+              <Example key={part} title={part ?? ''}>
+                <div className="grid grid-cols-2 gap-gutter-sm sm:grid-cols-3 sm:gap-gutter-md">
+                  {times.map((value) => (
+                    <TimeTile key={value} value={value} time={value} />
+                  ))}
+                </div>
+              </Example>
+            ))}
+          </ChoiceGroup>
+        </Section>
+        <Section title="Tiles, other cases">
+          <ChoiceGroup
+            label="Other cases"
+            value={other}
+            onValueChange={setOther}
+            className="grid gap-gutter-sm sm:gap-gutter-md"
+          >
+            <ServiceTile
+              value="long"
+              name="Architectural haircut with blow-dry, scalp massage and a consultation for new customers"
+              duration="2 h 15 min"
+              price={formatMoney(12345000, 'JPY', 'en-US')}
+            />
+            <ServiceTile
+              value="other"
+              name="Behandling for følsom hovedbund"
+              duration="60 min"
+              price={formatMoney(124950, 'DKK', 'da-DK')}
+            />
+            <ServiceTile value="off" name="Not available" duration="60 min" price="€110" disabled />
+            <div className="grid grid-cols-2 gap-gutter-sm sm:grid-cols-4 sm:gap-gutter-md">
+              <StaffOption value="no-photo" name="Theodora Papadopoulou-Lindqvist" />
+              <StaffOption value="away" name="Ida" photo={photos.ida} disabled />
+              <TimeTile value="taken" time="17:15" disabled />
+            </div>
+          </ChoiceGroup>
+        </Section>
+      </div>
+      <div className="lg:sticky lg:top-section">
+        <BookingSummary
+          time="13:15–14:00"
+          day="Tue 22 December"
+          service="Architectural haircut"
+          staff={{ name: 'Maren', photo: photos.maren }}
+          total={{ label: 'Total', amount: '€85' }}
+          lines={[
+            { label: 'Deposit today', amount: '€25' },
+            { label: 'At the studio', amount: '€60' },
+          ]}
+          note="Free cancellation up to 24 hours before"
+        >
+          <Button className="w-full">Continue</Button>
+        </BookingSummary>
+      </div>
+    </div>
+  );
+}
+
+function ButtonExamples() {
+  const [isSaving, setIsSaving] = useState(false);
+  const [view, setView] = useState('day');
+  const variants = ['default', 'secondary', 'neutral', 'destructive', 'ghost', 'link'] as const;
+  const names = ['Continue', 'Reschedule', 'Discard', 'Cancel', 'Not now', 'Use the booking form'];
+  return (
+    <Section title="Buttons">
+      <div className="flex flex-col gap-panel-gap rounded-panel bg-surface-container-lowest p-panel-pad">
+        <Example title="Default">
+          <div className={row}>
+            {variants.map((variant, index) => (
+              <Button key={variant} variant={variant}>
+                {names[index]}
+              </Button>
+            ))}
+          </div>
+        </Example>
+        <Example title="Disabled">
+          <div className={row}>
+            {variants.map((variant, index) => (
+              <Button key={variant} variant={variant} disabled>
+                {names[index]}
+              </Button>
+            ))}
+          </div>
+        </Example>
+        <Example title="With an icon, icon only, busy">
+          <div className={row}>
+            <Button>
+              <CalendarPlusIcon aria-hidden />
+              New appointment
+            </Button>
+            <Button variant="secondary">
+              <MessageSquareIcon aria-hidden />
+              Book by chat
+            </Button>
+            <Button variant="neutral" size="icon" aria-label="Previous day">
+              <ChevronLeftIcon />
+            </Button>
+            <Button pendingLabel={isSaving && 'Saving…'} onClick={() => setIsSaving(true)}>
+              Save
+            </Button>
+          </div>
+        </Example>
+        <Example title="View switch">
+          <div>
+            <SegmentedControl
+              label="View"
+              value={view}
+              onValueChange={setView}
+              options={[
+                { value: 'day', label: 'Day' },
+                { value: 'week', label: 'Week' },
+              ]}
+            />
+          </div>
+        </Example>
+      </div>
+    </Section>
+  );
+}
+
+function FormExamples() {
+  return (
+    <Section title="Forms">
+      <div className="grid gap-panel-gap sm:grid-cols-2">
+        <Field label="Name">
+          {(control) => <Input {...control} placeholder="Your name" autoComplete="name" />}
+        </Field>
+        <Field label="Email" description="We send your confirmation here.">
+          {(control) => <Input {...control} type="email" defaultValue="maren@example.com" />}
+        </Field>
+        <Field
+          label="End of the break"
+          error="The break ends before it starts. Pick a time after 13:30."
+        >
+          {(control) => <Input {...control} defaultValue="13:00" />}
+        </Field>
+        <Field label="Web address" description="You can change this later.">
+          {(control) => <Input {...control} defaultValue="atelier-nord" disabled />}
+        </Field>
+      </div>
+      <div className={row}>
+        <label className="flex items-center gap-gutter-md rounded-tile bg-surface-container-lowest p-gutter-md text-body-strong">
+          Bookable online <Switch defaultChecked />
+        </label>
+        <label className="flex items-center gap-gutter-md rounded-tile bg-surface-container-lowest p-gutter-md text-body-strong">
+          Sunday <Switch />
+        </label>
+        <label className="flex items-center gap-gutter-md rounded-tile bg-surface-container-lowest p-gutter-md text-body-strong">
+          Not on your plan <Switch disabled />
+        </label>
+      </div>
+    </Section>
+  );
+}
+
+function FeedbackExamples() {
+  return (
+    <Section title="Feedback">
+      <div className={cn(row, 'rounded-panel bg-surface-container-lowest p-panel-pad')}>
+        <Badge>
+          <CheckIcon aria-hidden /> Confirmed
+        </Badge>
+        <Badge variant="neutral">
+          <ClockIcon aria-hidden /> Open until 20:00
+        </Badge>
+        <Badge variant="solid">Owner</Badge>
+        <Badge variant="destructive">Payment failed</Badge>
+        <Avatar name="Maren Lindholm" src={photos.maren} size="lg" />
+        <Avatar name="Maren Lindholm" />
+        <Avatar name="Øystein" size="sm" />
+      </div>
+      <div className="grid gap-panel-gap rounded-panel bg-surface-container-lowest p-panel-pad sm:grid-cols-2">
+        <Progress label="Architectural haircut" value={86} valueText="148 bookings" />
+        <Progress label="Maren" value={91} barClassName="bg-staff-blue" />
+      </div>
+      <Notice
+        tone="error"
+        title="This time was just taken"
+        action={<Button variant="surface">Pick another time</Button>}
+      >
+        The nearest free times are 14:30 and 16:00.
+      </Notice>
+      <Notice title="Nothing is booked until you confirm">You can change everything first.</Notice>
+      <div className="grid gap-panel-gap lg:grid-cols-2">
+        <Example title="Empty">
+          <EmptyState
+            icon={CalendarXIcon}
+            title="No times left today"
+            action={<Button variant="secondary">Pick another day</Button>}
+          >
+            Atelier Nord is fully booked on Tuesday 22 December.
+          </EmptyState>
+        </Example>
+        <Example title="Loading">
+          <div role="status" className="grid gap-gutter-sm">
+            <span className="sr-only">Loading services</span>
+            <Skeleton className="h-20" />
+            <Skeleton className="h-20" />
+            <Skeleton className="h-20" />
+          </div>
+        </Example>
+      </div>
+    </Section>
+  );
+}
+
+function OverlayExamples() {
+  const [business, setBusiness] = useState('nord');
+  return (
+    <Section title="Dialogs and menus">
+      <div className={row}>
+        <Dialog>
+          <DialogTrigger render={<Button variant="destructive" />}>
+            Cancel appointment
+          </DialogTrigger>
+          <DialogContent>
+            <DialogTitle>Cancel this appointment?</DialogTitle>
+            <DialogDescription>
+              Signe Hald gets an email and a full refund of €25. This cannot be undone.
+            </DialogDescription>
+            <DialogFooter>
+              <DialogClose render={<Button variant="neutral" />}>Keep it</DialogClose>
+              <DialogClose render={<Button variant="destructive" />}>
+                Cancel appointment
+              </DialogClose>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+        <DropdownMenu>
+          <DropdownMenuTrigger render={<Button variant="surface" />}>
+            Atelier Nord
+            <ChevronDownIcon aria-hidden />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Your businesses</DropdownMenuLabel>
+              <DropdownMenuRadioGroup value={business} onValueChange={setBusiness}>
+                <DropdownMenuRadioItem value="nord">Atelier Nord</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="syd">Atelier Syd</DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+            </DropdownMenuGroup>
+            <DropdownMenuItem>
+              <PlusIcon aria-hidden /> Add a business
+            </DropdownMenuItem>
+            <DropdownMenuItem disabled>
+              <SettingsIcon aria-hidden /> Settings
+            </DropdownMenuItem>
+            <DropdownMenuItem variant="destructive">
+              <LogOutIcon aria-hidden /> Sign out
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <Tooltip>
+          <TooltipTrigger render={<Button variant="surface" size="icon" aria-label="Settings" />}>
+            <SettingsIcon />
+          </TooltipTrigger>
+          <TooltipContent>Settings</TooltipContent>
+        </Tooltip>
+      </div>
+    </Section>
+  );
+}
+
+function CalendarExamples() {
+  const [selected, setSelected] = useState<string | null>('m2');
+  const day = { dayStart: 480, dayEnd: 1200, locale: 'en-GB', selectedId: selected };
+  return (
+    <Section title="Calendar">
+      <CalendarGrid
+        label="Tuesday 22 December"
+        staff={staff}
+        now={680}
+        onSelect={setSelected}
+        {...day}
+      />
+      <Example title="More staff than colours, long names, short and overlapping appointments">
+        <CalendarGrid
+          label="Busy day"
+          staff={busyStaff}
+          onSelect={setSelected}
+          {...day}
+          className="max-h-[720px]"
+        />
+      </Example>
+    </Section>
+  );
+}

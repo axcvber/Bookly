@@ -1,0 +1,224 @@
+'use client';
+
+import {
+  CheckCheckIcon,
+  CircleCheckIcon,
+  CircleXIcon,
+  ClockIcon,
+  UserXIcon,
+  type LucideIcon,
+} from 'lucide-react';
+import { staffClasses, type StaffColor } from '@/components/calendar/staff-colors';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { PIXELS_PER_MINUTE } from '@/lib/calendar-layout';
+import { cn } from '@/lib/cn';
+
+export type AppointmentStatus = 'held' | 'confirmed' | 'completed' | 'no_show' | 'cancelled';
+
+const statuses: Record<AppointmentStatus, { label: string; icon: LucideIcon }> = {
+  held: { label: 'Held', icon: ClockIcon },
+  confirmed: { label: 'Confirmed', icon: CircleCheckIcon },
+  completed: { label: 'Completed', icon: CheckCheckIcon },
+  no_show: { label: 'No-show', icon: UserXIcon },
+  cancelled: { label: 'Cancelled', icon: CircleXIcon },
+};
+
+interface AppointmentBlockProps {
+  /** For example "11:30–12:15" */
+  time: string;
+  customer: string;
+  service: string;
+  status: Exclude<AppointmentStatus, 'cancelled'>;
+  /** For example "Held, 8 min". Default: the name of the status. */
+  statusLabel?: string | undefined;
+  color: StaffColor;
+  minutes: number;
+  bufferMinutes?: number | undefined;
+  isSelected?: boolean;
+  onSelect?: () => void;
+}
+
+/** Its height follows the real duration. Blocks up to 45 minutes show less. */
+export function AppointmentBlock({
+  time,
+  customer,
+  service,
+  status,
+  statusLabel,
+  color,
+  minutes,
+  bufferMinutes = 0,
+  isSelected = false,
+  onSelect,
+}: AppointmentBlockProps) {
+  const { icon: Icon, label: defaultLabel } = statuses[status];
+  const label = statusLabel ?? defaultLabel;
+  const isShort = minutes <= 45;
+  const isOneLine = minutes < 30;
+  // Confirmed and completed are common, so they are only an icon. The others
+  // need attention and are written out when there is room.
+  const isWritten = !isShort && (status === 'held' || status === 'no_show');
+  const { block, faded } = staffClasses[color];
+  const tone = status === 'no_show' && !isSelected && 'text-error';
+
+  return (
+    // White below, so that hour lines do not shine through a faded block.
+    <div className="rounded-tile bg-surface-container-lowest">
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <button
+              type="button"
+              aria-pressed={isSelected}
+              onClick={onSelect}
+              style={{ height: minutes * PIXELS_PER_MINUTE }}
+            />
+          }
+          className={cn(
+            'relative flex w-full cursor-pointer gap-1 overflow-hidden rounded-tile text-left transition-colors duration-150 ease-enter',
+            'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+            isOneLine ? 'items-center rounded-sm px-2' : 'p-2',
+            bufferMinutes > 0 && 'rounded-b-none',
+            status === 'completed' ? faded : block,
+            isSelected && 'bg-primary text-on-primary focus-visible:outline-on-primary',
+          )}
+        >
+          {isOneLine ? (
+            <>
+              <span className="sr-only">{time} </span>
+              <span className="min-w-0 flex-1 truncate text-label-md">{customer}</span>
+            </>
+          ) : (
+            // Wraps into a hidden second column, so a line that does not fit
+            // disappears as a whole instead of being cut in half.
+            <span className="flex h-full min-w-0 flex-1 flex-col flex-wrap overflow-hidden *:w-full">
+              <span className="pr-6 text-label-md tabular-nums">{time}</span>
+              <span
+                className={cn(
+                  'text-body-strong',
+                  minutes <= 30 ? 'truncate' : 'line-clamp-2 wrap-anywhere',
+                )}
+              >
+                {customer}
+              </span>
+              {/* Before the service, because the last line is the first to go. */}
+              {isWritten && (
+                <span className={cn('flex items-center gap-1 text-label-md tabular-nums', tone)}>
+                  <Icon className="size-4 shrink-0" aria-hidden />
+                  {label}
+                </span>
+              )}
+              {!isShort && <span className="text-label-md wrap-anywhere">{service}</span>}
+            </span>
+          )}
+          {/* Screen readers always get everything, also what has no room. */}
+          {isShort && <span className="sr-only"> {service}</span>}
+          {!isWritten && (
+            <>
+              <Icon
+                className={cn('size-4.5 shrink-0', !isOneLine && 'absolute top-2 right-2', tone)}
+                aria-hidden
+              />
+              <span className="sr-only"> {label}</span>
+            </>
+          )}
+        </TooltipTrigger>
+        <TooltipContent>{label}</TooltipContent>
+      </Tooltip>
+      {bufferMinutes > 0 && (
+        <div
+          style={{ height: bufferMinutes * PIXELS_PER_MINUTE }}
+          className={cn(
+            'flex items-center overflow-hidden rounded-b-tile px-2 text-label-md tabular-nums',
+            isSelected
+              ? 'bg-primary-tint text-on-primary-tint'
+              : 'bg-surface-container-low text-on-surface-variant',
+          )}
+        >
+          {bufferMinutes >= 10 && `${bufferMinutes} min buffer`}
+        </div>
+      )}
+    </div>
+  );
+}
+
+interface CancelledBlockProps {
+  /** For example "09:30–10:15" */
+  time: string;
+  /** Usually one. Cancelled appointments that overlap are shown together. */
+  entries: { time: string; customer: string; service: string }[];
+  minutes: number;
+  /** Something else happens at that time and needs the room: only an icon. */
+  isNarrow?: boolean;
+  onSelect?: () => void;
+}
+
+export function CancelledBlock({
+  time,
+  entries,
+  minutes,
+  isNarrow = false,
+  onSelect,
+}: CancelledBlockProps) {
+  const label = entries.length > 1 ? `${entries.length} cancelled` : 'Cancelled';
+  const details = entries.map((e) => `${e.time}, ${e.customer}, ${e.service}`).join('; ');
+  const names = entries.map(({ customer }) => customer).join(', ');
+  const isOneLine = minutes < 30;
+  const hasStatusLine = minutes >= 45;
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <button
+            type="button"
+            aria-label={isNarrow ? `${label}: ${details}` : undefined}
+            onClick={onSelect}
+            style={{ height: minutes * PIXELS_PER_MINUTE }}
+          />
+        }
+        className={cn(
+          'relative flex w-full cursor-pointer overflow-hidden bg-surface-container-high text-left text-label-md text-on-surface-variant',
+          'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+          isNarrow && 'flex-col items-center gap-0.5 rounded-sm pt-2',
+          !isNarrow &&
+            (isOneLine ? 'items-center gap-1 rounded-sm px-2' : 'flex-col rounded-tile p-2'),
+        )}
+      >
+        {isNarrow ? (
+          <>
+            <CircleXIcon className="size-4.5 shrink-0" />
+            {entries.length > 1 && <span className="tabular-nums">{entries.length}</span>}
+          </>
+        ) : (
+          <>
+            {!isOneLine && <span className="pr-5 tabular-nums">{time}</span>}
+            <span
+              className={cn(
+                'max-w-full truncate line-through',
+                isOneLine ? 'min-w-0 flex-1' : 'text-body-strong',
+              )}
+            >
+              {names}
+            </span>
+            {hasStatusLine ? (
+              <span className="flex items-center gap-1">
+                <CircleXIcon className="size-4 shrink-0" />
+                {label}
+              </span>
+            ) : (
+              <CircleXIcon
+                className={cn('size-4.5 shrink-0', !isOneLine && 'absolute top-2 right-2')}
+              />
+            )}
+            {/* Screen readers always get everything, also what has no room. */}
+            <span className="sr-only">
+              {!hasStatusLine && ` ${label}`}{' '}
+              {isOneLine || entries.length > 1 ? details : entries[0]?.service}
+            </span>
+          </>
+        )}
+      </TooltipTrigger>
+      <TooltipContent>{`${label}: ${details}`}</TooltipContent>
+    </Tooltip>
+  );
+}

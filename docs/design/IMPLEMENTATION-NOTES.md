@@ -10,6 +10,9 @@ Behaviour and corrections that the mocks do not show. Where a mock and this file
 - Status is never shown by colour alone.
 - Staff colours appear only in the dashboard, never on customer pages. They repeat when there are more staff than colours.
 - Every screen needs loading, empty, error, disabled and focus states.
+- Icons are Lucide. The Material Symbols in the mocks show the meaning, not the exact drawing.
+- A business accent goes through `accentTokens()`, which keeps every pair readable. Use `primary-strong` for accent-coloured text, icons and focus rings on light surfaces.
+- Nothing loops, so there are no spinners: a busy button says what it does, for example "Saving…".
 - Dates and times follow the business locale and time zone.
 
 ## Booking page
@@ -24,9 +27,12 @@ Behaviour and corrections that the mocks do not show. Where a mock and this file
 ## Calendar
 
 - Position and size blocks from real start and end times.
-- Blocks of 45 minutes or less show only the time and customer name. Text is never cut off.
+- Blocks of 45 minutes or less show only the time and customer name. Text is never cut off. The exceptions are blocks of 30 minutes or less, where a long name ends with "…", and blocks under 30 minutes, which show only the name.
+- When a longer block is full, the service is left out first. Status text comes before it. Screen readers always get everything.
 - Confirmed: single check icon. Completed: double check icon, with the block slightly faded.
-- Cancelled: a narrow strip on the right edge of the column (about 20% of its width), icon only, with details on click. A new appointment in the same time uses the remaining width.
+- Cancelled, while its time is free: a grey block on the right with 75% of the column width, as in the mock, with the time, the name struck through and "Cancelled". A long name ends with "…".
+- Cancelled, when a new appointment, its buffer or time off needs the same time: a narrow strip on the right edge (about 20% of the width), icon only, with details on click. The new appointment uses the remaining width.
+- Cancelled appointments that overlap each other are shown as one, with their number.
 - Icon-only statuses need a tooltip and a screen reader label.
 - The current-time line runs in front of all blocks.
 - "Mark no-show" is available only after the start time.

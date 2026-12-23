@@ -1,0 +1,24 @@
+/** A price from minor units: 8500 EUR → €85, 8550 EUR → €85.50, 850 JPY → ¥850. */
+export function formatMoney(minor: number, currency: string, locale: string): string {
+  const format = new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency,
+    trailingZeroDisplay: 'stripIfInteger',
+  });
+  // Not every currency has two decimals.
+  const digits = format.resolvedOptions().maximumFractionDigits ?? 2;
+  return format.format(minor / 10 ** digits);
+}
+
+/** Minutes after midnight on the wall clock: 795 → 13:15, or 1:15 PM. */
+export function formatMinutes(minutes: number, locale: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'UTC',
+  }).format(minutes * 60_000);
+}
+
+export function formatRange(start: number, end: number, locale: string): string {
+  return `${formatMinutes(start, locale)}–${formatMinutes(end, locale)}`;
+}

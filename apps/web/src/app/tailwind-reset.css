@@ -1,0 +1,10 @@
+/* Switches off Tailwind's own colours, text sizes, radii and shadows, so that
+ * only the tokens from docs/design/tokens.css exist. A class such as bg-red-500
+ * or text-sm then does nothing. */
+@theme {
+  --color-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --font-*: initial;
+}

@@ -53,6 +53,8 @@ Check the official docs for the installed version of Prisma, Supabase, Stripe, A
 - The exported HTML is a visual reference. Do not paste it into the app.
 - Use design tokens only, never raw colour values in components.
 - shadcn/ui provides behaviour and structure, not the look. Restyle each component to match the mocks as soon as it is added: height, radius, selected state, no borders or shadows. Never ship the default style. Add components only when needed, and do not use shadcn blocks or page templates.
+- Every component is shown in every state on `/dev/components` (development only). Add new ones there and to `apps/web/e2e/components.spec.ts`.
+- Join classes with `cn` from `@/lib/cn`, not from the `cn` package: ours knows our token names.
 - `docs/design/tokens.css` is the only theme. When `shadcn init` or `add` generates colours, radii or a dark theme, delete them.
 - In shadcn, `accent` means the hover background. Our brand colour is `primary`.
 - Build these ourselves, with no shadcn version: service tile, staff option, day selector, time tile, booking summary, calendar grid and appointment block. Single-choice tiles are real radio groups.
@@ -65,11 +67,11 @@ Check the official docs for the installed version of Prisma, Supabase, Stripe, A
 - `pnpm services:up`, `pnpm services:down` (keeps data), `pnpm services:check`
 - `pnpm db:setup` – create the database roles; `pnpm db:migrate` – apply migrations. Tests need both, and running services
 - `pnpm db:new-migration <name>` – draft a migration, then add RLS, grants and checks by hand. Never run `prisma migrate dev` or `migrate reset`: they try to reset Supabase's `auth` schema
+- `pnpm e2e` – Playwright in `apps/web/e2e`, with its own server on port 3100, so it can run next to `pnpm dev`
 - `pnpm dev`, `pnpm build`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm format`
 
 Not created yet:
 
-- `pnpm e2e` – Playwright
 - `pnpm eval` – assistant evals
 - `pnpm db:seed`
 

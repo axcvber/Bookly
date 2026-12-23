@@ -28,6 +28,7 @@ colors:
   on-primary-container: "#FFFFFF"
   primary-tint: "#E8FFEF"
   on-primary-tint: "#002114"
+  primary-strong: "#005136" # the accent as text, icons and focus rings on light surfaces
   secondary: "#5E5E5E"
   on-secondary: "#FFFFFF"
   secondary-container: "#E4E2E2"
@@ -46,6 +47,7 @@ colors:
   surface-container: "#EFEDED"
   surface-container-high: "#E9E8E7"
   surface-container-highest: "#E3E2E2"
+  surface-hover: "#DEDCDC" # under the pointer, on white and on the page
   on-surface: "#1B1C1C"
   on-surface-variant: "#464747"
   outline: "#5E5E5E"
@@ -172,7 +174,10 @@ spacing:
 Areas are separated by **space and surface tone**, never by horizontal rules, table gridlines, or 1px card dividers.
 
 - **Tonal layering:** The page canvas sits on `surface-container` (`#EFEDED`), recessed areas inside white panels sit on `surface-container-low` (`#F5F3F3`), and tiles, active panels or summary cards sit on `surface-container-lowest` (`#FFFFFF`).
-- **No table rules:** Calendar schedules and booking summaries never use dividing lines between rows or columns; solid appointment blocks and `8px`–`12px` gaps define structure.
+- **No table rules:** Booking summaries and lists never use dividing lines between rows or columns. The one exception is the calendar, which has very light hour lines (`surface-container-high`) so that start times are easy to read; solid appointment blocks and `8px`–`12px` gaps define structure.
+- **Hover:** White tiles, neutral buttons and menu items turn `surface-hover` (`#DEDCDC`), which is darker than the canvas, so it never merges with it. No borders, no accent colour. Mint and red buttons get slightly darker. Touchscreens show no hover.
+- **On the canvas, things are white:** Buttons and panels that sit directly on the canvas are `surface-container-lowest`. The light greys are only for buttons and recessed areas inside white panels.
+- **Not available:** The fill is `surface-container`, the colour of the canvas, with faded text. On the canvas such a tile has no visible fill, so it cannot be mistaken for a hovered one.
 - **Single soft shadow:** Only floating bottom action bars and modal dialogs use elevation—one soft, diffused neutral shadow (`0 10px 28px -6px rgba(27, 28, 28, 0.14)`). Tiles, buttons, and inline panels remain flat.
 
 ## Shapes

@@ -26,6 +26,6 @@ export class BusinessesController {
     @CurrentUser() user: AuthenticatedUser,
     @Body({ schema: createBusinessSchema }) input: CreateBusinessInput,
   ): Promise<BusinessResponse> {
-    return createBusiness(this.db, user.id, input);
+    return createBusiness(this.db, user, input);
   }
 }

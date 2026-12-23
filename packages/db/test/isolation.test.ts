@@ -5,6 +5,7 @@ import { app, auth, db, disconnect, migrator } from './clients.js';
 
 const a = { tenantId: randomUUID(), userId: randomUUID() };
 const b = { tenantId: randomUUID(), userId: randomUUID() };
+const email = 'someone@bookly.test';
 const tokenHash = () => randomBytes(32).toString('hex');
 const tomorrow = () => new Date(Date.now() + 86_400_000);
 
@@ -18,7 +19,7 @@ const tenant = (id: string) => ({
 
 const invitation = (tenantId: string) => ({
   tenantId,
-  email: 'someone@bookly.test',
+  email,
   role: 'staff' as const,
   tokenHash: tokenHash(),
   expiresAt: tomorrow(),
@@ -31,7 +32,7 @@ beforeAll(async () => {
     await auth.$executeRaw`insert into auth.users (id) values (${userId}::uuid)`;
     await db.withTenant(tenantId, async (tx) => {
       await tx.tenant.create({ data: tenant(tenantId) });
-      await tx.membership.create({ data: { tenantId, userId, role: 'owner' } });
+      await tx.membership.create({ data: { tenantId, userId, email, role: 'owner' } });
       await tx.invitation.create({ data: invitation(tenantId) });
       await tx.auditLogEntry.create({ data: entry(tenantId) });
     });
@@ -66,7 +67,12 @@ const tables: Record<string, TableCase> = {
     insert: (tx: TenantTx, tenantId: string) =>
       // User A is not in business B yet, so no unique key is in the way.
       tx.membership.create({
-        data: { tenantId, userId: tenantId === b.tenantId ? a.userId : b.userId, role: 'owner' },
+        data: {
+          tenantId,
+          userId: tenantId === b.tenantId ? a.userId : b.userId,
+          email,
+          role: 'owner',
+        },
       }),
     update: (tx: TenantTx, tenantId: string) =>
       tx.membership.updateMany({ where: { tenantId }, data: { role: 'staff' } }),
@@ -149,7 +155,7 @@ describe('rules on the data', () => {
   });
 
   it('refuses a member who is not a real user', async () => {
-    const data = { tenantId: a.tenantId, userId: randomUUID(), role: 'staff' as const };
+    const data = { tenantId: a.tenantId, userId: randomUUID(), email, role: 'staff' as const };
     await expect(db.withTenant(a.tenantId, (tx) => tx.membership.create({ data }))).rejects.toThrow(
       /[Ff]oreign key/,
     );
@@ -158,7 +164,7 @@ describe('rules on the data', () => {
   it('removes memberships when the user is deleted', async () => {
     const userId = randomUUID();
     await auth.$executeRaw`insert into auth.users (id) values (${userId}::uuid)`;
-    const data = { tenantId: a.tenantId, userId, role: 'staff' as const };
+    const data = { tenantId: a.tenantId, userId, email, role: 'staff' as const };
     await db.withTenant(a.tenantId, (tx) => tx.membership.create({ data }));
 
     await auth.$executeRaw`delete from auth.users where id = ${userId}::uuid`;

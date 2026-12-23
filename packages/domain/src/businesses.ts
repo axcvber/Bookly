@@ -3,12 +3,18 @@ import { isUniqueViolation, type Database } from '@bookly/db';
 import type { BusinessResponse, CreateBusinessInput } from '@bookly/shared';
 import { slugify } from './slug.js';
 
+/** Must come from a verified login with a confirmed email address. */
+export interface VerifiedUser {
+  id: string;
+  email: string;
+}
+
 const SLUG_ATTEMPTS = 5;
 
 /** Creates a business with the user as its owner. */
 export async function createBusiness(
   db: Database,
-  userId: string,
+  user: VerifiedUser,
   input: CreateBusinessInput,
 ): Promise<BusinessResponse> {
   const base = slugify(input.name);
@@ -19,11 +25,13 @@ export async function createBusiness(
     try {
       return await db.withTenant(id, async (tx) => {
         const tenant = await tx.tenant.create({ data: { id, slug, ...input } });
-        await tx.membership.create({ data: { tenantId: id, userId, role: 'owner' } });
+        await tx.membership.create({
+          data: { tenantId: id, userId: user.id, email: user.email.toLowerCase(), role: 'owner' },
+        });
         await tx.auditLogEntry.create({
           data: {
             tenantId: id,
-            actor: `user:${userId}`,
+            actor: `user:${user.id}`,
             action: 'business.created',
             target: `tenant:${id}`,
           },

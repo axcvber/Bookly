@@ -1,16 +1,19 @@
 import type { Database } from '@bookly/db';
-import { acceptInvitation, inviteMember } from '@bookly/domain';
+import { acceptInvitation, cancelInvitation, inviteMember, listInvitations } from '@bookly/domain';
 import {
   acceptInvitationSchema,
+  idSchema,
+  invitationListResponseSchema,
   invitationResponseSchema,
   inviteMemberSchema,
   membershipResponseSchema,
   type AcceptInvitationInput,
+  type InvitationListResponse,
   type InvitationResponse,
   type InviteMemberInput,
   type MembershipResponse,
 } from '@bookly/shared';
-import { Body, Controller, HttpStatus, Inject, Param, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpStatus, Inject, Param, Post } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { CurrentUser, type AuthenticatedUser } from '../auth/current-user.js';
 import { DATABASE } from '../database/database.module.js';
@@ -24,13 +27,38 @@ export class InvitationsController {
     private readonly config: ConfigService<Env, true>,
   ) {}
 
+  @Get('businesses/:tenantId/invitations')
+  @Endpoint({
+    summary: 'List the invitations that were not accepted yet',
+    roles: ['owner', 'admin'],
+    response: invitationListResponseSchema,
+  })
+  async list(@Param('tenantId') tenantId: string): Promise<InvitationListResponse> {
+    return { invitations: await listInvitations(this.db, { tenantId, now: new Date() }) };
+  }
+
+  @Delete('businesses/:tenantId/invitations/:invitationId')
+  @Endpoint({
+    summary: 'Cancel an invitation, so that its link stops working',
+    roles: ['owner', 'admin'],
+    hasInput: true,
+    errors: ['INVITATION_NOT_FOUND'],
+  })
+  cancel(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('tenantId') tenantId: string,
+    @Param('invitationId', { schema: idSchema }) invitationId: string,
+  ): Promise<void> {
+    return cancelInvitation(this.db, { tenantId, userId: user.id }, invitationId);
+  }
+
   @Post('businesses/:tenantId/invitations')
   @Endpoint({
     summary: 'Invite someone to the team. The link is shown only once',
     status: HttpStatus.CREATED,
     response: invitationResponseSchema,
     hasInput: true,
-    errors: ['BUSINESS_NOT_FOUND', 'ROLE_NOT_ALLOWED'],
+    roles: ['owner', 'admin'],
   })
   async invite(
     @CurrentUser() user: AuthenticatedUser,

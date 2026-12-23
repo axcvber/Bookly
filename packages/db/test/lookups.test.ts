@@ -18,7 +18,9 @@ beforeAll(async () => {
     await db.withTenant(id, async (tx) => {
       const data = { id, name: 'Test', slug: slug(id), timezone: 'UTC', currency: 'EUR' };
       await tx.tenant.create({ data });
-      await tx.membership.create({ data: { tenantId: id, userId, role } });
+      await tx.membership.create({
+        data: { tenantId: id, userId, email: 'someone@bookly.test', role },
+      });
     });
   }
   const invitation = await db.withTenant(owned, (tx) =>

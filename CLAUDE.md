@@ -40,7 +40,7 @@ Check the official docs for the installed version of Prisma, Supabase, Stripe, A
 - One NestJS module per domain. Controllers stay thin; logic lives in `packages/domain`.
 - Typed domain errors, mapped to HTTP responses in one filter.
 - Every endpoint uses `@Endpoint()` from `apps/api/src/openapi`, with Zod request and response schemas from `packages/shared`, so it is documented in OpenAPI. It has tests over HTTP for success, invalid input, not signed in and not allowed.
-- Routes need a login unless marked `isPublic`. Routes for one business start with `/businesses/:tenantId`, which `TenantGuard` checks.
+- Routes need a login unless marked `isPublic`. Routes for one business start with `/businesses/:tenantId` and set `roles` in `@Endpoint()`; `TenantGuard` checks both. Add each new one to the access table in `apps/api/test/roles.e2e-spec.ts`.
 - Plan limits come from the `PLANS` config, never from scattered checks.
 - Archive services and staff; do not delete them.
 - Migrations must work with the previous app version. Review Prisma's generated SQL before committing, because it may try to drop objects it does not know about.

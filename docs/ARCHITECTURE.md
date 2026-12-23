@@ -105,11 +105,13 @@ packages/evals        assistant eval suite
 
 | Role | Can do |
 | --- | --- |
-| Owner | Everything, including billing, Stripe and deleting the business |
+| Owner | Everything, including billing, Stripe, deleting the business and making other members owners |
 | Admin | Services, staff, schedules, all bookings, customers, analytics, business settings, inviting people and changing roles, except for owners |
 | Staff | Own calendar, own bookings and own time off |
 
-Admins cannot invite, change or remove an owner, or make anyone an owner. A business always has at least one owner.
+Admins cannot invite, change or remove an owner, or make anyone an owner. A business can have several owners and always has at least one: the last one cannot leave, step down or be removed. Everyone else can leave at any time.
+
+The role is read on every request, so removing someone takes effect at once. Changes to a team lock the business row, so that two owners cannot remove each other at the same moment.
 
 Staff limits are enforced by API guards and tested; RLS enforces the tenant boundary. A staff profile can exist without a login.
 
@@ -319,7 +321,7 @@ All tables have `id`, `created_at` and, except where noted, `tenant_id`.
 | Table | Key columns |
 | --- | --- |
 | `tenants` (no `tenant_id`) | name, slug, timezone, currency, branding, policies, reminder_offsets_min, stripe_account_id |
-| `memberships` | user_id (foreign key to `auth.users`, deleted with the user), role |
+| `memberships` | user_id (foreign key to `auth.users`, deleted with the user), email (copied when joining), role |
 | `invitations` | email, role (admin or staff), token_hash, expires_at, accepted_at |
 | `staff` | name, photo, membership_id (optional), bookable |
 | `services` | name, duration_min, buffer_before_min, buffer_after_min, price_minor, payment_mode, deposit_minor, active |

@@ -18,3 +18,6 @@ export type HealthResponse = z.output<typeof healthResponseSchema>;
 export const emailSchema = z.email().max(254).toLowerCase();
 
 export const memberRoleSchema = z.enum(['owner', 'admin', 'staff']);
+
+/** An ID in an address, such as /members/:memberId. */
+export const idSchema = z.uuid();

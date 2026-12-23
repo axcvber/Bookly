@@ -7,6 +7,8 @@ import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
 import { serveOpenApiDocs } from '../src/openapi/openapi.js';
 
+export type HttpMethod = 'get' | 'post' | 'patch' | 'delete';
+
 export interface TestUser {
   id: string;
   email: string;
@@ -56,7 +58,7 @@ export async function startApi({
       return { id, email, token: session.access_token };
     },
 
-    call(method: 'get' | 'post', path: string, token?: string) {
+    call(method: HttpMethod, path: string, token?: string) {
       const call = request(app.getHttpServer())[method](path);
       return token ? call.set('authorization', `Bearer ${token}`) : call;
     },

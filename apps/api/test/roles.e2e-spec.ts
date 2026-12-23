@@ -1,0 +1,245 @@
+import { randomUUID } from 'node:crypto';
+import type { BusinessResponse, InvitationResponse, MemberListResponse } from '@bookly/shared';
+import { createOpenApiDocument } from '../src/openapi/openapi.js';
+import { startApi, type HttpMethod, type TestApi, type TestUser } from './api.js';
+
+type Role = 'owner' | 'admin' | 'staff';
+type Caller = Role | 'outsider' | 'nobody';
+
+let api: TestApi;
+beforeAll(async () => {
+  api = await startApi();
+});
+afterAll(() => api.stop());
+
+interface Team {
+  id: string;
+  users: Record<Role | 'outsider', TestUser>;
+  memberIds: Record<Role, string>;
+}
+
+async function invite(team: { id: string }, by: TestUser, email: string, role: string) {
+  const response = await api
+    .call('post', `/businesses/${team.id}/invitations`, by.token)
+    .send({ email, role });
+  expect(response.status).toBe(201);
+  const { id, url } = response.body as InvitationResponse;
+  return { id, token: url.split('/').at(-1) };
+}
+
+const accept = (user: TestUser, token: unknown) =>
+  api.call('post', '/invitations/accept', user.token).send({ token });
+
+async function membersOf(id: string, user: TestUser) {
+  const response = await api.call('get', `/businesses/${id}/members`, user.token);
+  return (response.body as MemberListResponse).members;
+}
+
+/** A business with one person in each role, built through the API. */
+async function newTeam(): Promise<Team> {
+  const [owner, admin, staff, outsider] = await Promise.all([
+    api.signUp(),
+    api.signUp(),
+    api.signUp(),
+    api.signUp(),
+  ]);
+  const created = await api
+    .call('post', '/businesses', owner.token)
+    .send({ name: 'Roles', timezone: 'UTC', currency: 'EUR' });
+  const { id } = created.body as BusinessResponse;
+  for (const [user, role] of [
+    [admin, 'admin'],
+    [staff, 'staff'],
+  ] as const) {
+    const { token } = await invite({ id }, owner, user.email, role);
+    expect((await accept(user, token)).status).toBe(200);
+  }
+  const members = await membersOf(id, owner);
+  const memberId = (role: Role) => members.find((member) => member.role === role)?.id ?? '';
+  return {
+    id,
+    users: { owner, admin, staff, outsider },
+    memberIds: { owner: memberId('owner'), admin: memberId('admin'), staff: memberId('staff') },
+  };
+}
+
+/**
+ * Every route of a business and what each role gets. A route that is not listed
+ * fails the test below, so nobody can add one without deciding who may use it.
+ * Outsiders always get 404 and people without a login 401.
+ */
+const access: Record<
+  string,
+  Record<Role, number> & {
+    path?: (team: Team) => Promise<string> | string;
+    body?: object;
+  }
+> = {
+  'GET /members': { owner: 200, admin: 200, staff: 403 },
+  'PATCH /members/{memberId}': {
+    ...{ owner: 200, admin: 200, staff: 403 },
+    path: ({ memberIds }) => `/members/${memberIds.staff}`,
+    body: { role: 'admin' },
+  },
+  'DELETE /members/{memberId}': {
+    ...{ owner: 204, admin: 204, staff: 403 },
+    path: ({ memberIds }) => `/members/${memberIds.staff}`,
+  },
+  // The only owner may use it, and is then told why it does not work.
+  'POST /leave': { owner: 409, admin: 204, staff: 204 },
+  'GET /invitations': { owner: 200, admin: 200, staff: 403 },
+  'POST /invitations': {
+    ...{ owner: 201, admin: 201, staff: 403 },
+    body: { email: 'someone@bookly.test', role: 'staff' },
+  },
+  'DELETE /invitations/{invitationId}': {
+    ...{ owner: 204, admin: 204, staff: 403 },
+    path: async (team) =>
+      `/invitations/${(await invite(team, team.users.owner, 'x@bookly.test', 'staff')).id}`,
+  },
+};
+
+describe('access', () => {
+  it('is decided for every route of a business', () => {
+    const prefix = '/businesses/{tenantId}';
+    const routes = Object.entries(createOpenApiDocument(api.app).paths)
+      .filter(([path]) => path.startsWith(prefix))
+      .flatMap(([path, methods]) =>
+        Object.keys(methods).map(
+          (method) => `${method.toUpperCase()} ${path.slice(prefix.length)}`,
+        ),
+      );
+    expect(routes.sort()).toEqual(Object.keys(access).sort());
+  });
+
+  it.each(
+    Object.entries(access).flatMap(([route, expected]) =>
+      (['owner', 'admin', 'staff', 'outsider', 'nobody'] as const).map((caller) => ({
+        route,
+        caller,
+        status: { ...expected, outsider: 404, nobody: 401 }[caller],
+      })),
+    ),
+  )('$route answers $status to $caller', async ({ route, caller, status }) => {
+    const team = await newTeam();
+    const [method = '', fixedPath] = route.split(' ');
+    const { path, body } = access[route] ?? {};
+    const address = `/businesses/${team.id}${path ? await path(team) : fixedPath}`;
+    const token = tokenFor(team, caller);
+
+    const call = api.call(method.toLowerCase() as HttpMethod, address, token);
+    const response = await (body ? call.send(body) : call);
+    expect(response.status).toBe(status);
+  });
+});
+
+function tokenFor(team: Team, caller: Caller): string | undefined {
+  return caller === 'nobody' ? undefined : team.users[caller].token;
+}
+
+describe('managing the team', () => {
+  it('shows the team without internal details', async () => {
+    const { id, users } = await newTeam();
+    const members = await membersOf(id, users.admin);
+    expect(members.map(({ email, role, isYou }) => ({ email, role, isYou }))).toEqual([
+      { email: users.owner.email, role: 'owner', isYou: false },
+      { email: users.admin.email, role: 'admin', isYou: true },
+      { email: users.staff.email, role: 'staff', isYou: false },
+    ]);
+    expect(Object.keys(members[0] ?? {}).sort()).toEqual([
+      'email',
+      'id',
+      'isYou',
+      'joinedAt',
+      'role',
+    ]);
+  });
+
+  it('ends access at once, although the login is still valid', async () => {
+    const { id, users, memberIds } = await newTeam();
+    const list = () => api.call('get', `/businesses/${id}/members`, users.admin.token);
+    expect((await list()).status).toBe(200);
+
+    await api
+      .call('patch', `/businesses/${id}/members/${memberIds.admin}`, users.owner.token)
+      .send({ role: 'staff' });
+    expect((await list()).status).toBe(403);
+
+    await api.call('delete', `/businesses/${id}/members/${memberIds.admin}`, users.owner.token);
+    expect((await list()).status).toBe(404);
+    expect((await api.call('get', '/me', users.admin.token)).body).toMatchObject({
+      businesses: [],
+    });
+  });
+
+  it('hands over ownership', async () => {
+    const { id, users, memberIds } = await newTeam();
+    const leave = () => api.call('post', `/businesses/${id}/leave`, users.owner.token);
+    expect((await leave()).body).toMatchObject({ code: 'LAST_OWNER' });
+
+    const promoted = await api
+      .call('patch', `/businesses/${id}/members/${memberIds.admin}`, users.owner.token)
+      .send({ role: 'owner' });
+    expect(promoted.body).toMatchObject({ id: memberIds.admin, role: 'owner', isYou: false });
+    expect((await leave()).status).toBe(204);
+    expect((await membersOf(id, users.admin)).map(({ role }) => role)).toEqual(['owner', 'staff']);
+  });
+
+  it('does not let an admin touch owners', async () => {
+    const { id, users, memberIds } = await newTeam();
+    const change = (memberId: string, role: string) =>
+      api.call('patch', `/businesses/${id}/members/${memberId}`, users.admin.token).send({ role });
+    expect((await change(memberIds.admin, 'owner')).status).toBe(403);
+    expect((await change(memberIds.owner, 'staff')).status).toBe(403);
+    const path = `/businesses/${id}/members/${memberIds.owner}`;
+    expect((await api.call('delete', path, users.admin.token)).status).toBe(403);
+  });
+
+  it('answers invalid and unknown input', async () => {
+    const { id, users, memberIds } = await newTeam();
+    const { token } = users.owner;
+    const members = `/businesses/${id}/members`;
+    const invitations = `/businesses/${id}/invitations`;
+
+    const badRole = await api
+      .call('patch', `${members}/${memberIds.staff}`, token)
+      .send({ role: 'boss' });
+    expect(badRole.status).toBe(400);
+    for (const path of [`${members}/x`, `${invitations}/x`]) {
+      expect((await api.call('delete', path, token)).status).toBe(400);
+    }
+    const noMember = await api.call('delete', `${members}/${randomUUID()}`, token);
+    expect(noMember.status).toBe(404);
+    expect(noMember.body).toMatchObject({ code: 'MEMBER_NOT_FOUND' });
+    const noInvitation = await api.call('delete', `${invitations}/${randomUUID()}`, token);
+    expect(noInvitation.status).toBe(404);
+    expect(noInvitation.body).toMatchObject({ code: 'INVITATION_NOT_FOUND' });
+  });
+});
+
+describe('open invitations', () => {
+  it('are listed without the link, and stop working when cancelled', async () => {
+    const team = await newTeam();
+    const { owner, outsider } = team.users;
+    const invitation = await invite(team, owner, outsider.email, 'staff');
+
+    const list = await api.call('get', `/businesses/${team.id}/invitations`, owner.token);
+    expect(list.body).toMatchObject({
+      invitations: [{ id: invitation.id, email: outsider.email, isExpired: false }],
+    });
+    expect(JSON.stringify(list.body)).not.toMatch(/token|url|hash/i);
+
+    const path = `/businesses/${team.id}/invitations/${invitation.id}`;
+    const cancelled = await api.call('delete', path, owner.token);
+    expect(cancelled.status).toBe(204);
+    expect(cancelled.body).toEqual({});
+    expect((await accept(outsider, invitation.token)).status).toBe(404);
+  });
+
+  it('of another business cannot be cancelled', async () => {
+    const [team, other] = [await newTeam(), await newTeam()];
+    const { id } = await invite(other, other.users.owner, 'x@bookly.test', 'staff');
+    const path = `/businesses/${team.id}/invitations/${id}`;
+    expect((await api.call('delete', path, team.users.owner.token)).status).toBe(404);
+  });
+});

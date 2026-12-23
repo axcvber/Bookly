@@ -1,6 +1,12 @@
 import { openTestDatabase } from '@bookly/db/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { acceptInvitation, createBusiness, inviteMember } from '../src/index.js';
+import {
+  acceptInvitation,
+  cancelInvitation,
+  createBusiness,
+  inviteMember,
+  listInvitations,
+} from '../src/index.js';
 
 const { db, createUser, cleanUp } = openTestDatabase();
 const users: string[] = [];
@@ -24,7 +30,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   guestId = await newUser();
   const input = { name: 'Invitation test', timezone: 'UTC', currency: 'EUR' };
-  tenantId = (await createBusiness(db, ownerId, input)).id;
+  tenantId = (await createBusiness(db, { id: ownerId, email: 'owner@bookly.test' }, input)).id;
 });
 afterAll(() => cleanUp(users));
 
@@ -142,6 +148,36 @@ describe('acceptInvitation', () => {
     const ids = await Promise.all(Array.from({ length: 10 }, newUser));
     const results = await Promise.allSettled(ids.map((id) => accept(token, { id })));
     expect(results.filter(({ status }) => status === 'fulfilled')).toHaveLength(1);
+    expect(await members()).toBe(2);
+  });
+});
+
+describe('open invitations', () => {
+  const cancel = (id: string) => cancelInvitation(db, { tenantId, userId: ownerId }, id);
+
+  it('lists them without the token or its hash, and marks expired ones', async () => {
+    const { id, token, expiresAt } = await invite('admin');
+    const expected = { id, email, role: 'admin', expiresAt: expiresAt.toISOString() };
+    const list = (at: Date) => listInvitations(db, { tenantId, now: at });
+
+    expect(await list(now)).toEqual([{ ...expected, isExpired: false }]);
+    expect(await list(later(7))).toEqual([{ ...expected, isExpired: true }]);
+
+    await accept(token);
+    expect(await list(now)).toEqual([]);
+  });
+
+  it('stops the link when cancelled', async () => {
+    const { id, token } = await invite();
+    await cancel(id);
+    await expect(accept(token)).rejects.toMatchObject({ code: 'INVITATION_NOT_FOUND' });
+    await expect(cancel(id)).rejects.toMatchObject({ code: 'INVITATION_NOT_FOUND' });
+  });
+
+  it('cannot cancel an accepted one', async () => {
+    const { id, token } = await invite();
+    await accept(token);
+    await expect(cancel(id)).rejects.toMatchObject({ code: 'INVITATION_NOT_FOUND' });
     expect(await members()).toBe(2);
   });
 });

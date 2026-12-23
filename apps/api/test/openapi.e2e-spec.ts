@@ -1,8 +1,11 @@
 import { createOpenApiDocument } from '../src/openapi/openapi.js';
-import { startApi, type TestApi } from './api.js';
+import { startApi, type HttpMethod, type TestApi } from './api.js';
 
 /** Open to everyone. Add a route here only on purpose. */
 const publicRoutes = ['GET /health'];
+
+/** Changes something without needing a body. */
+const withoutBody = ['POST /businesses/{tenantId}/leave'];
 
 interface Operation {
   summary?: string;
@@ -12,7 +15,7 @@ interface Operation {
 }
 
 let api: TestApi;
-let routes: { name: string; method: 'get' | 'post'; path: string; operation: Operation }[];
+let routes: { name: string; method: HttpMethod; path: string; operation: Operation }[];
 
 beforeAll(async () => {
   api = await startApi();
@@ -20,7 +23,7 @@ beforeAll(async () => {
   routes = Object.entries(paths).flatMap(([path, methods]) =>
     Object.entries(methods).map(([method, operation]) => ({
       name: `${method.toUpperCase()} ${path}`,
-      method: method as 'get' | 'post',
+      method: method as HttpMethod,
       path,
       operation,
     })),
@@ -35,10 +38,16 @@ const schemaOf = (operation: Operation, status: string) =>
 describe('every route', () => {
   it('is in the document', () => {
     expect(routes.map(({ name }) => name).sort()).toEqual([
+      'DELETE /businesses/{tenantId}/invitations/{invitationId}',
+      'DELETE /businesses/{tenantId}/members/{memberId}',
+      'GET /businesses/{tenantId}/invitations',
+      'GET /businesses/{tenantId}/members',
       'GET /health',
       'GET /me',
+      'PATCH /businesses/{tenantId}/members/{memberId}',
       'POST /businesses',
       'POST /businesses/{tenantId}/invitations',
+      'POST /businesses/{tenantId}/leave',
       'POST /invitations/accept',
     ]);
   });
@@ -50,7 +59,7 @@ describe('every route', () => {
       return !(
         operation.summary &&
         success.length === 1 &&
-        statuses.every((status) => schemaOf(operation, status)) &&
+        statuses.every((status) => status === '204' || schemaOf(operation, status)) &&
         operation.responses['500']
       );
     });
@@ -58,9 +67,10 @@ describe('every route', () => {
   });
 
   it('documents its body and the answer to invalid input', () => {
-    const incomplete = routes.filter(({ method, operation }) => {
+    const incomplete = routes.filter(({ name, method, operation }) => {
       const body = operation.requestBody?.content['application/json']?.schema.properties;
-      return method === 'post' && !(body && operation.responses['400']);
+      const needsBody = ['post', 'patch'].includes(method) && !withoutBody.includes(name);
+      return needsBody && !(body && operation.responses['400']);
     });
     expect(incomplete.map(({ name }) => name)).toEqual([]);
   });

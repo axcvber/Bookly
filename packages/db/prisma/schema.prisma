@@ -44,6 +44,8 @@ model Membership {
   tenantId  String     @map("tenant_id") @db.Uuid
   userId    String     @map("user_id") @db.Uuid
   role      MemberRole
+  /// Confirmed address at the time of joining. The app cannot read auth.users.
+  email     String
 
   tenant Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   user   AuthUser @relation(fields: [userId], references: [id], onDelete: Cascade)

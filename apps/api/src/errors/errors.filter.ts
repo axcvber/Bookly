@@ -14,6 +14,8 @@ import type { Response } from 'express';
 export const domainErrorStatus: Record<DomainErrorCode, HttpStatus> = {
   BUSINESS_NOT_FOUND: HttpStatus.NOT_FOUND,
   ROLE_NOT_ALLOWED: HttpStatus.FORBIDDEN,
+  MEMBER_NOT_FOUND: HttpStatus.NOT_FOUND,
+  LAST_OWNER: HttpStatus.CONFLICT,
   INVITATION_NOT_FOUND: HttpStatus.NOT_FOUND,
   INVITATION_WRONG_EMAIL: HttpStatus.FORBIDDEN,
   INVITATION_EXPIRED: HttpStatus.GONE,

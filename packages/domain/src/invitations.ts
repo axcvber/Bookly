@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { isUniqueViolation, type Database } from '@bookly/db';
-import type { InviteMemberInput, MembershipResponse } from '@bookly/shared';
+import type { InviteMemberInput, MembershipResponse, OpenInvitation } from '@bookly/shared';
+import type { VerifiedUser } from './businesses.js';
 import { DomainError } from './errors.js';
 
 const VALID_FOR_DAYS = 7;
@@ -50,10 +51,9 @@ export async function inviteMember(
   });
 }
 
-/** `user` must come from a verified login with a confirmed email address. */
 export async function acceptInvitation(
   db: Database,
-  { user, token, now }: { user: { id: string; email: string }; token: string; now: Date },
+  { user, token, now }: { user: VerifiedUser; token: string; now: Date },
 ): Promise<MembershipResponse> {
   const notFound = () =>
     new DomainError('INVITATION_NOT_FOUND', 'This invitation does not exist or was replaced.');
@@ -94,7 +94,7 @@ export async function acceptInvitation(
       }
 
       const { id, role } = await tx.membership.create({
-        data: { tenantId, userId: user.id, role: invitation.role },
+        data: { tenantId, userId: user.id, email: invitation.email, role: invitation.role },
       });
       await tx.auditLogEntry.create({
         data: {
@@ -113,4 +113,48 @@ export async function acceptInvitation(
     }
     throw error;
   }
+}
+
+/** Invitations that were not accepted yet, with the newest first. */
+export async function listInvitations(
+  db: Database,
+  { tenantId, now }: { tenantId: string; now: Date },
+): Promise<OpenInvitation[]> {
+  const invitations = await db.withTenant(tenantId, (tx) =>
+    tx.invitation.findMany({
+      where: { tenantId, acceptedAt: null },
+      orderBy: { createdAt: 'desc' },
+    }),
+  );
+  return invitations.map(({ id, email, role, expiresAt }) => ({
+    id,
+    email,
+    role,
+    expiresAt: expiresAt.toISOString(),
+    isExpired: expiresAt <= now,
+  }));
+}
+
+export async function cancelInvitation(
+  db: Database,
+  { tenantId, userId }: { tenantId: string; userId: string },
+  invitationId: string,
+): Promise<void> {
+  await db.withTenant(tenantId, async (tx) => {
+    // The condition keeps an invitation that is being accepted right now.
+    const { count } = await tx.invitation.deleteMany({
+      where: { id: invitationId, tenantId, acceptedAt: null },
+    });
+    if (count === 0) {
+      throw new DomainError('INVITATION_NOT_FOUND', 'There is no open invitation like this.');
+    }
+    await tx.auditLogEntry.create({
+      data: {
+        tenantId,
+        actor: `user:${userId}`,
+        action: 'invitation.cancelled',
+        target: `invitation:${invitationId}`,
+      },
+    });
+  });
 }

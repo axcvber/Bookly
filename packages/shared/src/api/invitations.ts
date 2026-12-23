@@ -27,3 +27,18 @@ export const membershipResponseSchema = z.object({
   role: memberRoleSchema,
 });
 export type MembershipResponse = z.output<typeof membershipResponseSchema>;
+
+/** Without the link: only its hash is stored. */
+export const openInvitationSchema = z.object({
+  id: z.uuid(),
+  email: z.string(),
+  role: memberRoleSchema,
+  expiresAt: z.iso.datetime(),
+  isExpired: z.boolean(),
+});
+export type OpenInvitation = z.output<typeof openInvitationSchema>;
+
+export const invitationListResponseSchema = z.object({
+  invitations: z.array(openInvitationSchema),
+});
+export type InvitationListResponse = z.output<typeof invitationListResponseSchema>;

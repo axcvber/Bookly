@@ -1,10 +1,12 @@
-import { NextResponse, type NextRequest } from 'next/server';
+import { connection, NextResponse, type NextRequest } from 'next/server';
 import { safeRedirect } from '@/lib/redirect';
 import { createClient } from '@/lib/supabase/server';
 import { getEnv } from '@/lib/server-env';
 
 /** Starts signing in with Google. `next` is where to go afterwards. */
 export async function GET(request: NextRequest) {
+  // Only for real requests. Otherwise the build runs it too, without settings.
+  await connection();
   const { WEB_URL } = getEnv();
   const callback = new URL('/auth/callback', WEB_URL);
   const next = safeRedirect(request.nextUrl.searchParams.get('next'), WEB_URL);

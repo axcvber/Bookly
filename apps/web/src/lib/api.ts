@@ -1,5 +1,5 @@
 import 'server-only';
-import { errorResponseSchema } from '@bookly/shared';
+import { errorResponseSchema, REQUEST_ID_HEADER } from '@bookly/shared';
 import type { z } from 'zod';
 
 /** Contains no answer text, because that can be customer data. */
@@ -11,11 +11,18 @@ export class ApiError extends Error {
   ) {
     super(code);
   }
+
+  /** The API is down, broken or answers something unknown. Not a refusal. */
+  get isUnexpected(): boolean {
+    return this.status === undefined || this.status >= 500 || this.code === 'UNEXPECTED_ANSWER';
+  }
 }
 
 interface ApiRequest<Schema extends z.ZodType> {
   url: string;
   token: string;
+  /** So that both logs can be matched. */
+  requestId?: string | undefined;
   /** What the answer looks like. For an answer without content: z.undefined(). */
   response: Schema;
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
@@ -26,6 +33,7 @@ interface ApiRequest<Schema extends z.ZodType> {
 export async function callApi<Schema extends z.ZodType>({
   url,
   token,
+  requestId,
   response: schema,
   method = 'GET',
   body,
@@ -37,6 +45,7 @@ export async function callApi<Schema extends z.ZodType>({
       method,
       headers: {
         authorization: `Bearer ${token}`,
+        ...(requestId && { [REQUEST_ID_HEADER]: requestId }),
         ...(body !== undefined && { 'content-type': 'application/json' }),
       },
       ...(body !== undefined && { body: JSON.stringify(body) }),

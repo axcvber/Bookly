@@ -1,8 +1,15 @@
+import { randomUUID } from 'node:crypto';
+import { REQUEST_ID_HEADER } from '@bookly/shared';
 import type { NextRequest } from 'next/server';
 import { updateSession } from '@/lib/supabase/proxy';
 
-export function proxy(request: NextRequest) {
-  return updateSession(request);
+export async function proxy(request: NextRequest) {
+  // Always our own. The pages find it in their headers and pass it to the API.
+  const requestId = randomUUID();
+  request.headers.set(REQUEST_ID_HEADER, requestId);
+  const response = await updateSession(request);
+  response.headers.set(REQUEST_ID_HEADER, requestId);
+  return response;
 }
 
 export const config = {

@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { openTestDatabase, testEnv } from '@bookly/db/testing';
-import type { INestApplication, Type } from '@nestjs/common';
+import type { INestApplication, LoggerService, Type } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
+import { useRequestLog } from '../src/logging/request-log.js';
 import { serveOpenApiDocs } from '../src/openapi/openapi.js';
 
 export type HttpMethod = 'get' | 'post' | 'patch' | 'delete';
@@ -29,9 +30,12 @@ async function supabase<T>(path: string, key: string, body: unknown): Promise<T>
 export async function startApi({
   docs = false,
   controllers = [],
-}: { docs?: boolean; controllers?: Type[] } = {}) {
+  logger,
+}: { docs?: boolean; controllers?: Type[]; logger?: LoggerService } = {}) {
   const module = await Test.createTestingModule({ imports: [AppModule], controllers }).compile();
   const app = module.createNestApplication<INestApplication<App>>();
+  if (logger) app.useLogger(logger);
+  useRequestLog(app);
   if (docs) serveOpenApiDocs(app);
   await app.init();
 

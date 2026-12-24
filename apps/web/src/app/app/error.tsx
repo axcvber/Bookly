@@ -1,7 +1,7 @@
 'use client';
 
-import { ErrorState } from '@/components/error-state';
+import { ErrorState, type ErrorPageProps } from '@/components/error-state';
 
-export default function DashboardError({ retry }: { retry: () => void }) {
-  return <ErrorState retry={retry} />;
+export default function DashboardError({ error, retry }: ErrorPageProps) {
+  return <ErrorState error={error} retry={retry} />;
 }

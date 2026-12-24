@@ -1,0 +1,11 @@
+#!/bin/sh
+# The repository is public, so a pushed secret counts as leaked, even if it is
+# deleted right after. This looks through the whole history before each push.
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "Push stopped: gitleaks is missing. Install it, for example: brew install gitleaks" >&2
+  exit 1
+fi
+if ! gitleaks git --redact --no-banner --log-level warn .; then
+  echo "Push stopped: gitleaks found a possible secret. Details: gitleaks git --redact -v ." >&2
+  exit 1
+fi

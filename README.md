@@ -1,10 +1,12 @@
 # Bookly
 
+[![CI](https://github.com/axcvber/Bookly/actions/workflows/ci.yml/badge.svg)](https://github.com/axcvber/Bookly/actions/workflows/ci.yml)
+
 Appointment booking for service businesses. See `docs/ARCHITECTURE.md` for the spec and `docs/PHASES.md` for progress.
 
 ## Setup
 
-You need Node 24.15 or newer (24.x), pnpm 12 and Docker.
+You need Node 24.15 or newer (24.x), pnpm 12, Docker and [gitleaks](https://github.com/gitleaks/gitleaks), which looks for secrets before each push.
 
 ```sh
 pnpm install
@@ -38,4 +40,5 @@ pnpm lint
 pnpm typecheck
 pnpm test            # needs the services and a migrated database
 pnpm e2e             # browser tests; first run: pnpm --filter @bookly/web exec playwright install chromium
+pnpm e2e:build       # the same against a production build
 ```

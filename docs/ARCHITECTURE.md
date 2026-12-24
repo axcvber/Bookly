@@ -402,6 +402,7 @@ The visual design is in `docs/design/`. Pages without a mock are built from the 
 - Migrations run as a separate one-off step before new containers start. They must work with the previous app version, so a rollback is safe.
 - Nightly encrypted database and storage backups go to off-server storage. A restore is tested before launch.
 - Health checks on every service, and an uptime alert from outside the VPS.
+- The apps write one JSON object per line, without customer data. The web app gives each request an ID, which the API logs too, so one request can be followed through both.
 - Known limit: a single server is a single point of failure. This is accepted for v1.
 
 ## 15. Critical tests

@@ -16,4 +16,16 @@ describe('RedisService', () => {
     expect(log).toHaveBeenCalled();
     expect(JSON.stringify(log.mock.calls)).not.toContain('s3cret');
   });
+
+  it('connects to a real Redis', async () => {
+    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+    // CI and local development use the same service: pnpm services:up.
+    const config = new ConfigService({ REDIS_URL: 'redis://localhost:6379' });
+    const module = await Test.createTestingModule({
+      providers: [RedisService, { provide: ConfigService, useValue: config }],
+    }).compile();
+    await module.init();
+    expect(log).toHaveBeenCalledWith('Connected to Redis');
+    await module.close();
+  });
 });

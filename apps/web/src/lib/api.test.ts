@@ -56,3 +56,17 @@ it('accepts an answer without content', async () => {
     code: 'UNEXPECTED_ANSWER',
   });
 });
+
+it('passes the request ID on', async () => {
+  answer(200, '{"name":"Maren"}');
+  await callApi({ url: 'http://api.test/me', token: 't', requestId: 'abc', response: schema });
+  const [, init] = vi.mocked(fetch).mock.calls[0] ?? [];
+  expect(init?.headers).toMatchObject({ 'x-request-id': 'abc' });
+});
+
+it('tells a refusal from an API that is broken', () => {
+  expect(new ApiError('LAST_OWNER', 409).isUnexpected).toBe(false);
+  expect(new ApiError('INTERNAL_ERROR', 500).isUnexpected).toBe(true);
+  expect(new ApiError('UNEXPECTED_ANSWER', 200).isUnexpected).toBe(true);
+  expect(new ApiError('API_UNAVAILABLE').isUnexpected).toBe(true);
+});

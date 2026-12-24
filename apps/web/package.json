@@ -10,7 +10,8 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "e2e:build": "E2E=1 next build && E2E_BUILD=1 playwright test"
   },
   "dependencies": {
     "@base-ui/react": "1.10.0",

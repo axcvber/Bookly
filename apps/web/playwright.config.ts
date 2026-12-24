@@ -8,8 +8,13 @@ const apiURL = 'http://localhost:3101';
 const rootEnv = `${import.meta.dirname}/../../.env`;
 if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 
+// `pnpm e2e:build`: the same tests against a production build.
+const isBuild = Boolean(process.env.E2E_BUILD);
+
 export default defineConfig({
   testDir: 'e2e',
+  // /dev/components does not exist in production.
+  testIgnore: isBuild ? 'components.spec.ts' : [],
   outputDir: 'test-results',
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
@@ -28,7 +33,7 @@ export default defineConfig({
       url: `${apiURL}/health`,
     },
     {
-      command: 'pnpm exec next dev --port 3100',
+      command: `pnpm exec next ${isBuild ? 'start' : 'dev'} --port 3100`,
       env: { E2E: '1', WEB_URL: baseURL, API_URL: apiURL },
       url: `${baseURL}/health`,
     },

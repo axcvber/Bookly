@@ -1,13 +1,20 @@
 import 'server-only';
 import { cache } from 'react';
-import { meResponseSchema, type BusinessResponse, type MeResponse } from '@bookly/shared';
+import {
+  meResponseSchema,
+  REQUEST_ID_HEADER,
+  requestIdSchema,
+  type BusinessResponse,
+  type MeResponse,
+} from '@bookly/shared';
 import { io } from 'next/cache';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import type { z } from 'zod';
-import { callApi } from '@/lib/api';
+import { ApiError, callApi } from '@/lib/api';
 import { BUSINESS_COOKIE, pickBusiness } from '@/lib/business-cookie';
 import { createClient } from '@/lib/supabase/server';
+import { log } from '@/lib/log';
 import { getEnv } from '@/lib/server-env';
 
 type Role = BusinessResponse['role'];
@@ -36,7 +43,18 @@ export async function api<Schema extends z.ZodType>(
   const token = await getToken();
   if (!token) redirect('/login');
   const { API_URL } = getEnv();
-  return callApi({ ...request, url: new URL(path, API_URL).toString(), token });
+  const requestId = requestIdSchema.safeParse((await headers()).get(REQUEST_ID_HEADER)).data;
+  const url = new URL(path, API_URL).toString();
+  try {
+    return await callApi({ ...request, url, token, requestId });
+  } catch (error) {
+    // The API itself logs what it refuses. This is about answers that nobody expects.
+    if (error instanceof ApiError && error.isUnexpected) {
+      const { code, status } = error;
+      log('error', 'A call to the API failed', { path, code, status, requestId });
+    }
+    throw error;
+  }
 }
 
 export const requireUser = cache((): Promise<MeResponse> =>

@@ -36,6 +36,10 @@
         "POSTGRES_PASSWORD"
       ]
     },
+    "@bookly/worker#test": {
+      "dependsOn": ["^build"],
+      "cache": false
+    },
     "@bookly/domain#test": {
       "dependsOn": ["^build"],
       "cache": false,

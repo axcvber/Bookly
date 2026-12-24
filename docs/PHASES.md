@@ -20,7 +20,7 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 - [x] **1.8 Web shell.** Auth pages including password reset, create a business, accept an invitation, dashboard layout, business switcher, empty pages.
 - [x] **1.9 Team page.** In Settings: list members, invite and copy the link, cancel an invitation, change a role, remove someone, leave.
 - [ ] **1.10 CI and logging.** gitleaks, in CI and before each push. Lint, typecheck and tests against real PostgreSQL and Redis. Structured JSON logs with request IDs and no customer data.
-- [ ] **1.11 Deployment.** Supabase, Redis and the apps on Dokploy, images through GHCR, migration step, HTTPS, a Content Security Policy, private Studio, the sign-in email templates and real email limits for Auth, nightly off-server backup, external uptime alert.
+- [ ] **1.11 Deployment.** Supabase, Redis and the apps on Dokploy, images through GHCR, migration step, HTTPS, a Content Security Policy, private Studio, the sign-in email templates and real email limits for Auth, no email addresses in the logs of Supabase, nightly off-server backup, external uptime alert. Diagram: system overview.
 
 **Gate:** a user can sign up, create a business and invite a teammate on the live URL; isolation tests pass in CI.
 
@@ -48,7 +48,7 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 - [ ] **3.1 Availability engine.** Pure `packages/scheduling` from §6. Unit tests for breaks, buffers, overrides, notice, midnight and daylight saving. Property tests: no returned slot overlaps a busy range.
 - [ ] **3.2 Appointments schema.** `customers`, `appointments`, `appointment_events`, exclusion constraint in a SQL migration, CI check that the constraint exists.
 - [ ] **3.3 Booking service.** State machine, holds, expiry, idempotency keys, `SLOT_TAKEN` handling, "any available" assignment.
-- [ ] **3.4 Concurrency tests.** 100 parallel requests for one slot create one booking; the same for reschedules and expiring holds.
+- [ ] **3.4 Concurrency tests.** 100 parallel requests for one slot create one booking; the same for reschedules and expiring holds. Diagrams: booking states; two customers and one slot.
 - [ ] **3.5 Public booking page.** Service, staff, date and time, details, confirmation. Mobile first, usable with a keyboard and screen reader. Design: `booking-mobile`, `booking-desktop`.
 - [ ] **3.6 Manage booking.** Secure link to view, cancel and reschedule within the policy. Also warn in the schedule editor when changes overlap existing appointments.
 - [ ] **3.7 Abuse protection.** Rate limits, also for sign-in: those requests reach Supabase from our server, so it needs the visitor's address, bot check, limit on active holds.
@@ -79,7 +79,7 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 
 - [ ] **5.1 Webhook base.** Separate endpoints for Connect and Billing, signature checks, `stripe_events`, idempotent jobs.
 - [ ] **5.2 Connect onboarding.** Connect a test account, show its status, block paid services until it is ready.
-- [ ] **5.3 Paid bookings.** Deposit and full payment, hold countdown, confirmation by webhook only.
+- [ ] **5.3 Paid bookings.** Deposit and full payment, hold countdown, confirmation by webhook only. Diagram: paid booking flow.
 - [ ] **5.4 Failure cases.** Failed payment, abandoned payment, late payment, duplicate and out-of-order events.
 - [ ] **5.5 Refunds.** Policy-based and manual refunds, with emails.
 - [ ] **5.6 Subscriptions.** Free, Pro and Business. Checkout, Customer Portal, switching between paid plans, failed renewals, cancellation.
@@ -96,7 +96,7 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 - [ ] **6.1 AI base.** OpenAI through the AI SDK, model names in env, Langfuse tracing, cost tracking, plan limits, cost cap per tenant.
 - [ ] **6.2 Read tools.** Services, staff and slots, with server-side date handling.
 - [ ] **6.3 Customer verification.** Email code or manage link before existing bookings are shown.
-- [ ] **6.4 Pending actions.** Propose tools, confirmation card, single-use confirm endpoint, expiry.
+- [ ] **6.4 Pending actions.** Propose tools, confirmation card, single-use confirm endpoint, expiry. Diagram: assistant confirmation flow.
 - [ ] **6.5 Chat interface.** Streaming, slot buttons, confirmation card, switch to the normal form at any time. Design: `chat-mobile`.
 - [ ] **6.6 Evals.** About 50 conversations with a fixed clock, metrics from §9, zero-tolerance checks in CI.
 - [ ] **6.7 Setup assistant.** Text or price list to an editable draft in onboarding.
@@ -118,7 +118,7 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 - [ ] **7.5 End-to-end tests.** Playwright for the flows in §12.
 - [ ] **7.6 Public demo.** A separate demo business and credentials for each visitor, who signs in the normal way, with no bypass. Access can be revoked. Public booking page, Stripe test card hint, no emails to unverified addresses, nightly reset.
 - [ ] **7.7 Landing page.** Product summary, pricing, how to get a demo account.
-- [ ] **7.8 Excalidraw diagrams.** System overview, booking states, paid booking flow, two customers and one slot, assistant confirmation flow. Keep sources and SVGs in `docs/diagrams/`.
+- [ ] **7.8 Diagrams.** Check that the Excalidraw diagrams from earlier steps still match the app. Sources (`.excalidraw`) and SVGs are in `docs/diagrams/`.
 - [ ] **7.9 README and video.** Problem, architecture, how double booking is prevented, test and eval results, trade-offs, known limits, short walkthrough video.
 
 **Gate:** a stranger can book as a customer and see it appear in the owner's calendar, using only the public demo.

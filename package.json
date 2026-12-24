@@ -7,6 +7,7 @@
     "node": ">=24.15 <25"
   },
   "scripts": {
+    "prepare": "node scripts/set-git-hooks.ts",
     "dev": "turbo run dev",
     "build": "turbo run build",
     "lint": "turbo run lint && eslint scripts eslint.config.js && prettier --check .",
@@ -20,7 +21,8 @@
     "db:setup": "node --env-file=infra/local/.env scripts/setup-database.ts",
     "db:migrate": "node scripts/migrate.ts",
     "db:new-migration": "node scripts/new-migration.ts",
-    "e2e": "turbo run build --filter=@bookly/api && pnpm --filter @bookly/web e2e"
+    "e2e": "turbo run build --filter=@bookly/api && pnpm --filter @bookly/web e2e",
+    "e2e:build": "turbo run build --filter=@bookly/api && pnpm --filter @bookly/web e2e:build"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

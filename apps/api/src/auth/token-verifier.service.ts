@@ -31,9 +31,10 @@ export class TokenVerifierService {
   private readonly keys: JWTVerifyGetKey;
 
   constructor(config: ConfigService<Env, true>) {
-    this.issuer = `${config.get('SUPABASE_URL', { infer: true })}/auth/v1`;
+    this.issuer = `${config.get('SUPABASE_PUBLIC_URL', { infer: true })}/auth/v1`;
     // Fetches the public keys once and again when an unknown key shows up.
-    this.keys = createRemoteJWKSet(new URL(`${this.issuer}/.well-known/jwks.json`));
+    const auth = `${config.get('SUPABASE_URL', { infer: true })}/auth/v1`;
+    this.keys = createRemoteJWKSet(new URL(`${auth}/.well-known/jwks.json`));
   }
 
   async verify(token: string): Promise<AuthenticatedUser> {

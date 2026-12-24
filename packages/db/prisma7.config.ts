@@ -6,11 +6,14 @@ import { defineConfig } from 'prisma/config';
 const localEnv = `${import.meta.dirname}/../../infra/local/.env`;
 if (existsSync(localEnv)) process.loadEnvFile(localEnv);
 
+const shadowDatabaseUrl = process.env['SHADOW_DATABASE_URL'];
+
 export default defineConfig({
   schema: 'prisma/schema.prisma',
   datasource: {
     url: process.env['MIGRATION_DATABASE_URL'] ?? '',
-    shadowDatabaseUrl: process.env['SHADOW_DATABASE_URL'] ?? '',
+    // Production has none: only drafting a migration needs it.
+    ...(shadowDatabaseUrl && { shadowDatabaseUrl }),
   },
   // Supabase Auth owns auth.users. Prisma may reference it but never change it.
   experimental: { externalTables: true },

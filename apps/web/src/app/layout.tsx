@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Hanken_Grotesk } from 'next/font/google';
+import { connection } from 'next/server';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import './globals.css';
 
@@ -11,7 +12,12 @@ export const metadata: Metadata = {
   description: 'Appointment booking for service businesses',
 };
 
-export default function RootLayout({ children }: LayoutProps<'/'>) {
+// Nothing is built in advance: every page needs the script code of its own
+// request, see lib/security-headers.ts. The browser would block its scripts.
+export const instant = false;
+
+export default async function RootLayout({ children }: LayoutProps<'/'>) {
+  await connection();
   return (
     <html lang="en" className={hankenGrotesk.className}>
       <body>

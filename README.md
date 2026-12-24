@@ -42,3 +42,7 @@ pnpm test            # needs the services and a migrated database
 pnpm e2e             # browser tests; first run: pnpm --filter @bookly/web exec playwright install chromium
 pnpm e2e:build       # the same against a production build
 ```
+
+## Production
+
+Bookly runs on Dokploy at https://bookly.axlisovsky.dev. Every push to `main` that passes CI is deployed. See [`infra/dokploy/README.md`](infra/dokploy/README.md) and the [system overview](docs/diagrams/system-overview.svg).

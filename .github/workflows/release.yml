@@ -1,0 +1,92 @@
+name: Release
+
+# After CI passes on a push to main: build the images, push them to GHCR, then
+# ask Dokploy to deploy infra/dokploy/docker-compose.yml.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+# One release at a time. A newer one waits instead of stopping a deployment halfway.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  images:
+    name: Image ${{ matrix.image }}
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        image: [web, api, worker, migrate, auth-proxy]
+    steps:
+      # The commit that CI tested, not whatever main points to now.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Image tags
+        id: tags
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          IMAGE: ghcr.io/axcvber/bookly-${{ matrix.image }}
+        run: echo "tags=${IMAGE}:main,${IMAGE}:sha-${SHA::7}" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          target: ${{ matrix.image }}
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.tags.outputs.tags }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+  deploy:
+    name: Deploy
+    needs: images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: production
+    steps:
+      # The service token passes Cloudflare Access. Dokploy only deploys for
+      # something that looks like a push to main, and answers 301 otherwise.
+      - name: Ask Dokploy to deploy
+        env:
+          DEPLOY_URL: ${{ secrets.DOKPLOY_DEPLOY_URL }}
+          CF_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if [ -z "$DEPLOY_URL" ]; then
+            echo "::notice::DOKPLOY_DEPLOY_URL is not set yet, so nothing was deployed."
+            exit 0
+          fi
+          payload=$(jq -nc --arg sha "$SHA" \
+            '{ref: "refs/heads/main", after: $sha, head_commit: {id: $sha, message: ("Release " + $sha)}, commits: []}')
+          status=$(curl --silent --show-error --max-time 60 -o response.json -w '%{http_code}' \
+            -X POST "$DEPLOY_URL" \
+            -H "CF-Access-Client-Id: $CF_ID" \
+            -H "CF-Access-Client-Secret: $CF_SECRET" \
+            -H 'Content-Type: application/json' \
+            -H 'X-GitHub-Event: push' \
+            --data "$payload")
+          if [ "$status" != 200 ]; then
+            echo "::error::Dokploy answered $status"
+            exit 1
+          fi

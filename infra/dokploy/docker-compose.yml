@@ -1,0 +1,173 @@
+# Production on Dokploy: a Compose app whose source is this repository (compose
+# path `infra/dokploy/docker-compose.yml`). See README.md in this folder.
+#
+# - Our images come from GHCR, built by .github/workflows/release.yml after CI
+#   passes on main. IMAGE_TAG picks a version: `main`, or `sha-<commit>` to go back.
+# - Dokploy writes its Environment tab to .env next to this file. Each service
+#   gets only the variables listed for it.
+# - Public addresses are set in Dokploy's Domains tab, which connects those two
+#   services to Traefik. Everything else is only on this app's own network.
+# - Dokploy empties this folder on every deployment, so do not mount files from it.
+# - The versions of Supabase and Redis follow ../local/compose.yml.
+
+x-app: &app
+  pull_policy: always
+  restart: unless-stopped
+  logging: &logging
+    driver: json-file
+    options: { max-size: 10m, max-file: '3' }
+
+services:
+  bookly-db:
+    image: supabase/postgres:17.6.1.136
+    restart: unless-stopped
+    command: [postgres, -c, config_file=/etc/postgresql/postgresql.conf, -c, log_min_messages=fatal]
+    # Only reachable from the server itself, for an SSH tunnel.
+    ports: ['127.0.0.1:5433:5432']
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - db-config:/etc/postgresql-custom
+    healthcheck:
+      test: [CMD, pg_isready, -U, postgres, -h, localhost]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    mem_limit: 1g
+    logging: *logging
+
+  bookly-redis:
+    image: redis:8.8.6-alpine
+    restart: unless-stopped
+    # BullMQ loses jobs if Redis evicts keys or forgets them on restart.
+    command: [redis-server, --appendonly, 'yes', --maxmemory, 96mb, --maxmemory-policy, noeviction]
+    volumes: ['redis-data:/data']
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 128m
+    logging: *logging
+
+  # Sets up the database roles, applies new migrations, then exits. Only this
+  # container gets the passwords of the roles that own things.
+  bookly-migrate:
+    <<: *app
+    image: ghcr.io/axcvber/bookly-migrate:${IMAGE_TAG:-main}
+    restart: 'no'
+    depends_on: { bookly-db: { condition: service_healthy } }
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      BOOKLY_APP_PASSWORD: ${BOOKLY_APP_PASSWORD:?}
+      BOOKLY_MIGRATOR_PASSWORD: ${BOOKLY_MIGRATOR_PASSWORD:?}
+      MIGRATION_DATABASE_URL: postgresql://bookly_migrator:${BOOKLY_MIGRATOR_PASSWORD}@bookly-db:5432/postgres?schema=app
+    mem_limit: 512m
+
+  bookly-auth:
+    image: supabase/gotrue:v2.200.0
+    restart: unless-stopped
+    depends_on: { bookly-migrate: { condition: service_completed_successfully } }
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: ${PUBLIC_URL:?}/auth/v1
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD}@bookly-db:5432/postgres
+      GOTRUE_DB_MAX_POOL_SIZE: 10
+      # Its log lines contain email addresses, even those about errors. The web app
+      # logs that a call failed. To find out why, set this to `error` for a moment.
+      GOTRUE_LOG_LEVEL: fatal
+      GOTRUE_SITE_URL: ${PUBLIC_URL}
+      GOTRUE_URI_ALLOW_LIST: ${PUBLIC_URL}/**
+      GOTRUE_PASSWORD_MIN_LENGTH: 8
+      # A login older than a day is not enough to change the password.
+      GOTRUE_SECURITY_UPDATE_PASSWORD_REQUIRE_REAUTHENTICATION: 'true'
+      GOTRUE_EXTERNAL_GOOGLE_ENABLED: 'true'
+      GOTRUE_EXTERNAL_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?}
+      GOTRUE_EXTERNAL_GOOGLE_SECRET: ${GOOGLE_SECRET:?}
+      GOTRUE_EXTERNAL_GOOGLE_REDIRECT_URI: ${PUBLIC_URL}/auth/v1/callback
+      GOTRUE_EXTERNAL_PHONE_ENABLED: 'false'
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_EXP: 3600
+      GOTRUE_JWT_SECRET: ${JWT_SECRET:?}
+      GOTRUE_JWT_KEYS: ${JWT_KEYS:?}
+      GOTRUE_JWT_ISSUER: ${PUBLIC_URL}/auth/v1
+      GOTRUE_MAILER_AUTOCONFIRM: 'false'
+      GOTRUE_SMTP_ADMIN_EMAIL: ${EMAIL_FROM:?}
+      GOTRUE_SMTP_SENDER_NAME: Bookly
+      GOTRUE_SMTP_HOST: smtp.resend.com
+      # Hetzner blocks the ports 25 and 465.
+      GOTRUE_SMTP_PORT: 587
+      GOTRUE_SMTP_USER: resend
+      GOTRUE_SMTP_PASS: ${RESEND_API_KEY:?}
+      # Per hour, for everybody together. Resend's free plan allows 100 per day.
+      GOTRUE_RATE_LIMIT_EMAIL_SENT: 30
+      GOTRUE_SMTP_MAX_FREQUENCY: 60s
+      GOTRUE_MAILER_TEMPLATES_CONFIRMATION: http://bookly-auth-proxy:8000/email-templates/confirmation.html
+      GOTRUE_MAILER_TEMPLATES_RECOVERY: http://bookly-auth-proxy:8000/email-templates/recovery.html
+      GOTRUE_MAILER_TEMPLATES_PASSWORD_CHANGED_NOTIFICATION: http://bookly-auth-proxy:8000/email-templates/password-changed.html
+      GOTRUE_MAILER_SUBJECTS_CONFIRMATION: Confirm your email
+      GOTRUE_MAILER_SUBJECTS_RECOVERY: Choose a new password
+      GOTRUE_MAILER_NOTIFICATIONS_PASSWORD_CHANGED_ENABLED: 'true'
+      GOTRUE_MAILER_SUBJECTS_PASSWORD_CHANGED_NOTIFICATION: Your password was changed
+    healthcheck:
+      test: [CMD, wget, --no-verbose, --tries=1, --spider, http://localhost:9999/health]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 128m
+    logging: *logging
+
+  # Puts Supabase Auth under /auth/v1, where its client library expects it, and
+  # hands it our email templates.
+  bookly-auth-proxy:
+    <<: *app
+    image: ghcr.io/axcvber/bookly-auth-proxy:${IMAGE_TAG:-main}
+    mem_limit: 64m
+
+  bookly-api:
+    <<: *app
+    image: ghcr.io/axcvber/bookly-api:${IMAGE_TAG:-main}
+    depends_on:
+      bookly-migrate: { condition: service_completed_successfully }
+      bookly-auth: { condition: service_healthy }
+    environment:
+      API_PORT: 3001
+      WEB_URL: ${PUBLIC_URL}
+      SUPABASE_URL: http://bookly-auth-proxy:8000
+      SUPABASE_PUBLIC_URL: ${PUBLIC_URL}
+      REDIS_URL: redis://bookly-redis:6379
+      DATABASE_URL: postgresql://bookly_app:${BOOKLY_APP_PASSWORD}@bookly-db:5432/postgres
+    mem_limit: 512m
+
+  bookly-worker:
+    <<: *app
+    image: ghcr.io/axcvber/bookly-worker:${IMAGE_TAG:-main}
+    depends_on:
+      bookly-migrate: { condition: service_completed_successfully }
+      bookly-redis: { condition: service_healthy }
+    environment:
+      REDIS_URL: redis://bookly-redis:6379
+      DATABASE_URL: postgresql://bookly_app:${BOOKLY_APP_PASSWORD}@bookly-db:5432/postgres
+    mem_limit: 384m
+
+  bookly-web:
+    <<: *app
+    image: ghcr.io/axcvber/bookly-web:${IMAGE_TAG:-main}
+    depends_on: { bookly-api: { condition: service_healthy } }
+    environment:
+      WEB_URL: ${PUBLIC_URL}
+      API_URL: http://bookly-api:3001
+      SUPABASE_URL: http://bookly-auth-proxy:8000
+      SUPABASE_PUBLIC_URL: ${PUBLIC_URL}
+      SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY:?}
+    mem_limit: 768m
+
+volumes:
+  db-data:
+  db-config:
+  redis-data:

@@ -1,0 +1,29 @@
+# Only what the images are built from. Settings and secrets never go in.
+**
+!apps
+!packages
+!scripts
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!turbo.json
+!eslint.config.js
+!infra/dokploy/auth-role.sql
+!infra/dokploy/Caddyfile
+!infra/database
+!infra/local/email-templates
+# The web app's theme.
+!docs/design/tokens.css
+# Photos for /dev/components, which the build looks up although it is not served.
+!docs/design/screens/images
+
+**/.env
+**/.env.*
+**/node_modules
+**/dist
+**/.next
+**/.next-e2e
+**/.turbo
+**/generated
+**/test-results
+**/*.tsbuildinfo

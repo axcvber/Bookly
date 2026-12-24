@@ -15,6 +15,8 @@ const envSchema = z.object({
   DATABASE_URL: appDatabaseUrlSchema,
   REDIS_URL: redisUrlSchema,
   SUPABASE_URL: httpUrlSchema,
+  // The address in the login tokens. In production SUPABASE_URL is a private one.
+  SUPABASE_PUBLIC_URL: httpUrlSchema,
   WEB_URL: httpUrlSchema,
 });
 

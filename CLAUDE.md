@@ -15,7 +15,7 @@ Check the current phase and step before starting work. If the code and the spec 
 - `apps/api`: NestJS REST API
 - `apps/worker`: NestJS with BullMQ
 - `packages/scheduling`, `domain`, `db`, `ai`, `shared`, `emails`, `evals`
-- Self-hosted Supabase: PostgreSQL, Auth, Storage, Realtime. Do not use the Data API or Edge Functions.
+- Self-hosted Supabase: PostgreSQL, Auth, Realtime. Files go to Cloudflare R2 through its S3 interface; Supabase Storage only stands in for it locally and in CI. Do not use the Data API or Edge Functions.
 - Prisma, with raw SQL migrations for constraints, RLS, roles and functions
 - OpenAI through the AI SDK, only in `packages/ai`. Model names come from env, never hard-coded.
 - Stripe Connect and Billing (test mode), Resend, Langfuse Cloud
@@ -44,6 +44,7 @@ Check the official docs for the installed version of Prisma, Supabase, Stripe, A
 - Web pages read data on the server with `api()` from `@/lib/session`, and forms use Server Actions. Every dashboard page calls `requireBusiness()` itself, with the roles it allows. Actions take the business ID from the form or component, not from the cookie, which a second tab may have changed; the API checks the role. Forms use `onSubmit={keepValues(action)}` next to `action`, so a mistake does not empty them. Pages arrive complete: `export const instant = false` instead of `<Suspense>` with a placeholder. Use `<Suspense>` only for a slow part of a page. Page titles are only the name, `{ title: 'Sign in' }`; the root layout adds "– Bookly".
 - Server code in `apps/web/src/lib` starts with `import 'server-only'` and gets settings from `getEnv()`. Client components get only the fields they show.
 - After the signed-in user or the business changes, load the page fresh (`useFreshPage`, or a route handler): Next.js keeps earlier pages in memory.
+- `proxy.ts` sets a Content Security Policy with a nonce, so scripts from elsewhere are blocked and no page may be prerendered. `SUPABASE_URL` is for the server; anything a browser or a login token sees uses `SUPABASE_PUBLIC_URL`.
 - Logs are one JSON object per line in production, with the request ID. In the API and worker use NestJS's `Logger`, in the web app `log()` from `@/lib/log`. Log codes, IDs and route patterns, never emails, names, tokens, real addresses or the text of unknown errors: it can quote data.
 - Plan limits come from the `PLANS` config, never from scattered checks.
 - Archive services and staff; do not delete them.
@@ -68,6 +69,7 @@ Check the official docs for the installed version of Prisma, Supabase, Stripe, A
 ## Commands
 
 - `pnpm env:setup` – create `.env` (apps) and `infra/local/.env` (services) with random local secrets
+- `pnpm env:production` – create `infra/dokploy/.env` for production; setup guide in `infra/dokploy/README.md`
 - `pnpm services:up`, `pnpm services:down` (keeps data), `pnpm services:check`
 - `pnpm db:setup` – create the database roles; `pnpm db:migrate` – apply migrations. Tests need both, and running services
 - `pnpm db:new-migration <name>` – draft a migration, then add RLS, grants and checks by hand. Never run `prisma migrate dev` or `migrate reset`: they try to reset Supabase's `auth` schema

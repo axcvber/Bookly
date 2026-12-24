@@ -1,5 +1,6 @@
 // Creates .env and infra/local/.env with random secrets for local development.
 // If they exist, it only adds variables that newer versions of the project need.
+// With --production it creates infra/dokploy/.env instead.
 // The keys match Supabase's own utils/generate-keys.sh and add-new-auth-keys.sh.
 import {
   createHash,
@@ -44,7 +45,7 @@ function opaqueKey(prefix: string): string {
 }
 
 // Filled in by hand, see the comments in the example files.
-const optional = new Set(['GOOGLE_CLIENT_ID', 'GOOGLE_SECRET']);
+const optional = new Set(['GOOGLE_CLIENT_ID', 'GOOGLE_SECRET', 'RESEND_API_KEY']);
 
 const appPassword = hex(16);
 const migratorPassword = hex(16);
@@ -56,6 +57,8 @@ const migratorValues: Record<string, string> = {
   SHADOW_DATABASE_URL: `${migratorUrl}/bookly_shadow?schema=app`,
 };
 const publishableKey = opaqueKey('sb_publishable_');
+// Single quotes stop Docker Compose from interpreting the JSON.
+const jwtKeys = `'${JSON.stringify([privateJwk, legacyJwk])}'`;
 
 function fill(example: string, values: Record<string, string>): string {
   let content = readFileSync(example, 'utf8');
@@ -69,6 +72,30 @@ function fill(example: string, values: Record<string, string>): string {
     .filter((name) => !optional.has(name));
   if (empty.length > 0) throw new Error(`No value for ${empty.join(', ')}`);
   return content;
+}
+
+// `wx` refuses to overwrite; 0600 keeps other users of this machine out.
+const create = (path: string, content: string) =>
+  writeFileSync(path, content, { flag: 'wx', mode: 0o600 });
+
+if (process.argv.includes('--production')) {
+  const target = `${root}/infra/dokploy/.env`;
+  if (existsSync(target)) {
+    // New secrets would no longer match the ones in the running database.
+    console.error(`${target} already exists. Nothing was changed.`);
+    process.exit(1);
+  }
+  const content = fill(`${target}.example`, {
+    POSTGRES_PASSWORD: hex(16),
+    BOOKLY_APP_PASSWORD: appPassword,
+    BOOKLY_MIGRATOR_PASSWORD: migratorPassword,
+    JWT_SECRET: jwtSecret,
+    JWT_KEYS: jwtKeys,
+    SUPABASE_PUBLISHABLE_KEY: publishableKey,
+  });
+  create(target, content);
+  console.log('Created infra/dokploy/.env. See infra/dokploy/README.md for the next steps.');
+  process.exit(0);
 }
 
 const existing = Object.values(targets).filter((path) => existsSync(path));
@@ -121,8 +148,7 @@ const services = fill(`${targets.services}.example`, {
   BOOKLY_APP_PASSWORD: appPassword,
   ...migratorValues,
   JWT_SECRET: jwtSecret,
-  // Single quotes stop Docker Compose from interpreting the JSON.
-  JWT_KEYS: `'${JSON.stringify([privateJwk, legacyJwk])}'`,
+  JWT_KEYS: jwtKeys,
   JWT_JWKS: `'${JSON.stringify({ keys: [publicJwk, legacyJwk] })}'`,
   ANON_KEY: apiToken('HS256', 'anon'),
   SERVICE_ROLE_KEY: apiToken('HS256', 'service_role'),
@@ -136,7 +162,6 @@ const services = fill(`${targets.services}.example`, {
   DASHBOARD_PASSWORD: hex(16),
 });
 
-// `wx` refuses to overwrite; 0600 keeps other users of this machine out.
-writeFileSync(targets.app, app, { flag: 'wx', mode: 0o600 });
-writeFileSync(targets.services, services, { flag: 'wx', mode: 0o600 });
+create(targets.app, app);
+create(targets.services, services);
 console.log('Created .env and infra/local/.env');

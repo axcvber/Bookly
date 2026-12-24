@@ -5,6 +5,7 @@ const valid = {
   DATABASE_URL: 'postgresql://bookly_app:pw@localhost:5432/postgres',
   REDIS_URL: 'redis://localhost:6379',
   SUPABASE_URL: 'http://localhost:8000',
+  SUPABASE_PUBLIC_URL: 'http://localhost:8000',
   WEB_URL: 'http://localhost:3000',
 };
 

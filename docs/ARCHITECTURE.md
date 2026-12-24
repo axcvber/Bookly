@@ -50,7 +50,7 @@ Google Calendar sync (first candidate for later), waitlist, SMS, group classes, 
 | Jobs | BullMQ on Redis |
 | Database | PostgreSQL from self-hosted Supabase, Prisma |
 | Auth | Supabase Auth with email and password or Google, for owners and staff only |
-| Files | Supabase Storage |
+| Files | Cloudflare R2, for logos and staff photos, through its S3 interface. Local development and CI use Supabase Storage instead |
 | Live updates | Supabase Realtime |
 | Payments | Stripe Connect and Stripe Billing, test mode |
 | Email | Resend, with React Email templates |
@@ -74,7 +74,7 @@ Dokploy / Traefik (TLS) on the VPS
    |      |
    |      +--> Redis (queues, rate limits)
    |      v
-   |   PostgreSQL (Supabase) <--- Supabase Auth, Storage, Realtime
+   |   PostgreSQL (Supabase) <--- Supabase Auth, Realtime
    |      ^
    +-- worker (NestJS) ---> Resend, Stripe
 ```
@@ -392,16 +392,18 @@ The visual design is in `docs/design/`. Pages without a mock are built from the 
 - Links in sign-in emails open a page with a button, so mail scanners cannot use them up, and they work on any device. A new password needs such a link, signs out all other devices and is confirmed by email.
 - Signing in and resetting a password never tell whether an address has an account. Signing up does, on purpose: Supabase sends no email then, and people would wait for one. It does not say how the person signed up.
 - An invitation works once, for 7 days, and only for the email address it was sent to.
-- Supabase Studio and the Dokploy panel are not open to the public internet.
+- The database and the Dokploy panel are not open to the public internet. Of Supabase, only `/auth/v1/authorize` and `/auth/v1/callback` are public, for signing in with Google.
+- A Content Security Policy with a nonce per request: only our own scripts run. So every page is rendered per request.
 
 ## 14. Deployment
 
-- One VPS running Dokploy: Supabase, Redis, `web`, `api` and `worker`. 8 GB RAM to start with, with unused Supabase services removed; 16 GB if other projects share the server.
-- Remove Edge Runtime and imgproxy from the Supabase stack.
+- One VPS with 8 GB RAM running Dokploy, shared with another app: Supabase, Redis, `web`, `api` and `worker`. Every container has a memory limit, and at least 2 GB stay free. Images are built on GitHub, not on the server.
+- Supabase runs without Storage. Realtime starts with step 4.3. Studio only runs locally.
+- One Compose app (`infra/dokploy/`). Supabase's gateway, Studio, Edge Runtime and imgproxy are left out; a small Caddy puts Supabase Auth under `/auth/v1`.
 - GitHub Actions runs checks, builds images, pushes them to GHCR and triggers Dokploy.
-- Migrations run as a separate one-off step before new containers start. They must work with the previous app version, so a rollback is safe.
-- Nightly encrypted database and storage backups go to off-server storage. A restore is tested before launch.
-- Health checks on every service, and an uptime alert from outside the VPS.
+- Migrations run as a separate one-off container before the new versions start. If one fails, the site is down until it is fixed or `IMAGE_TAG` goes back; this is accepted for v1. They must work with the previous app version, so a rollback is safe.
+- No backups in v1: if the server is lost, so is the database. Files are safe, because they are in R2.
+- Health checks for the services that others wait for. No uptime alert in v1.
 - The apps write one JSON object per line, without customer data. The web app gives each request an ID, which the API logs too, so one request can be followed through both.
 - Known limit: a single server is a single point of failure. This is accepted for v1.
 

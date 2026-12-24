@@ -20,7 +20,7 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 - [x] **1.8 Web shell.** Auth pages including password reset, create a business, accept an invitation, dashboard layout, business switcher, empty pages.
 - [x] **1.9 Team page.** In Settings: list members, invite and copy the link, cancel an invitation, change a role, remove someone, leave.
 - [x] **1.10 CI and logging.** gitleaks, in CI and before each push. Lint, typecheck and tests against real PostgreSQL and Redis. Structured JSON logs with request IDs and no customer data.
-- [ ] **1.11 Deployment.** Supabase, Redis and the apps on Dokploy, images through GHCR, migration step, HTTPS, a Content Security Policy, private Studio, the sign-in email templates and real email limits for Auth, no email addresses in the logs of Supabase, nightly off-server backup, external uptime alert. Diagram: system overview.
+- [ ] **1.11 Deployment.** Supabase (without Storage and Realtime), Redis and the apps on Dokploy at `bookly.axlisovsky.dev`, images through GHCR, memory limits, old images deleted, migration step, HTTPS, a Content Security Policy, database only reachable through SSH. Sign-in emails through Resend with our templates and real limits, no email addresses in the logs of Supabase. Diagram: system overview.
 
 **Gate:** a user can sign up, create a business and invite a teammate on the live URL; isolation tests pass in CI.
 
@@ -30,9 +30,9 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 
 **Goal:** a business can enter everything needed to take bookings.
 
-- [ ] **2.1 Business profile.** Slug, time zone, currency, logo upload, accent colour, contact details.
+- [ ] **2.1 Business profile.** Slug, time zone, currency, logo upload to Cloudflare R2, accent colour, contact details. First check that the same S3 code works with R2 and with the local Supabase Storage.
 - [ ] **2.2 Services.** Create, edit, archive, prices in minor units, durations, buffers.
-- [ ] **2.3 Staff.** Profiles, photo, optional login, assigned services.
+- [ ] **2.3 Staff.** Profiles, photo (R2), optional login, assigned services.
 - [ ] **2.4 Schedules.** Weekly hours with breaks, date overrides, time off, business holidays. Design: `schedule-desktop`.
 - [ ] **2.5 Policies.** Slot interval, minimum notice, maximum days ahead, cancellation and reschedule rules.
 - [ ] **2.6 Seed data.** A demo business with staff, services, schedules and past bookings. Add bookings when the table exists in 3.2.
@@ -114,12 +114,11 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 - [ ] **7.1 Observability review.** Logs, health checks and alerts cover every service, and logs contain no customer data.
 - [ ] **7.2 Security review.** Headers, permissions, secrets, dependency audit, attempts to cross tenants and roles.
 - [ ] **7.3 Load test.** k6 on availability and booking; record p50 and p95 on the VPS.
-- [ ] **7.4 Restore test.** Restore the latest backup to a clean environment and write down the steps.
-- [ ] **7.5 End-to-end tests.** Playwright for the flows in §12.
-- [ ] **7.6 Public demo.** A separate demo business and credentials for each visitor, who signs in the normal way, with no bypass. Access can be revoked. Public booking page, Stripe test card hint, no emails to unverified addresses, nightly reset.
-- [ ] **7.7 Landing page.** Product summary, pricing, how to get a demo account.
-- [ ] **7.8 Diagrams.** Check that the Excalidraw diagrams from earlier steps still match the app. Sources (`.excalidraw`) and SVGs are in `docs/diagrams/`.
-- [ ] **7.9 README and video.** Problem, architecture, how double booking is prevented, test and eval results, trade-offs, known limits, short walkthrough video.
+- [ ] **7.4 End-to-end tests.** Playwright for the flows in §12.
+- [ ] **7.5 Public demo.** A separate demo business and credentials for each visitor, who signs in the normal way, with no bypass. Access can be revoked. Public booking page, Stripe test card hint, no emails to unverified addresses, nightly reset.
+- [ ] **7.6 Landing page.** Product summary, pricing, how to get a demo account.
+- [ ] **7.7 Diagrams.** Check that the Excalidraw diagrams from earlier steps still match the app. Sources (`.excalidraw`) and SVGs are in `docs/diagrams/`.
+- [ ] **7.8 README and video.** Problem, architecture, how double booking is prevented, test and eval results, trade-offs, known limits, short walkthrough video.
 
 **Gate:** a stranger can book as a customer and see it appear in the owner's calendar, using only the public demo.
 

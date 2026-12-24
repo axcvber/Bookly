@@ -132,7 +132,24 @@ function openAccounts() {
   };
 }
 
-export const test = base.extend<{ accounts: ReturnType<typeof openAccounts> }>({
+interface Fixtures {
+  accounts: ReturnType<typeof openAccounts>;
+  securityPolicy: void;
+}
+
+export const test = base.extend<Fixtures>({
+  // Runs for every test: nothing we build may break our own security policy.
+  securityPolicy: [
+    async ({ page }, provide) => {
+      const blocked: string[] = [];
+      page.on('console', (message) => {
+        if (message.text().includes('Content Security Policy')) blocked.push(message.text());
+      });
+      await provide();
+      expect(blocked).toEqual([]);
+    },
+    { auto: true },
+  ],
   accounts: async ({}, provide) => {
     const accounts = openAccounts();
     try {

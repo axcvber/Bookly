@@ -34,7 +34,13 @@ export default defineConfig({
     },
     {
       command: `pnpm exec next ${isBuild ? 'start' : 'dev'} --port 3100`,
-      env: { E2E: '1', WEB_URL: baseURL, API_URL: apiURL },
+      env: {
+        E2E: '1',
+        WEB_URL: baseURL,
+        API_URL: apiURL,
+        // Another address than SUPABASE_URL, as in production.
+        SUPABASE_PUBLIC_URL: 'http://supabase.test',
+      },
       url: `${baseURL}/health`,
     },
   ],

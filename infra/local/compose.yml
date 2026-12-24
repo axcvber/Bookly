@@ -36,7 +36,9 @@ services:
   auth:
     image: supabase/gotrue:v2.200.0
     restart: unless-stopped
-    depends_on: { db: { condition: service_healthy } }
+    depends_on:
+      db: { condition: service_healthy }
+      email-templates: { condition: service_started }
     environment:
       GOTRUE_API_HOST: 0.0.0.0
       GOTRUE_API_PORT: 9999
@@ -48,9 +50,12 @@ services:
       GOTRUE_DB_CONN_MAX_IDLE_TIME: 1s
       GOTRUE_SITE_URL: http://localhost:3000
       # Where sign-in may send people afterwards.
-      GOTRUE_URI_ALLOW_LIST: http://localhost:3000/**
+      # Port 3100 is the browser tests' own server.
+      GOTRUE_URI_ALLOW_LIST: http://localhost:3000/**,http://localhost:3100/**
       GOTRUE_DISABLE_SIGNUP: 'false'
       GOTRUE_PASSWORD_MIN_LENGTH: 8
+      # A login older than a day is not enough to change the password.
+      GOTRUE_SECURITY_UPDATE_PASSWORD_REQUIRE_REAUTHENTICATION: 'true'
       GOTRUE_EXTERNAL_GOOGLE_ENABLED: ${GOOGLE_ENABLED:-false}
       GOTRUE_EXTERNAL_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOTRUE_EXTERNAL_GOOGLE_SECRET: ${GOOGLE_SECRET:-}
@@ -71,6 +76,19 @@ services:
       GOTRUE_SMTP_SENDER_NAME: Bookly
       GOTRUE_SMTP_HOST: mailpit
       GOTRUE_SMTP_PORT: 1025
+      # Our links open a page with a button. The default ones only work in the
+      # browser that asked for them, and mail scanners can use them up.
+      GOTRUE_MAILER_TEMPLATES_CONFIRMATION: http://email-templates/confirmation.html
+      GOTRUE_MAILER_TEMPLATES_RECOVERY: http://email-templates/recovery.html
+      GOTRUE_MAILER_TEMPLATES_PASSWORD_CHANGED_NOTIFICATION: http://email-templates/password-changed.html
+      GOTRUE_MAILER_SUBJECTS_CONFIRMATION: Confirm your email
+      GOTRUE_MAILER_SUBJECTS_RECOVERY: Choose a new password
+      # So that people notice when it was not them.
+      GOTRUE_MAILER_NOTIFICATIONS_PASSWORD_CHANGED_ENABLED: 'true'
+      GOTRUE_MAILER_SUBJECTS_PASSWORD_CHANGED_NOTIFICATION: Your password was changed
+      # For the tests. Production needs real limits.
+      GOTRUE_RATE_LIMIT_EMAIL_SENT: 1000
+      GOTRUE_SMTP_MAX_FREQUENCY: 1s
       GOTRUE_MAILER_URLPATHS_INVITE: /auth/v1/verify
       GOTRUE_MAILER_URLPATHS_CONFIRMATION: /auth/v1/verify
       GOTRUE_MAILER_URLPATHS_RECOVERY: /auth/v1/verify
@@ -197,6 +215,13 @@ services:
     image: axllent/mailpit:v1.35.1
     restart: unless-stopped
     ports: ['127.0.0.1:8025:8025']
+
+  # Auth can only load its email templates from a web address.
+  email-templates:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    command: [caddy, file-server, --root, /srv, --listen, ':80']
+    volumes: ['./email-templates:/srv:ro']
 
   # Optional: docker compose -f infra/local/compose.yml --profile studio up -d
   # Then open http://localhost:8000 (user "supabase", DASHBOARD_PASSWORD).

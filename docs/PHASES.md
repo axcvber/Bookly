@@ -17,9 +17,10 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 - [x] **1.5 Auth.** Supabase Auth sign up and sign in with email or Google, JWT verification in NestJS, create business, invite and accept.
 - [x] **1.6 Roles.** Guards for owner, admin and staff, with a test for each boundary. Team management: list members, change roles, remove people, cancel invitations. A business always keeps one owner.
 - [x] **1.7 Design system.** Tailwind theme from `docs/design/tokens.css`, self-hosted Hanken Grotesk, shadcn/ui components restyled to match the mocks, custom booking components, all states shown on a `/dev/components` page. Stop for approval before building pages.
-- [ ] **1.8 Web shell.** Auth pages including password reset, dashboard layout, business switcher, empty pages.
-- [ ] **1.9 CI and logging.** Lint, typecheck and tests against real PostgreSQL and Redis. Structured JSON logs with request IDs and no customer data.
-- [ ] **1.10 Deployment.** Supabase, Redis and the apps on Dokploy, images through GHCR, migration step, HTTPS, private Studio, nightly off-server backup, external uptime alert.
+- [x] **1.8 Web shell.** Auth pages including password reset, create a business, accept an invitation, dashboard layout, business switcher, empty pages.
+- [ ] **1.9 Team page.** In Settings: list members, invite and copy the link, cancel an invitation, change a role, remove someone, leave.
+- [ ] **1.10 CI and logging.** Lint, typecheck and tests against real PostgreSQL and Redis. Structured JSON logs with request IDs and no customer data.
+- [ ] **1.11 Deployment.** Supabase, Redis and the apps on Dokploy, images through GHCR, migration step, HTTPS, private Studio, the sign-in email templates and real email limits for Auth, nightly off-server backup, external uptime alert.
 
 **Gate:** a user can sign up, create a business and invite a teammate on the live URL; isolation tests pass in CI.
 
@@ -50,7 +51,7 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 - [ ] **3.4 Concurrency tests.** 100 parallel requests for one slot create one booking; the same for reschedules and expiring holds.
 - [ ] **3.5 Public booking page.** Service, staff, date and time, details, confirmation. Mobile first, usable with a keyboard and screen reader. Design: `booking-mobile`, `booking-desktop`.
 - [ ] **3.6 Manage booking.** Secure link to view, cancel and reschedule within the policy. Also warn in the schedule editor when changes overlap existing appointments.
-- [ ] **3.7 Abuse protection.** Rate limits, bot check, limit on active holds.
+- [ ] **3.7 Abuse protection.** Rate limits, also for sign-in: those requests reach Supabase from our server, so it needs the visitor's address, bot check, limit on active holds.
 - [ ] **3.8 Onboarding.** Guided manual setup that ends with a published booking link.
 
 **Gate:** concurrency and daylight saving tests pass in CI; a booking without payment works on the live URL; a new owner can reach a published page without help.

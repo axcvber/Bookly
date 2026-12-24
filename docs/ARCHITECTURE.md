@@ -351,6 +351,7 @@ All tables have `id`, `created_at` and, except where noted, `tenant_id`.
 | --- | --- | --- |
 | Landing, pricing, demo entry | `/` | Everyone |
 | Sign in, sign up, accept invite | `/login`, `/signup`, `/invite/[token]` | Business users |
+| Confirm email, reset password | `/auth/confirm`, `/forgot-password`, `/reset-password` | Business users |
 | Onboarding with setup assistant | `/onboarding` | New owner |
 | Public booking page with AI chat | `/b/[slug]` | Customers |
 | Manage booking | `/manage/[token]` | Customer with the link |
@@ -361,6 +362,8 @@ All tables have `id`, `created_at` and, except where noted, `tenant_id`.
 | Analytics with insights chat | `/app/analytics` | Admin, Owner |
 | Settings: business, policies, team | `/app/settings` | Admin, Owner |
 | Settings: payments, plan | `/app/settings/payments`, `/app/settings/plan` | Owner |
+
+The addresses under `/app` do not name the business. The chosen one is in a cookie, which counts only if the user belongs to it. Forms carry the ID of the business they were opened for.
 
 The visual design is in `docs/design/`. Pages without a mock are built from the same components.
 
@@ -386,6 +389,8 @@ The visual design is in `docs/design/`. Pages without a mock are built from the 
 - Export and erase for customer data. Erasing anonymises the customer and keeps financial records.
 - Realtime sends only a "calendar changed" signal on a private channel per tenant. The browser then reloads through the API, which applies role checks.
 - Every API route needs a login unless it is marked public, and routes for one business only answer its members. The API documentation is switched off in production.
+- Links in sign-in emails open a page with a button, so mail scanners cannot use them up, and they work on any device. A new password needs such a link, signs out all other devices and is confirmed by email.
+- Signing in and resetting a password never tell whether an address has an account. Signing up does, on purpose: Supabase sends no email then, and people would wait for one. It does not say how the person signed up.
 - An invitation works once, for 7 days, and only for the email address it was sent to.
 - Supabase Studio and the Dokploy panel are not open to the public internet.
 

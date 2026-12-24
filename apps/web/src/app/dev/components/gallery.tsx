@@ -14,6 +14,7 @@ import {
   SettingsIcon,
 } from 'lucide-react';
 import { AccentStyle } from '@/components/accent-style';
+import { AuthCard } from '@/components/auth/auth-card';
 import { BookingSummary } from '@/components/booking/booking-summary';
 import { ChoiceGroup } from '@/components/booking/choice-group';
 import { DayOption } from '@/components/booking/day-option';
@@ -47,8 +48,10 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
+import { PasswordInput } from '@/components/ui/password-input';
 import { Progress } from '@/components/ui/progress';
 import { SegmentedControl } from '@/components/ui/segmented-control';
+import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -348,7 +351,41 @@ function FormExamples() {
         <Field label="Web address" description="You can change this later.">
           {(control) => <Input {...control} defaultValue="atelier-nord" disabled />}
         </Field>
+        <Field label="Time zone">
+          {(control) => (
+            <Select {...control} defaultValue="Europe/Copenhagen">
+              <option>Europe/Copenhagen</option>
+              <option>America/Argentina/ComodRivadavia</option>
+            </Select>
+          )}
+        </Field>
+        <Field label="Currency" error="Choose a currency.">
+          {(control) => (
+            <Select {...control} defaultValue="">
+              <option value="">Choose a currency</option>
+              <option>EUR</option>
+            </Select>
+          )}
+        </Field>
+        <Field label="Password" description="Use 8 to 72 characters.">
+          {(control) => <PasswordInput {...control} autoComplete="off" defaultValue="example" />}
+        </Field>
+        <Field label="Country">
+          {(control) => (
+            <Select {...control} disabled>
+              <option>Denmark</option>
+            </Select>
+          )}
+        </Field>
       </div>
+      <Example title="On a white card, fields are grey">
+        <AuthCard title="Sign in" description="One task in the middle of the page.">
+          <Field label="Your email">
+            {(control) => <Input {...control} type="email" className="bg-surface-container" />}
+          </Field>
+          <Button>Sign in</Button>
+        </AuthCard>
+      </Example>
       <div className={row}>
         <label className="flex items-center gap-gutter-md rounded-tile bg-surface-container-lowest p-gutter-md text-body-strong">
           Bookable online <Switch defaultChecked />

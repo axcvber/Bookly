@@ -1,0 +1,23 @@
+const messages: Record<string, string> = {
+  // Supabase Auth
+  invalid_credentials: 'The email address or password is not right.',
+  email_not_confirmed: 'Confirm your email address first. We sent you a link when you signed up.',
+  otp_expired: 'This link does not work any more. It was already used or is too old.',
+  over_email_send_rate_limit: 'We just sent you an email. Wait a minute before asking again.',
+  over_request_rate_limit: 'Too many attempts. Wait a few minutes and try again.',
+  weak_password: 'This password is too easy to guess. Choose another one.',
+  // Our API
+  INVITATION_NOT_FOUND:
+    'This invitation does not exist or was replaced by a newer one. Ask for a new link.',
+  INVITATION_EXPIRED: 'This invitation has expired. Ask for a new link.',
+  INVITATION_USED: 'This invitation was already used.',
+  INVITATION_WRONG_EMAIL: 'This invitation was sent to another email address.',
+  ALREADY_MEMBER: 'You already belong to this business.',
+};
+
+export const GENERAL_ERROR = 'Something went wrong on our side. Try again in a moment.';
+
+/** The only place that turns error codes into text for people. */
+export function errorMessage(code: string | undefined): string {
+  return (code && messages[code]) || GENERAL_ERROR;
+}

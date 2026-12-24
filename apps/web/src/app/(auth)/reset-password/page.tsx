@@ -1,0 +1,15 @@
+import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
+import { ResetPasswordForm } from '@/components/auth/forms';
+import { readParams } from '@/lib/search-params';
+
+export const metadata: Metadata = { title: 'Choose a new password' };
+
+// The page arrives complete, without a placeholder.
+export const instant = false;
+
+export default async function ResetPasswordPage({ searchParams }: PageProps<'/reset-password'>) {
+  const { tokenHash } = await readParams(searchParams);
+  if (!tokenHash) redirect('/forgot-password');
+  return <ResetPasswordForm tokenHash={tokenHash} />;
+}

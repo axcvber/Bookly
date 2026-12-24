@@ -1,0 +1,46 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import { z } from 'zod';
+import { ApiError, callApi } from './api';
+
+const schema = z.object({ name: z.string() });
+const call = () => callApi({ url: 'http://api.test/me', token: 'secret-token', response: schema });
+const answer = (status: number, body: string) =>
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response(body, { status })),
+  );
+const failure = async () => {
+  const error: unknown = await call().catch((e: unknown) => e);
+  expect(error).toBeInstanceOf(ApiError);
+  return error as ApiError;
+};
+
+afterEach(() => vi.unstubAllGlobals());
+
+it('sends the login token and returns only what the schema knows', async () => {
+  answer(200, '{"name":"Maren","extra":1}');
+  expect(await call()).toEqual({ name: 'Maren' });
+  const [, init] = vi.mocked(fetch).mock.calls[0] ?? [];
+  expect(init?.headers).toEqual({ authorization: 'Bearer secret-token' });
+});
+
+it('passes on the code of our API, but not its text', async () => {
+  answer(409, '{"code":"INVITATION_USED","message":"maren@example.com used it"}');
+  const error = await failure();
+  expect(error).toMatchObject({ code: 'INVITATION_USED', status: 409 });
+  expect(String(error)).not.toContain('maren');
+});
+
+it.each([
+  ['an answer of another shape', 200, '{"title":"x"}', 'UNEXPECTED_ANSWER'],
+  ['an error of another shape', 502, '{}', 'UNEXPECTED_ANSWER'],
+  ['a page instead of JSON', 502, '<html>', 'API_UNAVAILABLE'],
+])('refuses %s', async (_name, status, body, code) => {
+  answer(status, body);
+  expect(await failure()).toMatchObject({ code });
+});
+
+it('reports an API that is down', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('fetch failed')));
+  expect(await failure()).toMatchObject({ code: 'API_UNAVAILABLE' });
+});

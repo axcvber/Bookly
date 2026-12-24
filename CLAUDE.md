@@ -41,6 +41,8 @@ Check the official docs for the installed version of Prisma, Supabase, Stripe, A
 - Typed domain errors, mapped to HTTP responses in one filter.
 - Every endpoint uses `@Endpoint()` from `apps/api/src/openapi`, with Zod request and response schemas from `packages/shared`, so it is documented in OpenAPI. It has tests over HTTP for success, invalid input, not signed in and not allowed.
 - Routes need a login unless marked `isPublic`. Routes for one business start with `/businesses/:tenantId` and set `roles` in `@Endpoint()`; `TenantGuard` checks both. Add each new one to the access table in `apps/api/test/roles.e2e-spec.ts`.
+- Web pages read data on the server with `api()` from `@/lib/session`, and forms use Server Actions. Every dashboard page and action calls `requireBusiness()` itself, with the roles it allows. Pages arrive complete: `export const instant = false` instead of `<Suspense>` with a placeholder. Use `<Suspense>` only for a slow part of a page. Page titles are only the name, `{ title: 'Sign in' }`; the root layout adds "– Bookly".
+- After the signed-in user or the business changes, load the page fresh (`useFreshPage`, or a route handler): Next.js keeps earlier pages in memory.
 - Plan limits come from the `PLANS` config, never from scattered checks.
 - Archive services and staff; do not delete them.
 - Migrations must work with the previous app version. Review Prisma's generated SQL before committing, because it may try to drop objects it does not know about.
@@ -67,7 +69,7 @@ Check the official docs for the installed version of Prisma, Supabase, Stripe, A
 - `pnpm services:up`, `pnpm services:down` (keeps data), `pnpm services:check`
 - `pnpm db:setup` – create the database roles; `pnpm db:migrate` – apply migrations. Tests need both, and running services
 - `pnpm db:new-migration <name>` – draft a migration, then add RLS, grants and checks by hand. Never run `prisma migrate dev` or `migrate reset`: they try to reset Supabase's `auth` schema
-- `pnpm e2e` – Playwright in `apps/web/e2e`, with its own server on port 3100, so it can run next to `pnpm dev`
+- `pnpm e2e` – Playwright in `apps/web/e2e`, with its own web app and API on ports 3100 and 3101, so it can run next to `pnpm dev`. Needs running services
 - `pnpm dev`, `pnpm build`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm format`
 
 Not created yet:

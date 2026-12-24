@@ -6,8 +6,10 @@ const web = 'https://bookly.example';
 it.each([
   ['/app/calendar', '/app/calendar'],
   ['/invite/abc?x=1#top', '/invite/abc?x=1#top'],
-  [null, '/'],
-  ['', '/'],
+  [null, '/app/calendar'],
+  ['', '/app/calendar'],
+  ['/', '/app/calendar'],
+  [`${web}/onboarding?x=1`, '/onboarding?x=1'],
 ])('sends %s to %s', (next, path) => {
   expect(safeRedirect(next, web).toString()).toBe(`${web}${path}`);
 });
@@ -23,5 +25,5 @@ it.each([
   '@evil.com',
   `${web}.evil.com`,
 ])('does not leave our site for %s', (next) => {
-  expect(safeRedirect(next, web).toString()).toBe(`${web}/`);
+  expect(safeRedirect(next, web).toString()).toBe(`${web}/app/calendar`);
 });

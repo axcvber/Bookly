@@ -1,0 +1,16 @@
+import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
+import { SignUpForm } from '@/components/auth/forms';
+import { readParams } from '@/lib/search-params';
+import { isSignedIn } from '@/lib/session';
+
+export const metadata: Metadata = { title: 'Create an account' };
+
+// The page arrives complete, without a placeholder.
+export const instant = false;
+
+export default async function SignUpPage({ searchParams }: PageProps<'/signup'>) {
+  const { next } = await readParams(searchParams);
+  if (await isSignedIn()) redirect(next);
+  return <SignUpForm next={next} />;
+}

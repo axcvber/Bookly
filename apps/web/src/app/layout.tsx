@@ -7,7 +7,7 @@ import './globals.css';
 const hankenGrotesk = Hanken_Grotesk({ subsets: ['latin', 'latin-ext'] });
 
 export const metadata: Metadata = {
-  title: 'Bookly',
+  title: { template: '%s – Bookly', default: 'Bookly' },
   description: 'Appointment booking for service businesses',
 };
 

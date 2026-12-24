@@ -7,15 +7,7 @@ import { fieldErrors, text, type FormState } from '@/lib/forms';
 import { START_PAGE } from '@/lib/redirect';
 import { api, rememberBusiness } from '@/lib/session';
 
-export interface BusinessFormState extends FormState {
-  /** Counts the answers, because a select only takes new values when it is new. */
-  attempt: number;
-}
-
-export async function createBusiness(
-  { attempt }: BusinessFormState,
-  form: FormData,
-): Promise<BusinessFormState> {
+export async function createBusiness(_state: FormState, form: FormData): Promise<FormState> {
   const values = {
     name: text(form, 'name'),
     timezone: text(form, 'timezone'),
@@ -23,7 +15,7 @@ export async function createBusiness(
   };
   const input = createBusinessSchema.safeParse(values);
   if (!input.success) {
-    return { fields: fieldErrors(input.error), values, attempt: attempt + 1 };
+    return { fields: fieldErrors(input.error), values };
   }
   try {
     const { id } = await api('/businesses', {
@@ -34,7 +26,7 @@ export async function createBusiness(
     await rememberBusiness(id);
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
-    return { error: errorMessage(error.code), values, attempt: attempt + 1 };
+    return { error: errorMessage(error.code), values };
   }
-  return { goTo: START_PAGE, values, attempt: attempt + 1 };
+  return { goTo: START_PAGE, values };
 }

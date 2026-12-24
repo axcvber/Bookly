@@ -109,7 +109,7 @@ packages/evals        assistant eval suite
 | Admin | Services, staff, schedules, all bookings, customers, analytics, business settings, inviting people and changing roles, except for owners |
 | Staff | Own calendar, own bookings and own time off |
 
-Admins cannot invite, change or remove an owner, or make anyone an owner. A business can have several owners and always has at least one: the last one cannot leave, step down or be removed. Everyone else can leave at any time.
+Admins cannot invite, change or remove an owner, make anyone an owner, or change their own role. A business can have several owners and always has at least one: the last one cannot leave, step down or be removed. Everyone else can leave at any time, through the business menu, because staff cannot open Settings.
 
 The role is read on every request, so removing someone takes effect at once. Changes to a team lock the business row, so that two owners cannot remove each other at the same moment.
 

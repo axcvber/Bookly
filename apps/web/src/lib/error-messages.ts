@@ -13,11 +13,19 @@ const messages: Record<string, string> = {
   INVITATION_USED: 'This invitation was already used.',
   INVITATION_WRONG_EMAIL: 'This invitation was sent to another email address.',
   ALREADY_MEMBER: 'You already belong to this business.',
+  LAST_OWNER: 'A business needs an owner. Make someone else an owner first.',
+  MEMBER_NOT_FOUND: 'This person is no longer on the team.',
+  ROLE_NOT_ALLOWED: 'Your role does not allow this. It may have changed just now.',
+  BUSINESS_NOT_FOUND: 'You no longer belong to this business.',
 };
 
 export const GENERAL_ERROR = 'Something went wrong on our side. Try again in a moment.';
 
 /** The only place that turns error codes into text for people. */
-export function errorMessage(code: string | undefined): string {
-  return (code && messages[code]) || GENERAL_ERROR;
+export function errorMessage(
+  code: string | undefined,
+  /** Where a code means something else than usual. */
+  special: Record<string, string> = {},
+): string {
+  return (code && (special[code] ?? messages[code])) || GENERAL_ERROR;
 }

@@ -1,7 +1,14 @@
+import {
+  invitationListResponseSchema,
+  memberListResponseSchema,
+  type BusinessResponse,
+} from '@bookly/shared';
 import type { Metadata } from 'next';
-import { SettingsIcon } from 'lucide-react';
-import { EmptyPage } from '@/components/dashboard/empty-page';
-import { requireBusiness } from '@/lib/session';
+import { PageHeading } from '@/components/dashboard/page-heading';
+import { formatDate } from '@/lib/format';
+import { api, requireBusiness } from '@/lib/session';
+import { teamActions } from '@/lib/team';
+import { Team } from './team';
 
 export const metadata: Metadata = { title: 'Settings' };
 
@@ -9,10 +16,34 @@ export const metadata: Metadata = { title: 'Settings' };
 export const instant = false;
 
 export default async function SettingsPage() {
-  await requireBusiness('owner', 'admin');
+  const { business } = await requireBusiness('owner', 'admin');
   return (
-    <EmptyPage section="Settings" icon={SettingsIcon} title="No settings yet">
-      Your business details, booking rules and team will show here.
-    </EmptyPage>
+    <div className="flex flex-col gap-gutter-lg">
+      <PageHeading>Settings</PageHeading>
+      <TeamSection business={business} />
+    </div>
+  );
+}
+
+async function TeamSection({ business: { id, role, timezone } }: { business: BusinessResponse }) {
+  const [{ members }, { invitations }] = await Promise.all([
+    api(`/businesses/${id}/members`, { response: memberListResponseSchema }),
+    api(`/businesses/${id}/invitations`, { response: invitationListResponseSchema }),
+  ]);
+  const owners = members.filter((member) => member.role === 'owner').length;
+  const day = (iso: string) => formatDate(iso, timezone, 'en-GB');
+  return (
+    <Team
+      businessId={id}
+      members={members.map((member) => ({
+        ...member,
+        joined: day(member.joinedAt),
+        actions: teamActions(role, member, owners),
+      }))}
+      invitations={invitations.map((invitation) => ({
+        ...invitation,
+        expires: day(invitation.expiresAt),
+      }))}
+    />
   );
 }

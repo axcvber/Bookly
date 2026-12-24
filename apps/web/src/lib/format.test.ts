@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { formatMinutes, formatMoney, formatRange } from './format';
+import { formatDate, formatMinutes, formatMoney, formatRange } from './format';
 
 // Intl separates some parts with special spaces.
 const plain = (text: string) => text.replace(/\s/g, ' ');
@@ -21,4 +21,11 @@ it('writes times the way the locale does', () => {
   expect(formatRange(795, 840, 'en-GB')).toBe('13:15–14:00');
   expect(plain(formatMinutes(795, 'en-US'))).toBe('01:15 PM');
   expect(formatMinutes(1440, 'en-GB')).toBe('00:00');
+});
+
+it('shows the day in the time zone of the business', () => {
+  const moment = '2026-12-30T23:30:00Z';
+  expect(formatDate(moment, 'UTC', 'en-GB')).toBe('30 December 2026');
+  expect(formatDate(moment, 'Europe/Copenhagen', 'en-GB')).toBe('31 December 2026');
+  expect(formatDate(moment, 'America/New_York', 'en-US')).toBe('December 30, 2026');
 });

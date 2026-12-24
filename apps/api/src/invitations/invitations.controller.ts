@@ -59,6 +59,7 @@ export class InvitationsController {
     response: invitationResponseSchema,
     hasInput: true,
     roles: ['owner', 'admin'],
+    errors: ['ALREADY_MEMBER'],
   })
   async invite(
     @CurrentUser() user: AuthenticatedUser,

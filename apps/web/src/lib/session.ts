@@ -30,7 +30,7 @@ export async function isSignedIn(): Promise<boolean> {
 /** Calls our API as the signed-in user. */
 export async function api<Schema extends z.ZodType>(
   path: `/${string}`,
-  request: { response: Schema; method?: 'POST'; body?: unknown },
+  request: { response: Schema; method?: 'POST' | 'PATCH' | 'DELETE'; body?: unknown },
 ): Promise<z.output<Schema>> {
   const token = await getToken();
   if (!token) redirect('/login');

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { loadTestEnv, openTestDatabase, testEnv } from '@bookly/db/testing';
-import { expect, test as base, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test as base, type Locator, type Page } from '@playwright/test';
 
 const API = 'http://localhost:3101';
 const MAILPIT = 'http://localhost:8025/api/v1';
@@ -69,6 +70,28 @@ function openAccounts() {
       return new URL(url).pathname;
     },
 
+    async openInvitations(user: User, businessId: string): Promise<string[]> {
+      const path = `${API}/businesses/${businessId}/invitations`;
+      const { invitations } = (await (await fetch(path, { headers: asUser(user) })).json()) as {
+        invitations: { email: string }[];
+      };
+      return invitations.map(({ email }) => email);
+    },
+
+    async makeOwner(owner: User, businessId: string, email: string) {
+      const path = `${API}/businesses/${businessId}/members`;
+      const { members } = (await (await fetch(path, { headers: asUser(owner) })).json()) as {
+        members: { id: string; email: string }[];
+      };
+      const member = members.find((item) => item.email === email);
+      const response = await fetch(`${path}/${member?.id}`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json', ...asUser(owner) },
+        body: JSON.stringify({ role: 'owner' }),
+      });
+      if (!response.ok) throw new Error(`${response.status} when making an owner`);
+    },
+
     acceptInvitation: (user: User, path: string) =>
       send(`${API}/invitations/accept`, asUser(user), { token: path.split('/').at(-1) }),
 
@@ -128,6 +151,36 @@ export async function signIn(page: Page, { email, password }: Pick<User, 'email'
   await field(page, 'Email').fill(email);
   await field(page, 'Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
+}
+
+/**
+ * Opens a menu or dialog. A page that was just loaded shows its buttons slightly
+ * before they work.
+ */
+export async function clickUntil(button: Locator, popup: Locator) {
+  // A menu that is still fading out does not count.
+  const result = popup.and(button.page().locator('[data-open]'));
+  await expect(async () => {
+    // Short, because before the styles load it can find the button of the other
+    // screen size, which then stays hidden.
+    if (!(await result.isVisible())) await button.click({ timeout: 1000 });
+    await expect(result).toBeVisible({ timeout: 1000 });
+  }).toPass();
+}
+
+export async function expectAccessible(page: Page, { ignore = [] as string[] } = {}) {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  // Next.js sets it slightly after the page.
+  await expect(page).toHaveTitle(/Bookly/);
+  const { violations } = await new AxeBuilder({ page })
+    .exclude('nextjs-portal')
+    .disableRules(ignore)
+    .analyze();
+  expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((n) => n.target)}`)).toEqual([]);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
 }
 
 export { expect };

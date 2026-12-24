@@ -15,8 +15,9 @@ export class ApiError extends Error {
 interface ApiRequest<Schema extends z.ZodType> {
   url: string;
   token: string;
+  /** What the answer looks like. For an answer without content: z.undefined(). */
   response: Schema;
-  method?: 'GET' | 'POST';
+  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   body?: unknown;
 }
 
@@ -41,7 +42,7 @@ export async function callApi<Schema extends z.ZodType>({
       cache: 'no-store',
       signal: AbortSignal.timeout(10_000),
     });
-    answer = await response.json();
+    answer = response.status === 204 ? undefined : await response.json();
   } catch {
     throw new ApiError('API_UNAVAILABLE');
   }

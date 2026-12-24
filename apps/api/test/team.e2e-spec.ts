@@ -72,6 +72,12 @@ describe('POST /businesses', () => {
 });
 
 describe('inviting and joining', () => {
+  it('refuses to invite someone who is on the team, also in capital letters', async () => {
+    const response = await invite(owner.email.toUpperCase());
+    expect(response.status).toBe(409);
+    expect(response.body).toMatchObject({ code: 'ALREADY_MEMBER' });
+  });
+
   it('works from the link to the shared business', async () => {
     const guest = await api.signUp();
     const invitation = await invite(guest.email.toUpperCase(), 'admin');

@@ -25,6 +25,8 @@ import { CalendarGrid } from '@/components/calendar/calendar-grid';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { CopyField } from '@/components/ui/copy-field';
 import {
   Dialog,
   DialogClose,
@@ -454,6 +456,7 @@ function FeedbackExamples() {
 
 function OverlayExamples() {
   const [business, setBusiness] = useState('nord');
+  const [isAsking, setIsAsking] = useState(false);
   return (
     <Section title="Dialogs and menus">
       <div className={row}>
@@ -504,6 +507,27 @@ function OverlayExamples() {
           </TooltipTrigger>
           <TooltipContent>Settings</TooltipContent>
         </Tooltip>
+        <Button variant="surface" onClick={() => setIsAsking(true)}>
+          Ask first, then fail
+        </Button>
+        <ConfirmDialog
+          open={isAsking}
+          onOpenChange={setIsAsking}
+          title="Leave Atelier Nord?"
+          confirmLabel="Leave"
+          pendingLabel="Leaving…"
+          cancelLabel="Stay"
+          onConfirm={async () => 'A business needs an owner. Make someone else an owner first.'}
+        >
+          You lose access at once.
+        </ConfirmDialog>
+      </div>
+      <div className="max-w-md rounded-panel bg-surface-container-lowest p-panel-pad">
+        <CopyField
+          label="Invitation link"
+          value="https://bookly.example/invite/example"
+          copyLabel="Copy link"
+        />
       </div>
     </Section>
   );

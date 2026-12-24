@@ -5,6 +5,7 @@ import {
   cancelInvitation,
   createBusiness,
   inviteMember,
+  leaveBusiness,
   listInvitations,
 } from '../src/index.js';
 
@@ -34,8 +35,8 @@ beforeEach(async () => {
 });
 afterAll(() => cleanUp(users));
 
-const invite = (role: 'admin' | 'staff' = 'staff', userId = ownerId) =>
-  inviteMember(db, { tenantId, userId, now }, { email, role });
+const invite = (role: 'admin' | 'staff' = 'staff', userId = ownerId, to = email) =>
+  inviteMember(db, { tenantId, userId, now }, { email: to, role });
 
 const accept = (token: string, options: { id?: string; email?: string; at?: Date } = {}) =>
   acceptInvitation(db, {
@@ -69,15 +70,27 @@ describe('inviteMember', () => {
 
   it('lets an admin invite, but not staff', async () => {
     await accept((await invite('admin')).token);
-    await expect(invite('staff', guestId)).resolves.toBeDefined();
+    const staffEmail = 'soren@bookly.test';
+    const invitation = await invite('staff', guestId, staffEmail);
 
     const staffId = await newUser();
-    await accept((await invite('staff')).token, { id: staffId });
+    await accept(invitation.token, { id: staffId, email: staffEmail });
     await expect(invite('staff', staffId)).rejects.toMatchObject({ code: 'ROLE_NOT_ALLOWED' });
   });
 
   it('does not let outsiders invite', async () => {
     await expect(invite('staff', guestId)).rejects.toMatchObject({ code: 'BUSINESS_NOT_FOUND' });
+  });
+
+  it('refuses someone who is on the team, until they left', async () => {
+    await accept((await invite()).token);
+    await expect(invite('admin')).rejects.toMatchObject({ code: 'ALREADY_MEMBER' });
+    await expect(invite('staff', ownerId, 'owner@bookly.test')).rejects.toMatchObject({
+      code: 'ALREADY_MEMBER',
+    });
+
+    await leaveBusiness(db, { tenantId, userId: guestId });
+    await expect(invite()).resolves.toBeDefined();
   });
 
   it('replaces an earlier invitation to the same address', async () => {
@@ -137,7 +150,9 @@ describe('acceptInvitation', () => {
   });
 
   it('says so when the user is already a member', async () => {
-    await accept((await invite()).token);
+    // They joined with an earlier address, so inviting the new one is possible.
+    const earlier = 'maren.old@bookly.test';
+    await accept((await invite('staff', ownerId, earlier)).token, { email: earlier });
     await expect(accept((await invite('admin')).token)).rejects.toMatchObject({
       code: 'ALREADY_MEMBER',
     });

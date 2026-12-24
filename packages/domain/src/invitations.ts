@@ -33,6 +33,11 @@ export async function inviteMember(
       throw new DomainError('ROLE_NOT_ALLOWED', 'Only owners and admins can invite people.');
     }
 
+    // Otherwise they would find out only after opening the link.
+    if (await tx.membership.findFirst({ where: { tenantId, email } })) {
+      throw new DomainError('ALREADY_MEMBER', 'This person is already on the team.');
+    }
+
     // A new link replaces the old one.
     await tx.invitation.deleteMany({ where: { tenantId, email, acceptedAt: null } });
     const invitation = await tx.invitation.create({

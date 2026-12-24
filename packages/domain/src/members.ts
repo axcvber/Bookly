@@ -87,6 +87,10 @@ async function lockTeam(
   if (self.role !== 'owner' && (target.role === 'owner' || newRole === 'owner')) {
     throw new DomainError('ROLE_NOT_ALLOWED', 'Only an owner can do this to or for an owner.');
   }
+  // A slip would lock them out of the settings. An owner can do it for them.
+  if (self.role === 'admin' && newRole !== undefined && target.id === self.id) {
+    throw new DomainError('ROLE_NOT_ALLOWED', 'Ask an owner to change your role.');
+  }
   return { self, target };
 }
 

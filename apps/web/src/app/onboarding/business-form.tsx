@@ -7,6 +7,7 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
 import { Select } from '@/components/ui/select';
+import { keepValues } from '@/lib/submit';
 import { useFreshPage } from '@/lib/use-fresh-page';
 import { createBusiness } from './actions';
 
@@ -22,7 +23,7 @@ const browserTimezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 const onCard = 'bg-surface-container';
 
 export function BusinessForm({ timezones, currencies, isFirst }: BusinessFormProps) {
-  const [state, action, isPending] = useActionState(createBusiness, { attempt: 0 });
+  const [state, action, isPending] = useActionState(createBusiness, {});
   useFreshPage(state.goTo);
   const [chosen, setChosen] = useState<string>();
   // Empty on the server, which cannot know it.
@@ -34,7 +35,7 @@ export function BusinessForm({ timezones, currencies, isFirst }: BusinessFormPro
       description="You can change this later in the settings."
     >
       {state.error && <Notice tone="error" title={state.error} />}
-      <form action={action} className="flex flex-col gap-gutter-lg">
+      <form action={action} onSubmit={keepValues(action)} className="flex flex-col gap-gutter-lg">
         <Field label="Business name" error={state.fields?.['name']}>
           {(control) => (
             <Input
@@ -55,7 +56,6 @@ export function BusinessForm({ timezones, currencies, isFirst }: BusinessFormPro
         >
           {(control) => (
             <Select
-              key={state.attempt}
               {...control}
               name="timezone"
               value={timezone}
@@ -81,7 +81,6 @@ export function BusinessForm({ timezones, currencies, isFirst }: BusinessFormPro
         >
           {(control) => (
             <Select
-              key={state.attempt}
               {...control}
               name="currency"
               defaultValue={state.values?.['currency'] ?? ''}

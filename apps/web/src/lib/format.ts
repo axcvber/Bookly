@@ -22,3 +22,8 @@ export function formatMinutes(minutes: number, locale: string): string {
 export function formatRange(start: number, end: number, locale: string): string {
   return `${formatMinutes(start, locale)}–${formatMinutes(end, locale)}`;
 }
+
+/** The day of a moment on the business's calendar: 30 December 2026 */
+export function formatDate(iso: string, timeZone: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone }).format(new Date(iso));
+}

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
+import { PageHeading } from '@/components/dashboard/page-heading';
 import { EmptyState } from '@/components/ui/empty-state';
 
 interface EmptyPageProps {
@@ -14,9 +15,7 @@ interface EmptyPageProps {
 export function EmptyPage({ section, icon, title, children }: EmptyPageProps) {
   return (
     <div className="flex flex-col gap-gutter-lg">
-      <h1 className="rounded-panel bg-surface-container-lowest px-panel-pad py-gutter-lg text-headline-lg">
-        {section}
-      </h1>
+      <PageHeading>{section}</PageHeading>
       <EmptyState icon={icon} title={title}>
         {children}
       </EmptyState>

@@ -72,6 +72,16 @@ describe('admins', () => {
     expect(await roles()).toEqual(['admin', 'owner']);
   });
 
+  it('cannot step down themselves, but others can do it for them, and they can leave', async () => {
+    const [admin, colleague] = [await join('admin'), await join('admin')];
+    await expect(changeRole(db, as(admin), admin.memberId, 'staff')).rejects.toMatchObject(
+      notAllowed,
+    );
+    await changeRole(db, as(owner), admin.memberId, 'staff');
+    await leaveBusiness(db, as(colleague));
+    expect(await roles()).toEqual(['owner', 'staff']);
+  });
+
   it('cannot make anyone an owner, themselves included', async () => {
     const [admin, staff] = [await join('admin'), await join('staff')];
     for (const { memberId } of [admin, staff]) {

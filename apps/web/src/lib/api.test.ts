@@ -44,3 +44,15 @@ it('reports an API that is down', async () => {
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('fetch failed')));
   expect(await failure()).toMatchObject({ code: 'API_UNAVAILABLE' });
 });
+
+it('accepts an answer without content', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response(null, { status: 204 })),
+  );
+  const request = { url: 'http://api.test/x', token: 't', method: 'DELETE' } as const;
+  expect(await callApi({ ...request, response: z.undefined() })).toBeUndefined();
+  await expect(callApi({ ...request, response: schema })).rejects.toMatchObject({
+    code: 'UNEXPECTED_ANSWER',
+  });
+});

@@ -7,6 +7,7 @@ import {
   CalendarDaysIcon,
   ChartColumnIcon,
   ChevronsUpDownIcon,
+  DoorOpenIcon,
   IdCardIcon,
   LogOutIcon,
   MenuIcon,
@@ -19,8 +20,9 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { switchBusiness } from '@/app/app/actions';
+import { leaveBusiness, switchBusiness } from '@/app/app/actions';
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -125,57 +127,81 @@ function BusinessSwitcher({ email, businesses, current }: DashboardMenuProps) {
   // Not the same page: the role in the other business may not include it.
   const [goTo, setGoTo] = useState<string>();
   useFreshPage(goTo);
+  const [isLeaving, setIsLeaving] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
   const signOutForm = useRef<HTMLFormElement>(null);
   return (
-    <DropdownMenu>
-      <form ref={signOutForm} action="/auth/signout" method="post" hidden />
-      <DropdownMenuTrigger
-        className={cn(
-          'flex min-h-control-height w-full cursor-pointer items-center gap-gutter-md rounded-tile p-gutter-xs text-left hover:bg-accent',
-          focusRing,
-        )}
-      >
-        <span
-          className="flex size-10 shrink-0 items-center justify-center rounded-tile bg-primary text-title-md text-on-primary"
-          aria-hidden
+    <>
+      <DropdownMenu>
+        <form ref={signOutForm} action="/auth/signout" method="post" hidden />
+        <DropdownMenuTrigger
+          ref={trigger}
+          className={cn(
+            'flex min-h-control-height w-full cursor-pointer items-center gap-gutter-md rounded-tile p-gutter-xs text-left hover:bg-accent',
+            focusRing,
+          )}
         >
-          {[...current.name][0]?.toUpperCase()}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-label-lg">{current.name}</span>
-          <span className="block text-label-md text-on-surface-variant">
-            {roleNames[current.role]}
-          </span>
-        </span>
-        <ChevronsUpDownIcon className="size-4 shrink-0" aria-hidden />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-72 max-w-[calc(100vw-2rem)]">
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>Your businesses</DropdownMenuLabel>
-          <DropdownMenuRadioGroup
-            value={current.id}
-            onValueChange={async (id: string) => {
-              await switchBusiness(id);
-              setGoTo(START_PAGE);
-            }}
+          <span
+            className="flex size-10 shrink-0 items-center justify-center rounded-tile bg-primary text-title-md text-on-primary"
+            aria-hidden
           >
-            {businesses.map(({ id, name }) => (
-              <DropdownMenuRadioItem key={id} value={id} closeOnClick>
-                <span className="min-w-0 truncate">{name}</span>
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-        </DropdownMenuGroup>
-        <DropdownMenuItem onClick={() => router.push('/onboarding')}>
-          <PlusIcon aria-hidden /> Create a business
-        </DropdownMenuItem>
-        <DropdownMenuGroup>
-          <DropdownMenuLabel className="truncate pt-gutter-lg">{email}</DropdownMenuLabel>
-          <DropdownMenuItem onClick={() => signOutForm.current?.requestSubmit()}>
-            <LogOutIcon aria-hidden /> Sign out
+            {[...current.name][0]?.toUpperCase()}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-label-lg">{current.name}</span>
+            <span className="block text-label-md text-on-surface-variant">
+              {roleNames[current.role]}
+            </span>
+          </span>
+          <ChevronsUpDownIcon className="size-4 shrink-0" aria-hidden />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent className="w-72 max-w-[calc(100vw-2rem)]">
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>Your businesses</DropdownMenuLabel>
+            <DropdownMenuRadioGroup
+              value={current.id}
+              onValueChange={async (id: string) => {
+                await switchBusiness(id);
+                setGoTo(START_PAGE);
+              }}
+            >
+              {businesses.map(({ id, name }) => (
+                <DropdownMenuRadioItem key={id} value={id} closeOnClick>
+                  <span className="min-w-0 truncate">{name}</span>
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuGroup>
+          <DropdownMenuItem onClick={() => router.push('/onboarding')}>
+            <PlusIcon aria-hidden /> Create a business
           </DropdownMenuItem>
-        </DropdownMenuGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+          <DropdownMenuItem onClick={() => setIsLeaving(true)}>
+            <DoorOpenIcon aria-hidden /> Leave this business
+          </DropdownMenuItem>
+          <DropdownMenuGroup>
+            <DropdownMenuLabel className="truncate pt-gutter-lg">{email}</DropdownMenuLabel>
+            <DropdownMenuItem onClick={() => signOutForm.current?.requestSubmit()}>
+              <LogOutIcon aria-hidden /> Sign out
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <ConfirmDialog
+        open={isLeaving}
+        onOpenChange={setIsLeaving}
+        title={`Leave ${current.name}?`}
+        confirmLabel="Leave"
+        pendingLabel="Leaving…"
+        cancelLabel="Stay"
+        onConfirm={async () => {
+          const problem = await leaveBusiness(current.id);
+          if (!problem) setGoTo(START_PAGE);
+          return problem;
+        }}
+        returnFocusTo={trigger}
+      >
+        You lose access at once. To come back, someone has to invite you again.
+      </ConfirmDialog>
+    </>
   );
 }

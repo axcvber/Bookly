@@ -1,21 +1,10 @@
-import AxeBuilder from '@axe-core/playwright';
-import type { Locator, Page } from '@playwright/test';
-import { expect, field, signIn, test } from './accounts';
+import type { Page } from '@playwright/test';
+import { clickUntil, expect, expectAccessible, field, signIn, test } from './accounts';
 
 const password = 'a-good-password';
 const newPassword = 'an-even-better-one';
 
 const heading = (page: Page, name: string) => page.getByRole('heading', { level: 1, name });
-
-/** A page that was just loaded shows its buttons slightly before they work. */
-async function clickUntil(button: Locator, result: Locator) {
-  await expect(async () => {
-    // Short, because before the styles load it can find the button of the other
-    // screen size, which then stays hidden.
-    if (!(await result.isVisible())) await button.click({ timeout: 1000 });
-    await expect(result).toBeVisible({ timeout: 1000 });
-  }).toPass();
-}
 
 /** On a phone the pages are behind the menu button. */
 async function openSections(page: Page, isMobile: boolean) {
@@ -34,21 +23,6 @@ const switcher = (page: Page, name: RegExp) => page.getByRole('button', { name }
 
 async function openSwitcher(page: Page, name: string) {
   await clickUntil(switcher(page, new RegExp(name)), page.getByRole('menu'));
-}
-
-async function expectAccessible(page: Page, { ignore = [] as string[] } = {}) {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  // Next.js sets it slightly after the page.
-  await expect(page).toHaveTitle(/Bookly/);
-  const { violations } = await new AxeBuilder({ page })
-    .exclude('nextjs-portal')
-    .disableRules(ignore)
-    .analyze();
-  expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((n) => n.target)}`)).toEqual([]);
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
 }
 
 async function signUp(page: Page, email: string) {
@@ -88,6 +62,20 @@ test('from signing up to an own dashboard, and back in', async ({ page, accounts
   await expect(page).toHaveURL(/\/login\?next=%2Fapp%2Fservices$/);
   await signIn(page, { email, password });
   await expect(heading(page, 'Services')).toBeVisible();
+});
+
+test('a mistake does not empty the form for a new business', async ({ page, accounts }) => {
+  await page.goto('/login');
+  await signIn(page, await accounts.createUser());
+  await expect(heading(page, 'Create your business')).toBeVisible();
+  // Only spaces: the browser accepts it, the server does not.
+  await field(page, 'Business name').fill('   ');
+  await field(page, 'Time zone').selectOption('Asia/Tokyo');
+  await field(page, 'Currency').selectOption('JPY');
+  await page.getByRole('button', { name: 'Create business' }).click();
+  await expect(page.getByText('Enter a name of up to 100 characters.')).toBeVisible();
+  await expect(field(page, 'Time zone')).toHaveValue('Asia/Tokyo');
+  await expect(field(page, 'Currency')).toHaveValue('JPY');
 });
 
 test('the confirmation link works in another browser, and only the button uses it up', async ({

@@ -1,3 +1,4 @@
+import 'server-only';
 import { errorResponseSchema } from '@bookly/shared';
 import type { z } from 'zod';
 

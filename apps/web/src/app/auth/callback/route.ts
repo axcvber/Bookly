@@ -1,11 +1,11 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { validateEnv } from '@/env';
 import { safeRedirect } from '@/lib/redirect';
 import { createClient } from '@/lib/supabase/server';
+import { getEnv } from '@/lib/server-env';
 
 /** Finishes signing in after Google or a confirmation email. */
 export async function GET(request: NextRequest) {
-  const { WEB_URL } = validateEnv(process.env);
+  const { WEB_URL } = getEnv();
   const { searchParams } = request.nextUrl;
   const code = searchParams.get('code');
 

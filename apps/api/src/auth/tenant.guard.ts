@@ -1,9 +1,9 @@
-import type { Database, MemberRole } from '@bookly/db';
+import type { MemberRole } from '@bookly/db';
 import { DomainError } from '@bookly/domain';
-import { Inject, Injectable, type CanActivate, type ExecutionContext } from '@nestjs/common';
+import { Injectable, type CanActivate, type ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { z } from 'zod';
-import { DATABASE } from '../database/database.module.js';
+import { MembersService } from '../members/members.service.js';
 import type { AuthenticatedRequest } from './current-user.js';
 
 /** Set by `@Endpoint({ roles })`. */
@@ -20,7 +20,7 @@ export const ROLES = 'roles';
 export class TenantGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
-    @Inject(DATABASE) private readonly db: Database,
+    private readonly members: MembersService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -41,7 +41,6 @@ export class TenantGuard implements CanActivate {
   private async findRole(userId: string, param: unknown): Promise<MemberRole | undefined> {
     const tenantId = z.uuid().safeParse(param);
     if (!tenantId.success) return undefined;
-    const memberships = await this.db.findMembershipsByUser(userId);
-    return memberships.find((item) => item.tenantId === tenantId.data.toLowerCase())?.role;
+    return this.members.findRole({ tenantId: tenantId.data.toLowerCase(), userId });
   }
 }

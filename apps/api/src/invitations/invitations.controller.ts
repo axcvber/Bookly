@@ -1,5 +1,3 @@
-import type { Database } from '@bookly/db';
-import { acceptInvitation, cancelInvitation, inviteMember, listInvitations } from '@bookly/domain';
 import {
   acceptInvitationSchema,
   idSchema,
@@ -13,19 +11,14 @@ import {
   type InviteMemberInput,
   type MembershipResponse,
 } from '@bookly/shared';
-import { Body, Controller, Delete, Get, HttpStatus, Inject, Param, Post } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { Body, Controller, Delete, Get, HttpStatus, Param, Post } from '@nestjs/common';
 import { CurrentUser, type AuthenticatedUser } from '../auth/current-user.js';
-import { DATABASE } from '../database/database.module.js';
-import type { Env } from '../env.js';
 import { Endpoint } from '../openapi/endpoint.decorator.js';
+import { InvitationsService } from './invitations.service.js';
 
 @Controller()
 export class InvitationsController {
-  constructor(
-    @Inject(DATABASE) private readonly db: Database,
-    private readonly config: ConfigService<Env, true>,
-  ) {}
+  constructor(private readonly invitations: InvitationsService) {}
 
   @Get('businesses/:tenantId/invitations')
   @Endpoint({
@@ -34,7 +27,7 @@ export class InvitationsController {
     response: invitationListResponseSchema,
   })
   async list(@Param('tenantId') tenantId: string): Promise<InvitationListResponse> {
-    return { invitations: await listInvitations(this.db, { tenantId, now: new Date() }) };
+    return { invitations: await this.invitations.list(tenantId) };
   }
 
   @Delete('businesses/:tenantId/invitations/:invitationId')
@@ -49,7 +42,7 @@ export class InvitationsController {
     @Param('tenantId') tenantId: string,
     @Param('invitationId', { schema: idSchema }) invitationId: string,
   ): Promise<void> {
-    return cancelInvitation(this.db, { tenantId, userId: user.id }, invitationId);
+    return this.invitations.cancel({ tenantId, userId: user.id }, invitationId);
   }
 
   @Post('businesses/:tenantId/invitations')
@@ -61,19 +54,12 @@ export class InvitationsController {
     roles: ['owner', 'admin'],
     errors: ['ALREADY_MEMBER'],
   })
-  async invite(
+  invite(
     @CurrentUser() user: AuthenticatedUser,
     @Param('tenantId') tenantId: string,
     @Body({ schema: inviteMemberSchema }) input: InviteMemberInput,
   ): Promise<InvitationResponse> {
-    const actor = { tenantId, userId: user.id, now: new Date() };
-    const { id, token, expiresAt } = await inviteMember(this.db, actor, input);
-    const webUrl = this.config.get('WEB_URL', { infer: true });
-    return {
-      id,
-      url: new URL(`/invite/${token}`, webUrl).toString(),
-      expiresAt: expiresAt.toISOString(),
-    };
+    return this.invitations.invite({ tenantId, userId: user.id }, input);
   }
 
   @Post('invitations/accept')
@@ -93,6 +79,6 @@ export class InvitationsController {
     @CurrentUser() user: AuthenticatedUser,
     @Body({ schema: acceptInvitationSchema }) { token }: AcceptInvitationInput,
   ): Promise<MembershipResponse> {
-    return acceptInvitation(this.db, { user, token, now: new Date() });
+    return this.invitations.accept(user, token);
   }
 }

@@ -1,19 +1,17 @@
-import type { Database } from '@bookly/db';
-import { createBusiness } from '@bookly/domain';
 import {
   businessResponseSchema,
   createBusinessSchema,
   type BusinessResponse,
   type CreateBusinessInput,
 } from '@bookly/shared';
-import { Body, Controller, HttpStatus, Inject, Post } from '@nestjs/common';
+import { Body, Controller, HttpStatus, Post } from '@nestjs/common';
 import { CurrentUser, type AuthenticatedUser } from '../auth/current-user.js';
-import { DATABASE } from '../database/database.module.js';
 import { Endpoint } from '../openapi/endpoint.decorator.js';
+import { BusinessesService } from './businesses.service.js';
 
 @Controller('businesses')
 export class BusinessesController {
-  constructor(@Inject(DATABASE) private readonly db: Database) {}
+  constructor(private readonly businesses: BusinessesService) {}
 
   @Post()
   @Endpoint({
@@ -26,6 +24,6 @@ export class BusinessesController {
     @CurrentUser() user: AuthenticatedUser,
     @Body({ schema: createBusinessSchema }) input: CreateBusinessInput,
   ): Promise<BusinessResponse> {
-    return createBusiness(this.db, user, input);
+    return this.businesses.create(user, input);
   }
 }

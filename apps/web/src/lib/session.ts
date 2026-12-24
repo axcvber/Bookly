@@ -1,13 +1,14 @@
+import 'server-only';
 import { cache } from 'react';
 import { meResponseSchema, type BusinessResponse, type MeResponse } from '@bookly/shared';
 import { io } from 'next/cache';
 import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import type { z } from 'zod';
-import { validateEnv } from '@/env';
 import { callApi } from '@/lib/api';
 import { BUSINESS_COOKIE, pickBusiness } from '@/lib/business-cookie';
 import { createClient } from '@/lib/supabase/server';
+import { getEnv } from '@/lib/server-env';
 
 type Role = BusinessResponse['role'];
 
@@ -34,7 +35,7 @@ export async function api<Schema extends z.ZodType>(
 ): Promise<z.output<Schema>> {
   const token = await getToken();
   if (!token) redirect('/login');
-  const { API_URL } = validateEnv(process.env);
+  const { API_URL } = getEnv();
   return callApi({ ...request, url: new URL(path, API_URL).toString(), token });
 }
 
@@ -59,7 +60,7 @@ export async function requireBusiness(
 }
 
 export async function rememberBusiness(id: string): Promise<void> {
-  const { WEB_URL } = validateEnv(process.env);
+  const { WEB_URL } = getEnv();
   const store = await cookies();
   store.set(BUSINESS_COOKIE, id, {
     httpOnly: true,

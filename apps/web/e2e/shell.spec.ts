@@ -436,6 +436,9 @@ test.describe('without JavaScript', () => {
     await expect(heading(page, 'Calendar')).toBeVisible();
     await expect(switcher(page, /Atelier Nord/)).toBeVisible();
 
+    // The browser gets only what the page shows, not everything the API sent.
+    expect(await page.content()).not.toContain('Europe/Copenhagen');
+
     // The content of a page for other roles does not even leave the server.
     const forbidden = await context.request.get('/app/customers');
     expect(await forbidden.text()).not.toContain('No customers yet');

@@ -2,11 +2,11 @@
 
 import { emailSchema, newPasswordSchema, signInSchema, signUpSchema } from '@bookly/shared';
 import { redirect } from 'next/navigation';
-import { validateEnv } from '@/env';
 import { errorMessage } from '@/lib/error-messages';
 import { fieldErrors, NEW_PASSWORD_HINT, text, type FormState } from '@/lib/forms';
 import { pathOf, safeRedirect, START_PAGE } from '@/lib/redirect';
 import { createClient } from '@/lib/supabase/server';
+import { getEnv } from '@/lib/server-env';
 
 export interface EmailFormState extends FormState {
   /** An email went to this address, or would have if it has an account. */
@@ -18,7 +18,7 @@ export interface EmailFormState extends FormState {
 }
 
 const nextOf = (form: FormData) => {
-  const { WEB_URL } = validateEnv(process.env);
+  const { WEB_URL } = getEnv();
   return safeRedirect(text(form, 'next'), WEB_URL);
 };
 

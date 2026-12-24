@@ -2,9 +2,7 @@ import { createDatabase, type Database } from '@bookly/db';
 import { Global, Inject, Module, type OnApplicationShutdown } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Env } from '../env.js';
-
-/** Injection token, because `Database` is an interface. */
-export const DATABASE = Symbol('DATABASE');
+import { DATABASE } from './database.constants.js';
 
 @Global()
 @Module({

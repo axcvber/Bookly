@@ -1,11 +1,12 @@
+import 'server-only';
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
-import { validateEnv } from '@/env';
 import { withNext } from '@/lib/redirect';
+import { getEnv } from '@/lib/server-env';
 
 /** Keeps people signed in: renews an expired session and stores it again. */
 export async function updateSession(request: NextRequest): Promise<NextResponse> {
-  const { WEB_URL, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } = validateEnv(process.env);
+  const { WEB_URL, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } = getEnv();
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {

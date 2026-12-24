@@ -1,5 +1,3 @@
-import type { Database } from '@bookly/db';
-import { changeRole, leaveBusiness, listMembers, removeMember } from '@bookly/domain';
 import {
   changeRoleSchema,
   idSchema,
@@ -9,14 +7,14 @@ import {
   type MemberListResponse,
   type MemberResponse,
 } from '@bookly/shared';
-import { Body, Controller, Delete, Get, Inject, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post } from '@nestjs/common';
 import { CurrentUser, type AuthenticatedUser } from '../auth/current-user.js';
-import { DATABASE } from '../database/database.module.js';
 import { Endpoint } from '../openapi/endpoint.decorator.js';
+import { MembersService } from './members.service.js';
 
 @Controller('businesses/:tenantId')
 export class MembersController {
-  constructor(@Inject(DATABASE) private readonly db: Database) {}
+  constructor(private readonly members: MembersService) {}
 
   @Get('members')
   @Endpoint({
@@ -28,7 +26,7 @@ export class MembersController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('tenantId') tenantId: string,
   ): Promise<MemberListResponse> {
-    return { members: await listMembers(this.db, { tenantId, userId: user.id }) };
+    return { members: await this.members.list({ tenantId, userId: user.id }) };
   }
 
   @Patch('members/:memberId')
@@ -45,7 +43,7 @@ export class MembersController {
     @Param('memberId', { schema: idSchema }) memberId: string,
     @Body({ schema: changeRoleSchema }) { role }: ChangeRoleInput,
   ): Promise<MemberResponse> {
-    return changeRole(this.db, { tenantId, userId: user.id }, memberId, role);
+    return this.members.changeRole({ tenantId, userId: user.id }, memberId, role);
   }
 
   @Delete('members/:memberId')
@@ -60,7 +58,7 @@ export class MembersController {
     @Param('tenantId') tenantId: string,
     @Param('memberId', { schema: idSchema }) memberId: string,
   ): Promise<void> {
-    return removeMember(this.db, { tenantId, userId: user.id }, memberId);
+    return this.members.remove({ tenantId, userId: user.id }, memberId);
   }
 
   @Post('leave')
@@ -73,6 +71,6 @@ export class MembersController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('tenantId') tenantId: string,
   ): Promise<void> {
-    return leaveBusiness(this.db, { tenantId, userId: user.id });
+    return this.members.leave({ tenantId, userId: user.id });
   }
 }

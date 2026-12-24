@@ -36,12 +36,18 @@ async function TeamSection({ business: { id, role, timezone } }: { business: Bus
     <Team
       businessId={id}
       members={members.map((member) => ({
-        ...member,
+        id: member.id,
+        email: member.email,
+        role: member.role,
+        isYou: member.isYou,
         joined: day(member.joinedAt),
         actions: teamActions(role, member, owners),
       }))}
       invitations={invitations.map((invitation) => ({
-        ...invitation,
+        id: invitation.id,
+        email: invitation.email,
+        role: invitation.role,
+        isExpired: invitation.isExpired,
         expires: day(invitation.expiresAt),
       }))}
     />

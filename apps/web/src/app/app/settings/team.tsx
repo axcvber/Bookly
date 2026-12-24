@@ -27,12 +27,12 @@ import { InviteDialog, LinkDialog, type NewLink } from './invite-dialog';
 
 type Role = MemberResponse['role'];
 
-export interface Member extends MemberResponse {
+export interface Member extends Omit<MemberResponse, 'joinedAt'> {
   joined: string;
   actions: TeamActions;
 }
 
-export interface Invitation extends OpenInvitation {
+export interface Invitation extends Omit<OpenInvitation, 'expiresAt'> {
   expires: string;
 }
 

@@ -20,7 +20,7 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 - [x] **1.8 Web shell.** Auth pages including password reset, create a business, accept an invitation, dashboard layout, business switcher, empty pages.
 - [x] **1.9 Team page.** In Settings: list members, invite and copy the link, cancel an invitation, change a role, remove someone, leave.
 - [ ] **1.10 CI and logging.** Lint, typecheck and tests against real PostgreSQL and Redis. Structured JSON logs with request IDs and no customer data.
-- [ ] **1.11 Deployment.** Supabase, Redis and the apps on Dokploy, images through GHCR, migration step, HTTPS, private Studio, the sign-in email templates and real email limits for Auth, nightly off-server backup, external uptime alert.
+- [ ] **1.11 Deployment.** Supabase, Redis and the apps on Dokploy, images through GHCR, migration step, HTTPS, a Content Security Policy, private Studio, the sign-in email templates and real email limits for Auth, nightly off-server backup, external uptime alert.
 
 **Gate:** a user can sign up, create a business and invite a teammate on the live URL; isolation tests pass in CI.
 

@@ -37,11 +37,12 @@ Check the official docs for the installed version of Prisma, Supabase, Stripe, A
 
 ## Conventions
 
-- One NestJS module per domain. Controllers stay thin; logic lives in `packages/domain`.
+- One NestJS module per domain: controller → service → `packages/domain`. Controllers only handle HTTP and never get the database. Services hold what NestJS provides (database, config, clock, queues, external calls) and call the domain functions. Rules and queries live in `packages/domain`, because the worker and the assistant use them too. Another module uses a service through `exports`, not the database.
 - Typed domain errors, mapped to HTTP responses in one filter.
 - Every endpoint uses `@Endpoint()` from `apps/api/src/openapi`, with Zod request and response schemas from `packages/shared`, so it is documented in OpenAPI. It has tests over HTTP for success, invalid input, not signed in and not allowed.
 - Routes need a login unless marked `isPublic`. Routes for one business start with `/businesses/:tenantId` and set `roles` in `@Endpoint()`; `TenantGuard` checks both. Add each new one to the access table in `apps/api/test/roles.e2e-spec.ts`.
 - Web pages read data on the server with `api()` from `@/lib/session`, and forms use Server Actions. Every dashboard page calls `requireBusiness()` itself, with the roles it allows. Actions take the business ID from the form or component, not from the cookie, which a second tab may have changed; the API checks the role. Forms use `onSubmit={keepValues(action)}` next to `action`, so a mistake does not empty them. Pages arrive complete: `export const instant = false` instead of `<Suspense>` with a placeholder. Use `<Suspense>` only for a slow part of a page. Page titles are only the name, `{ title: 'Sign in' }`; the root layout adds "– Bookly".
+- Server code in `apps/web/src/lib` starts with `import 'server-only'` and gets settings from `getEnv()`. Client components get only the fields they show.
 - After the signed-in user or the business changes, load the page fresh (`useFreshPage`, or a route handler): Next.js keeps earlier pages in memory.
 - Plan limits come from the `PLANS` config, never from scattered checks.
 - Archive services and staff; do not delete them.

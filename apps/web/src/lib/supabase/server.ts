@@ -1,6 +1,7 @@
+import 'server-only';
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
-import { validateEnv } from '@/env';
+import { getEnv } from '@/lib/server-env';
 
 /**
  * Supabase client for server code. Create a new one for every request.
@@ -9,7 +10,7 @@ import { validateEnv } from '@/env';
  * `auth.getSession()` here: it reads the cookie without checking it.
  */
 export async function createClient() {
-  const { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } = validateEnv(process.env);
+  const { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } = getEnv();
   const store = await cookies();
   return createServerClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
     cookies: {

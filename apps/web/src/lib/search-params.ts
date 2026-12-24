@@ -1,5 +1,6 @@
-import { validateEnv } from '@/env';
+import 'server-only';
 import { pathOf, safeRedirect } from '@/lib/redirect';
+import { getEnv } from '@/lib/server-env';
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -7,7 +8,7 @@ const single = (value: string | string[] | undefined) => (typeof value === 'stri
 
 export async function readParams(searchParams: SearchParams) {
   const params = await searchParams;
-  const { WEB_URL } = validateEnv(process.env);
+  const { WEB_URL } = getEnv();
   return {
     next: pathOf(safeRedirect(single(params['next']), WEB_URL)),
     tokenHash: single(params['token_hash']),

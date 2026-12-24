@@ -38,7 +38,7 @@ import { roleNames, sections, sectionsFor, type Section } from '@/lib/dashboard-
 import { START_PAGE } from '@/lib/redirect';
 import { useFreshPage } from '@/lib/use-fresh-page';
 
-type Business = MeResponse['businesses'][number];
+export type MenuBusiness = Pick<MeResponse['businesses'][number], 'id' | 'name' | 'role'>;
 
 const icons: Record<Section, LucideIcon> = {
   calendar: CalendarDaysIcon,
@@ -51,8 +51,8 @@ const icons: Record<Section, LucideIcon> = {
 
 interface DashboardMenuProps {
   email: string;
-  businesses: Business[];
-  current: Business;
+  businesses: MenuBusiness[];
+  current: MenuBusiness;
 }
 
 export function DashboardMenu(props: DashboardMenuProps) {
@@ -93,7 +93,7 @@ export function DashboardMenu(props: DashboardMenuProps) {
   );
 }
 
-function Sections({ role, onNavigate }: { role: Business['role']; onNavigate?: () => void }) {
+function Sections({ role, onNavigate }: { role: MenuBusiness['role']; onNavigate?: () => void }) {
   const pathname = usePathname();
   return (
     <nav aria-label="Main" className="flex flex-col gap-gutter-xs">

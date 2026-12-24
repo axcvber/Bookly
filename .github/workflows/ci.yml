@@ -54,6 +54,34 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm build
 
+  # Apart from the rest, because /dev/components only exists in development mode
+  # and needs no services.
+  components:
+    name: Components
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Only so that the apps start. Nothing listens at these addresses.
+      - run: pnpm env:setup
+      - run: pnpm --filter @bookly/web exec playwright install --with-deps chromium
+      - run: pnpm e2e components.spec.ts
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: component-tests
+          path: apps/web/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
   tests:
     name: Tests
     runs-on: ubuntu-24.04
@@ -76,8 +104,6 @@ jobs:
       - run: pnpm db:migrate
       - run: pnpm test
       - run: pnpm --filter @bookly/web exec playwright install --with-deps chromium
-      - name: Browser tests in development mode
-        run: pnpm e2e
       - name: Browser tests against a production build
         run: pnpm e2e:build
       - name: Logs of the services

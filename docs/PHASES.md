@@ -19,7 +19,7 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 - [x] **1.7 Design system.** Tailwind theme from `docs/design/tokens.css`, self-hosted Hanken Grotesk, shadcn/ui components restyled to match the mocks, custom booking components, all states shown on a `/dev/components` page. Stop for approval before building pages.
 - [x] **1.8 Web shell.** Auth pages including password reset, create a business, accept an invitation, dashboard layout, business switcher, empty pages.
 - [x] **1.9 Team page.** In Settings: list members, invite and copy the link, cancel an invitation, change a role, remove someone, leave.
-- [ ] **1.10 CI and logging.** gitleaks, in CI and before each push. Lint, typecheck and tests against real PostgreSQL and Redis. Structured JSON logs with request IDs and no customer data.
+- [x] **1.10 CI and logging.** gitleaks, in CI and before each push. Lint, typecheck and tests against real PostgreSQL and Redis. Structured JSON logs with request IDs and no customer data.
 - [ ] **1.11 Deployment.** Supabase, Redis and the apps on Dokploy, images through GHCR, migration step, HTTPS, a Content Security Policy, private Studio, the sign-in email templates and real email limits for Auth, no email addresses in the logs of Supabase, nightly off-server backup, external uptime alert. Diagram: system overview.
 
 **Gate:** a user can sign up, create a business and invite a teammate on the live URL; isolation tests pass in CI.

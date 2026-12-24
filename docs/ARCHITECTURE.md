@@ -27,7 +27,7 @@ Bookly is a multi-tenant booking platform for service businesses (salons, clinic
 | Notifications | Confirmation, reminder, reschedule, cancellation and refund emails, with a calendar file |
 | Analytics | Bookings, revenue, popular services, cancellation and no-show rate, staff utilisation, CSV export |
 | AI | Booking assistant, business setup assistant and owner insights chat |
-| Demo | One-click demo business with sample data that resets every night |
+| Demo business | Sample data that resets every night. Each visitor gets their own demo business and credentials, which can be revoked, and signs in like everyone else |
 
 ### Simplified on purpose
 
@@ -349,7 +349,7 @@ All tables have `id`, `created_at` and, except where noted, `tenant_id`.
 
 | Page | Route | Who |
 | --- | --- | --- |
-| Landing, pricing, demo entry | `/` | Everyone |
+| Landing, pricing, demo account | `/` | Everyone |
 | Sign in, sign up, accept invite | `/login`, `/signup`, `/invite/[token]` | Business users |
 | Confirm email, reset password | `/auth/confirm`, `/forgot-password`, `/reset-password` | Business users |
 | Onboarding with setup assistant | `/onboarding` | New owner |
@@ -396,7 +396,7 @@ The visual design is in `docs/design/`. Pages without a mock are built from the 
 
 ## 14. Deployment
 
-- One VPS running Dokploy: Supabase, Redis, `web`, `api` and `worker`. 8 GB RAM for the demo, with unused Supabase services removed; 16 GB if other projects share the server.
+- One VPS running Dokploy: Supabase, Redis, `web`, `api` and `worker`. 8 GB RAM to start with, with unused Supabase services removed; 16 GB if other projects share the server.
 - Remove Edge Runtime and imgproxy from the Supabase stack.
 - GitHub Actions runs checks, builds images, pushes them to GHCR and triggers Dokploy.
 - Migrations run as a separate one-off step before new containers start. They must work with the previous app version, so a rollback is safe.

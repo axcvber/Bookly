@@ -9,6 +9,7 @@ import {
 } from '@bookly/shared';
 import { DomainError } from './errors.js';
 import { lockBusiness } from './lock.js';
+import { setStaffOfService } from './assignments.js';
 import type { Actor } from './members.js';
 
 const inOrder = [{ position: 'asc' as const }, { id: 'asc' as const }];
@@ -30,13 +31,14 @@ export async function listServices(db: Database, tenantId: string): Promise<Serv
 export async function createService(
   db: Database,
   actor: Actor,
-  input: SaveServiceInput,
+  { staffIds, ...input }: SaveServiceInput,
 ): Promise<ServiceResponse> {
   const { tenantId } = actor;
   return db.withTenant(tenantId, async (tx) => {
     const data = await lockAndCheck(tx, tenantId, input);
     const position = await nextPosition(tx, tenantId);
     const service = await tx.service.create({ data: { ...data, tenantId, position } });
+    if (staffIds) await setStaffOfService(tx, tenantId, service.id, staffIds);
     await audit(tx, actor, 'service.created', service.id);
     return toResponse(service);
   });
@@ -46,14 +48,17 @@ export async function updateService(
   db: Database,
   actor: Actor,
   serviceId: string,
-  input: SaveServiceInput,
+  { staffIds, ...input }: SaveServiceInput,
 ): Promise<ServiceResponse> {
   const { tenantId } = actor;
   return db.withTenant(tenantId, async (tx) => {
     const data = await lockAndCheck(tx, tenantId, input);
     const before = await findService(tx, serviceId);
     const names = Object.keys(data) as (keyof typeof data)[];
-    const fields = names.filter((name) => data[name] !== before[name]);
+    const fields: string[] = names.filter((name) => data[name] !== before[name]);
+    if (staffIds && (await setStaffOfService(tx, tenantId, serviceId, staffIds))) {
+      fields.push('staff');
+    }
     if (fields.length === 0) return toResponse(before);
     const service = await tx.service.update({
       where: { id: serviceId },
@@ -143,7 +148,11 @@ export async function convertPrices(
 }
 
 /** What the columns of a service become, when the input fits the business. */
-async function lockAndCheck(tx: TenantTx, tenantId: string, input: SaveServiceInput) {
+async function lockAndCheck(
+  tx: TenantTx,
+  tenantId: string,
+  input: Omit<SaveServiceInput, 'staffIds'>,
+) {
   const { currency, ...data } = input;
   await lockBusiness(tx, tenantId);
   if (currency !== (await currencyOf(tx, tenantId))) {

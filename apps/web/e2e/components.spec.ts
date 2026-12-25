@@ -49,7 +49,9 @@ test.describe('accessibility', () => {
         const element = document.activeElement;
         if (!element || element === document.body || element.closest('nextjs-portal')) return null;
         // A tile shows the focus of the hidden input inside it.
-        const target = element.matches('input[type=radio]') ? element.closest('label') : element;
+        const target = element.matches('input[type=radio], input[type=checkbox]')
+          ? element.closest('label')
+          : element;
         const style = getComputedStyle(target ?? element);
         const name = element.getAttribute('aria-label') ?? target?.textContent ?? element.id;
         return {

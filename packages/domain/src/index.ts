@@ -6,3 +6,4 @@ export * from './members.js';
 export * from './profile.js';
 export * from './service-categories.js';
 export * from './services.js';
+export * from './staff.js';

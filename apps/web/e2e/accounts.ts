@@ -63,6 +63,12 @@ function openAccounts() {
         currency: 'EUR',
       }),
 
+    createService: (owner: User, businessId: string, name: string) =>
+      send<{ id: string }>(`${API}/businesses/${businessId}/services`, asUser(owner), {
+        ...{ name, categoryId: null, description: null, durationMin: 45 },
+        ...{ bufferBeforeMin: 0, bufferAfterMin: 0, priceMinor: 8500, currency: 'EUR' },
+      }),
+
     /** Returns the path of the invitation link. */
     async invite(owner: User, businessId: string, email: string, role: 'admin' | 'staff') {
       const path = `${API}/businesses/${businessId}/invitations`;

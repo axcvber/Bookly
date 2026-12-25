@@ -2,9 +2,9 @@
 
 import { idSchema } from '@bookly/shared';
 import { z } from 'zod';
-import { ApiError } from '@/lib/api';
-import { errorMessage } from '@/lib/error-messages';
-import { api, rememberBusiness, requireUser } from '@/lib/session';
+import { ApiError } from '@/lib/api/client';
+import { errorMessage } from '@/lib/api/error-messages';
+import { api, rememberBusiness, requireUser } from '@/lib/auth/session';
 
 export async function switchBusiness(id: string): Promise<void> {
   const wanted = idSchema.safeParse(id);

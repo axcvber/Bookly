@@ -1,6 +1,6 @@
 import { connection, NextResponse, type NextRequest } from 'next/server';
-import { safeRedirect } from '@/lib/redirect';
-import { createClient } from '@/lib/supabase/server';
+import { safeRedirect } from '@/lib/auth/redirect';
+import { createClient } from '@/lib/auth/supabase/server';
 import { getEnv } from '@/lib/server-env';
 
 /** Starts signing in with Google. `next` is where to go afterwards. */

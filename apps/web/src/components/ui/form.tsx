@@ -3,8 +3,8 @@
 import { useEffect, useRef, type FormEvent, type ReactNode } from 'react';
 import { Notice } from '@/components/ui/notice';
 import { cn } from '@/lib/cn';
-import type { FormState } from '@/lib/forms';
-import { keepValues } from '@/lib/submit';
+import type { FormState } from '@/lib/forms/form-state';
+import { keepValues } from '@/lib/forms/keep-values';
 
 export interface FormProps {
   /** Both from `useSaveAction` or `useActionState`. */

@@ -11,10 +11,10 @@ import { io } from 'next/cache';
 import { cookies, headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import type { z } from 'zod';
-import { ApiError, callApi } from '@/lib/api';
-import { BUSINESS_COOKIE, pickBusiness } from '@/lib/business-cookie';
-import { createClient } from '@/lib/supabase/server';
-import { log } from '@/lib/log';
+import { ApiError, callApi } from '@/lib/api/client';
+import { BUSINESS_COOKIE, pickBusiness } from '@/lib/auth/business-cookie';
+import { createClient } from '@/lib/auth/supabase/server';
+import { log } from '@/lib/logging/log';
 import { getEnv } from '@/lib/server-env';
 
 type Role = BusinessResponse['role'];

@@ -11,9 +11,9 @@ import {
   type MoveDirection,
 } from '@bookly/shared';
 import { z } from 'zod';
-import { fieldErrors, text, type FormState } from '@/lib/forms';
-import { runChange } from '@/lib/run-change';
-import { api } from '@/lib/session';
+import { fieldErrors, text, type FormState } from '@/lib/forms/form-state';
+import { runChange } from '@/lib/api/run-change';
+import { api } from '@/lib/auth/session';
 
 // As in the settings, the ID of the business comes from the page, not the cookie.
 
@@ -40,6 +40,7 @@ export async function saveService(_state: FormState, form: FormData): Promise<Fo
   const input = saveServiceSchema.safeParse({
     ...values,
     currency,
+    staffIds: form.has('hasStaff') ? form.getAll('staffIds') : undefined,
     priceMinor: parsePrice(text(form, 'price'), currency),
     durationMin: wholeNumber(text(form, 'durationMin')),
     bufferBeforeMin: wholeNumber(text(form, 'bufferBeforeMin') || '0'),

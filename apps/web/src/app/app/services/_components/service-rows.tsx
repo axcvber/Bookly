@@ -2,13 +2,14 @@
 
 import { useState } from 'react';
 import { ArchiveIcon } from 'lucide-react';
+import { ActionsMenu } from '@/components/dashboard/actions-menu';
+import { Badge } from '@/components/ui/badge';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { ListRow } from '@/components/ui/list-row';
-import { archiveService } from '../_lib/actions';
-import { ActionsMenu } from './actions-menu';
+import { useMove } from '@/hooks/use-move';
+import { archiveService, move } from '../_lib/actions';
 import type { ListContext, Service } from '../_lib/types';
-import { useMove } from '../_lib/use-move';
 
 export function ServiceRows({ services, ...shared }: ListContext & { services: Service[] }) {
   return (
@@ -36,10 +37,10 @@ function ServiceRow({ service, index, count, ...shared }: ServiceRowProps) {
   const { businessId, heading, announce, onEdit } = shared;
   const { id, name, description } = service;
   const [isArchiving, setIsArchiving] = useState(false);
-  const { trigger, error, start } = useMove(
-    { businessId, kind: 'services', id, name, index, count },
-    announce,
-  );
+  const { trigger, error, start } = useMove({
+    ...{ name, index, count, announce },
+    move: (direction) => move(businessId, 'services', id, direction),
+  });
   return (
     <ListRow error={error}>
       <div className="min-w-0 flex-1">
@@ -51,6 +52,7 @@ function ServiceRow({ service, index, count, ...shared }: ServiceRowProps) {
           </p>
         )}
       </div>
+      {service.isUnoffered && <Badge variant="destructive">Nobody offers this</Badge>}
       <p className="text-title-md tabular-nums">{service.price}</p>
       <ActionsMenu
         id={id}

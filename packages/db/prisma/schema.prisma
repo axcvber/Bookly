@@ -44,6 +44,8 @@ model Tenant {
   invitations       Invitation[]
   serviceCategories ServiceCategory[]
   services          Service[]
+  staff             Staff[]
+  staffServices     StaffService[]
   auditLog          AuditLogEntry[]
 
   @@map("tenants")
@@ -61,8 +63,11 @@ model Membership {
 
   tenant Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   user   AuthUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  staff  Staff?
 
   @@unique([tenantId, userId])
+  /// For composite foreign keys, which keep rows within one business.
+  @@unique([tenantId, id])
   @@index([userId])
   @@map("memberships")
   @@schema("app")
@@ -124,10 +129,59 @@ model Service {
 
   tenant   Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   category ServiceCategory? @relation(fields: [tenantId, categoryId], references: [tenantId, id], onDelete: NoAction, onUpdate: NoAction)
+  staff    StaffService[]
 
   @@unique([tenantId, id])
   @@index([tenantId, categoryId])
   @@map("services")
+  @@schema("app")
+}
+
+/// Someone customers can book. Archived, never deleted: old appointments refer to them.
+model Staff {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenantId     String   @map("tenant_id") @db.Uuid
+  name         String
+  /// Such as "Senior stylist"
+  title        String?
+  /// A file in the bucket, as <tenant id>/staff-<random>.<png or jpg>
+  photoKey     String?  @map("photo_key")
+  /// The login of this person, if they have one
+  membershipId String?  @map("membership_id") @db.Uuid
+  /// Whether customers can book them online
+  bookable     Boolean  @default(true)
+  /// Lower comes first. Numbers may be missing.
+  position     Int
+  /// False means archived.
+  active       Boolean  @default(true)
+
+  tenant     Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  /// The database clears only membership_id, see the migration.
+  membership Membership?    @relation(fields: [tenantId, membershipId], references: [tenantId, id], onDelete: SetNull, onUpdate: NoAction)
+  services   StaffService[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, membershipId])
+  @@map("staff")
+  @@schema("app")
+}
+
+/// Who offers which service
+model StaffService {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenantId  String   @map("tenant_id") @db.Uuid
+  staffId   String   @map("staff_id") @db.Uuid
+  serviceId String   @map("service_id") @db.Uuid
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  staff   Staff   @relation(fields: [tenantId, staffId], references: [tenantId, id], onDelete: Cascade, onUpdate: NoAction)
+  service Service @relation(fields: [tenantId, serviceId], references: [tenantId, id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([tenantId, staffId, serviceId])
+  @@index([tenantId, serviceId])
+  @@map("staff_services")
   @@schema("app")
 }
 

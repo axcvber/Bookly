@@ -10,6 +10,6 @@ export async function register() {
 /** Next.js calls this for every error on the server that nobody caught. */
 export const onRequestError: Instrumentation.onRequestError = async (error, request, context) => {
   if (process.env.NEXT_RUNTIME !== 'nodejs') return;
-  const { logRequestError } = await import('./lib/log-request-error');
+  const { logRequestError } = await import('@/lib/logging/log-request-error');
   logRequestError(error, request, context);
 };

@@ -3,8 +3,8 @@ import Link from 'next/link';
 import { AuthCard } from '@/components/auth/auth-card';
 import { CenteredPage } from '@/components/auth/centered-page';
 import { buttonVariants } from '@/components/ui/button';
-import { withNext } from '@/lib/redirect';
-import { isSignedIn, requireUser } from '@/lib/session';
+import { withNext } from '@/lib/auth/redirect';
+import { isSignedIn, requireUser } from '@/lib/auth/session';
 import { AcceptForm } from './_components/accept-form';
 
 export const metadata: Metadata = {

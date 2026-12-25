@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { ResetPasswordForm } from '@/app/(auth)/_components/forms';
-import { readParams } from '@/lib/search-params';
+import { readParams } from '@/app/(auth)/_lib/search-params';
 
 export const metadata: Metadata = { title: 'Choose a new password' };
 

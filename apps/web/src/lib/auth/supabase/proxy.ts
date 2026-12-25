@@ -1,7 +1,7 @@
 import 'server-only';
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
-import { withNext } from '@/lib/redirect';
+import { withNext } from '@/lib/auth/redirect';
 import { getEnv } from '@/lib/server-env';
 
 /** Keeps people signed in: renews an expired session and stores it again. */

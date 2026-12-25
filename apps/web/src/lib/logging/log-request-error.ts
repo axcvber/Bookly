@@ -1,7 +1,7 @@
 import 'server-only';
 import { REQUEST_ID_HEADER, requestIdSchema } from '@bookly/shared';
 import type { Instrumentation } from 'next';
-import { describeError, log } from '@/lib/log';
+import { describeError, log } from '@/lib/logging/log';
 
 export function logRequestError(
   ...[error, request, context]: Parameters<Instrumentation.onRequestError>

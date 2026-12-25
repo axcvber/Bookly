@@ -20,6 +20,8 @@ const messages: Record<string, string> = {
   TOO_LARGE: 'This image is too large. Try a smaller one.',
   SERVICE_NOT_FOUND: 'This service does not exist any more.',
   CATEGORY_NOT_FOUND: 'This category does not exist any more. Someone may have deleted it.',
+  STAFF_NOT_FOUND: 'This staff member does not exist any more.',
+  LOGIN_TAKEN: 'This login already belongs to another staff member. Choose another one.',
   CURRENCY_CHANGED:
     'The currency of the business has changed. Close this form, open it again and check the price.',
   BUSINESS_NOT_FOUND: 'You no longer belong to this business.',

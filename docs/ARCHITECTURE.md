@@ -18,7 +18,7 @@ Bookly is a multi-tenant booking platform for service businesses (salons, clinic
 | --- | --- |
 | Business setup | Profile, time zone, currency, logo, cover photo, accent colour, contact details, public page at `/b/[slug]`, booking policies |
 | Services | Name, description, price, duration, buffers before and after, payment mode, assigned staff, optional categories, own order |
-| Staff and schedules | Weekly hours with breaks, date overrides, time off, business holidays |
+| Staff and schedules | Name, job title, photo, assigned services, own order, optional login; weekly hours with breaks, date overrides, time off, business holidays |
 | Booking | Live availability, slot holds, guest booking, "any available" staff, cancel and reschedule through an emailed link |
 | Dashboard calendar | Day and week views, live updates, manual bookings for phone and walk-in customers, no-show marking |
 | Customers | Created automatically from bookings; contact details, notes, history, no-show count, export and erase |
@@ -113,7 +113,7 @@ Admins cannot invite, change or remove an owner, make anyone an owner, or change
 
 The role is read on every request, so removing someone takes effect at once. Changes to a team lock the business row, so that two owners cannot remove each other at the same moment.
 
-Staff limits are enforced by API guards and tested; RLS enforces the tenant boundary. A staff profile can exist without a login.
+Staff limits are enforced by API guards and tested; RLS enforces the tenant boundary. A staff profile can exist without a login. Owners and admins connect it with a member of the team; a login belongs to one profile at most. When the member leaves or deletes their account, the database clears the connection and the profile stays. Archiving a profile frees its login, but does not end the member's access.
 
 ## 6. Scheduling
 
@@ -326,7 +326,7 @@ All tables have `id`, `created_at` and, except where noted, `tenant_id`.
 | `tenants` (no `tenant_id`) | name, slug, timezone, currency, accent_color, logo_key, cover_key, address, phone, contact_email, policies, reminder_offsets_min, stripe_account_id |
 | `memberships` | user_id (foreign key to `auth.users`, deleted with the user), email (copied when joining), role |
 | `invitations` | email, role (admin or staff), token_hash, expires_at, accepted_at |
-| `staff` | name, photo, membership_id (optional), bookable |
+| `staff` | name, title, photo_key, membership_id (optional, unique), bookable, position, active |
 | `service_categories` | name, position |
 | `services` | category_id (optional), name, description, position, duration_min, buffer_before_min, buffer_after_min, price_minor, payment_mode, deposit_minor, active |
 | `staff_services` | staff_id, service_id |
@@ -345,7 +345,7 @@ All tables have `id`, `created_at` and, except where noted, `tenant_id`.
 | `pending_actions` | session_id, type, payload, expires_at, executed_at |
 | `audit_log` | actor, action, target, data |
 
-- Services and staff are archived, not deleted, because old appointments refer to them. Categories can be deleted; their services stay without one.
+- Services and staff are archived, not deleted, because old appointments refer to them. Categories can be deleted; their services stay without one. Who offers what is kept for archived services and staff, so it is back after restoring.
 - Emails are stored in lower case. Manage and invitation tokens are stored only as hashes.
 - Analytics are SQL queries over these tables. Add summary tables only if a measured query is too slow.
 

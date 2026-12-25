@@ -53,9 +53,10 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { BusinessHeader } from '@/components/booking/business-header';
+import { CheckboxGroup } from '@/components/ui/checkbox-group';
 import { ColorPicker } from '@/components/ui/color-picker';
 import { ImageField } from '@/components/ui/image-field';
-import { accentPresets } from '@/lib/accent-presets';
+import { accentPresets } from '@/lib/theme/accent-presets';
 import { cn } from '@/lib/cn';
 import { formatMoney } from '@/lib/format';
 import { busyStaff, photos, staff } from '../_lib/data';
@@ -392,6 +393,19 @@ function FormExamples() {
         <Field label="Message">
           {(control) => <Textarea {...control} placeholder="Nothing yet" disabled />}
         </Field>
+        <CheckboxGroup
+          label="Services"
+          name="services"
+          options={services.map(({ name }) => ({ value: name, label: name }))}
+          defaultValue={services.slice(0, 1).map(({ name }) => name)}
+        />
+        <CheckboxGroup
+          label="Who offers it"
+          description="Customers can choose between them."
+          name="staff"
+          options={[{ value: 'maren', label: 'Maren' }]}
+          error="Choose at least one person."
+        />
         <Field label="Country">
           {(control) => (
             <Select {...control} disabled>

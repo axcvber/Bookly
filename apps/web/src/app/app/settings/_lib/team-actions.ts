@@ -8,9 +8,9 @@ import {
   memberResponseSchema,
 } from '@bookly/shared';
 import { z } from 'zod';
-import { fieldErrors, text, type FormState } from '@/lib/forms';
-import { runChange } from '@/lib/run-change';
-import { api } from '@/lib/session';
+import { fieldErrors, text, type FormState } from '@/lib/forms/form-state';
+import { runChange } from '@/lib/api/run-change';
+import { api } from '@/lib/auth/session';
 
 // Every action gets the ID of the business that the page showed. The cookie may
 // already name another one, chosen in a second tab. The API checks the role.

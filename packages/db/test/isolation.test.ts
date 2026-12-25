@@ -37,6 +37,8 @@ const service = (tenantId: string) => ({
   position: 1,
 });
 
+const person = (tenantId: string) => ({ tenantId, name: 'Maren', position: 1 });
+
 beforeAll(async () => {
   for (const { tenantId, userId } of [a, b]) {
     await auth.$executeRaw`insert into auth.users (id) values (${userId}::uuid)`;
@@ -46,7 +48,9 @@ beforeAll(async () => {
       await tx.invitation.create({ data: invitation(tenantId) });
       await tx.auditLogEntry.create({ data: entry(tenantId) });
       await tx.serviceCategory.create({ data: category(tenantId) });
-      await tx.service.create({ data: service(tenantId) });
+      const { id: serviceId } = await tx.service.create({ data: service(tenantId) });
+      const { id: staffId } = await tx.staff.create({ data: person(tenantId) });
+      await tx.staffService.create({ data: { tenantId, staffId, serviceId } });
     });
   }
 });
@@ -110,6 +114,20 @@ const tables: Record<string, TableCase> = {
     update: (tx: TenantTx, tenantId: string) =>
       tx.service.updateMany({ where: { tenantId }, data: { priceMinor: 0 } }),
   },
+  staff: {
+    tenantIds: async (tx: TenantTx) => (await tx.staff.findMany()).map((row) => row.tenantId),
+    insert: (tx: TenantTx, tenantId: string) => tx.staff.create({ data: person(tenantId) }),
+    update: (tx: TenantTx, tenantId: string) =>
+      tx.staff.updateMany({ where: { tenantId }, data: { bookable: false } }),
+  },
+  staff_services: {
+    tenantIds: async (tx: TenantTx) =>
+      (await tx.staffService.findMany()).map((row) => row.tenantId),
+    insert: (tx: TenantTx, tenantId: string) =>
+      tx.staffService.create({
+        data: { tenantId, staffId: randomUUID(), serviceId: randomUUID() },
+      }),
+  },
   audit_log: {
     tenantIds: async (tx: TenantTx) =>
       (await tx.auditLogEntry.findMany()).map((row) => row.tenantId),
@@ -153,8 +171,9 @@ it("cannot delete another tenant's rows", async () => {
     await tx.membership.deleteMany({ where: { tenantId: b.tenantId } }),
     await tx.invitation.deleteMany({ where: { tenantId: b.tenantId } }),
     await tx.serviceCategory.deleteMany({ where: { tenantId: b.tenantId } }),
+    await tx.staffService.deleteMany({ where: { tenantId: b.tenantId } }),
   ]);
-  expect(deleted).toEqual([{ count: 0 }, { count: 0 }, { count: 0 }]);
+  expect(deleted).toEqual([{ count: 0 }, { count: 0 }, { count: 0 }, { count: 0 }]);
 });
 
 it('cannot move a row to another tenant', async () => {
@@ -234,6 +253,89 @@ describe('rules on the data', () => {
     await expect(db.withTenant(a.tenantId, (tx) => tx.service.create({ data }))).rejects.toThrow(
       /[Ff]oreign key/,
     );
+  });
+
+  it.each([
+    ['a person without a name', { name: '' }, /staff_name_length/],
+    ['an endless name', { name: 'x'.repeat(101) }, /staff_name_length/],
+    ['an empty title instead of none', { title: '' }, /staff_title_length/],
+    ["another business's photo", { photoKey: `${b.tenantId}/staff-x.jpg` }, /photo_key_own/],
+    ['the logo as a photo', { photoKey: `${a.tenantId}/logo-x.png` }, /photo_key_own/],
+  ])('refuses %s', async (_name, change, error) => {
+    const data = { ...person(a.tenantId), ...change };
+    await expect(db.withTenant(a.tenantId, (tx) => tx.staff.create({ data }))).rejects.toThrow(
+      error,
+    );
+  });
+
+  it("refuses another business's login, service or person", async () => {
+    const own = await db.withTenant(a.tenantId, (tx) => tx.staffService.findFirstOrThrow());
+    const [other, login] = await db.withTenant(b.tenantId, async (tx) => [
+      await tx.staffService.findFirstOrThrow(),
+      await tx.membership.findFirstOrThrow(),
+    ]);
+    const { tenantId } = a;
+    const attempts: ((tx: TenantTx) => Promise<unknown>)[] = [
+      (tx: TenantTx) => tx.staff.create({ data: { ...person(tenantId), membershipId: login.id } }),
+      (tx: TenantTx) =>
+        tx.staffService.create({
+          data: { tenantId, staffId: own.staffId, serviceId: other.serviceId },
+        }),
+      (tx: TenantTx) =>
+        tx.staffService.create({
+          data: { tenantId, staffId: other.staffId, serviceId: own.serviceId },
+        }),
+    ];
+    for (const attempt of attempts) {
+      await expect(db.withTenant(tenantId, attempt)).rejects.toThrow(/[Ff]oreign key/);
+    }
+  });
+
+  describe('a login of a staff member', () => {
+    async function withLogin() {
+      const userId = randomUUID();
+      await auth.$executeRaw`insert into auth.users (id) values (${userId}::uuid)`;
+      const { tenantId } = a;
+      const [membership, staff] = await db.withTenant(tenantId, async (tx) => {
+        const created = await tx.membership.create({
+          data: { tenantId, userId, email, role: 'staff' },
+        });
+        const data = { ...person(tenantId), membershipId: created.id };
+        return [created, await tx.staff.create({ data })];
+      });
+      const find = () =>
+        db.withTenant(tenantId, (tx) => tx.staff.findUniqueOrThrow({ where: { id: staff.id } }));
+      return { userId, membership, find };
+    }
+
+    it('belongs to only one profile', async () => {
+      const { userId, membership } = await withLogin();
+      const data = { ...person(a.tenantId), membershipId: membership.id };
+      await expect(db.withTenant(a.tenantId, (tx) => tx.staff.create({ data }))).rejects.toThrow(
+        /[Uu]nique constraint/,
+      );
+      await auth.$executeRaw`delete from auth.users where id = ${userId}::uuid`;
+    });
+
+    it('is cleared when they leave the team, and the profile stays', async () => {
+      const { userId, membership, find } = await withLogin();
+      await db.withTenant(a.tenantId, (tx) =>
+        tx.membership.delete({ where: { id: membership.id } }),
+      );
+      expect(await find()).toMatchObject({ tenantId: a.tenantId, membershipId: null });
+      await auth.$executeRaw`delete from auth.users where id = ${userId}::uuid`;
+    });
+
+    it('is cleared when the account is deleted, and the profile stays', async () => {
+      const { userId, find } = await withLogin();
+      await auth.$executeRaw`delete from auth.users where id = ${userId}::uuid`;
+      expect(await find()).toMatchObject({ tenantId: a.tenantId, membershipId: null });
+    });
+  });
+
+  it('never deletes staff', async () => {
+    const remove = db.withTenant(a.tenantId, (tx) => tx.staff.deleteMany());
+    await expect(remove).rejects.toThrow(/permission denied/);
   });
 
   it('never deletes services', async () => {

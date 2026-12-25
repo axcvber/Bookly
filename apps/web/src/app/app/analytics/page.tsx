@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { ChartColumnIcon } from 'lucide-react';
 import { EmptyPage } from '@/components/dashboard/empty-page';
-import { requireBusiness } from '@/lib/session';
+import { requireBusiness } from '@/lib/auth/session';
 
 export const metadata: Metadata = { title: 'Analytics' };
 

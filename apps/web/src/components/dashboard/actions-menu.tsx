@@ -29,7 +29,7 @@ interface ActionsMenuProps {
   children: ReactNode;
 }
 
-/** The menu of a service or category. */
+/** The menu of an entry that can be edited and moved. */
 export function ActionsMenu(props: ActionsMenuProps) {
   const { id, name, trigger, editLabel, onEdit, onMove, index, count, children } = props;
   const { variant = 'surface' } = props;

@@ -27,6 +27,8 @@ export const domainErrorStatus: Record<DomainErrorCode, HttpStatus> = {
   CATEGORY_NOT_FOUND: HttpStatus.NOT_FOUND,
   CURRENCY_CHANGED: HttpStatus.CONFLICT,
   PRICE_TOO_HIGH: HttpStatus.UNPROCESSABLE_ENTITY,
+  STAFF_NOT_FOUND: HttpStatus.NOT_FOUND,
+  LOGIN_TAKEN: HttpStatus.CONFLICT,
 };
 
 const httpErrors: Partial<Record<number, ErrorResponse>> = {

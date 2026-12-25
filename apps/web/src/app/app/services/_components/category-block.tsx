@@ -2,16 +2,16 @@
 
 import { useState } from 'react';
 import { Trash2Icon } from 'lucide-react';
+import { ActionsMenu } from '@/components/dashboard/actions-menu';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { Notice } from '@/components/ui/notice';
 import { Panel } from '@/components/ui/panel';
-import { deleteCategory } from '../_lib/actions';
-import { ActionsMenu } from './actions-menu';
+import { useMove } from '@/hooks/use-move';
+import { deleteCategory, move } from '../_lib/actions';
 import { CategoryDialog } from './category-dialog';
 import { ServiceRows } from './service-rows';
 import type { Category, ListContext } from '../_lib/types';
-import { useMove } from '../_lib/use-move';
 
 interface CategoryBlockProps extends ListContext {
   category: Category;
@@ -23,10 +23,10 @@ export function CategoryBlock({ category, index, count, ...shared }: CategoryBlo
   const { businessId, heading, announce } = shared;
   const { id, name, services } = category;
   const [open, setOpen] = useState<'rename' | 'delete'>();
-  const { trigger, error, start } = useMove(
-    { businessId, kind: 'service-categories', id, name, index, count },
-    announce,
-  );
+  const { trigger, error, start } = useMove({
+    ...{ name, index, count, announce },
+    move: (direction) => move(businessId, 'service-categories', id, direction),
+  });
   return (
     <Panel
       title={name}

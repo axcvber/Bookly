@@ -74,13 +74,15 @@ const service = {
   ...{ bufferBeforeMin: 0, bufferAfterMin: 5, priceMinor: 8500, currency: 'EUR' },
 };
 
-/** The address of a new service or category, which the owner adds. */
+const person = { name: 'Maren', title: null, membershipId: null, serviceIds: [] };
+
+/** The address of something new, which the owner adds. */
 const added =
-  (kind: 'services' | 'service-categories', suffix = '') =>
+  (kind: 'services' | 'service-categories' | 'staff', suffix = '') =>
   async ({ id, users }: Team) => {
     const created = await api
       .call('post', `/businesses/${id}/${kind}`, users.owner.token)
-      .send(service);
+      .send(kind === 'staff' ? person : service);
     expect(created.status).toBe(201);
     return `/${kind}/${(created.body as ServiceResponse).id}${suffix}`;
   };
@@ -162,6 +164,40 @@ const access: Record<
   'DELETE /service-categories/{categoryId}': {
     ...{ owner: 204, admin: 204, staff: 403 },
     path: added('service-categories'),
+  },
+  'GET /staff': { owner: 200, admin: 200, staff: 403 },
+  'POST /staff': { ...{ owner: 201, admin: 201, staff: 403 }, body: person },
+  'PATCH /staff/{staffId}': {
+    ...{ owner: 200, admin: 200, staff: 403 },
+    path: added('staff'),
+    body: person,
+  },
+  'PUT /staff/{staffId}/bookable': {
+    ...{ owner: 200, admin: 200, staff: 403 },
+    path: added('staff', '/bookable'),
+    body: { bookable: false },
+  },
+  'PUT /staff/{staffId}/photo': {
+    ...{ owner: 200, admin: 200, staff: 403 },
+    path: added('staff', '/photo'),
+    file: png(),
+  },
+  'DELETE /staff/{staffId}/photo': {
+    ...{ owner: 200, admin: 200, staff: 403 },
+    path: added('staff', '/photo'),
+  },
+  'POST /staff/{staffId}/move': {
+    ...{ owner: 204, admin: 204, staff: 403 },
+    path: added('staff', '/move'),
+    body: { direction: 'up' },
+  },
+  'POST /staff/{staffId}/archive': {
+    ...{ owner: 204, admin: 204, staff: 403 },
+    path: added('staff', '/archive'),
+  },
+  'POST /staff/{staffId}/restore': {
+    ...{ owner: 204, admin: 204, staff: 403 },
+    path: added('staff', '/restore'),
   },
   // The only owner may use it, and is then told why it does not work.
   'POST /leave': { owner: 409, admin: 204, staff: 204 },

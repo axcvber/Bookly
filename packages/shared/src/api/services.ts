@@ -24,6 +24,8 @@ export const saveServiceSchema = z.object({
   priceMinor: z.int().min(0).max(MAX_PRICE_MINOR).meta({ example: 8500 }),
   /** What the price was entered in. Refused when the business now uses another one. */
   currency: currencySchema,
+  /** Who offers it. Leave it out to change nothing. */
+  staffIds: z.array(z.uuid()).max(500).optional(),
 });
 export type SaveServiceInput = z.output<typeof saveServiceSchema>;
 

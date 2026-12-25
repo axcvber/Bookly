@@ -2,7 +2,7 @@ import { SearchXIcon } from 'lucide-react';
 import Link from 'next/link';
 import { buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { START_PAGE } from '@/lib/redirect';
+import { START_PAGE } from '@/lib/auth/redirect';
 
 export function NotFoundState() {
   return (

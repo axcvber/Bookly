@@ -9,7 +9,12 @@ import {
 } from '@/components/calendar/appointment-block';
 import { staffClasses, staffColor } from '@/components/calendar/staff-colors';
 import { Avatar } from '@/components/ui/avatar';
-import { arrangeColumn, hoursBetween, place, type TimeSpan } from '@/lib/calendar-layout';
+import {
+  arrangeColumn,
+  hoursBetween,
+  place,
+  type TimeSpan,
+} from '@/components/calendar/calendar-layout';
 import { cn } from '@/lib/cn';
 import { formatMinutes, formatRange } from '@/lib/format';
 

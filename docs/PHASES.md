@@ -32,7 +32,7 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 
 - [x] **2.1 Business profile.** Slug, time zone, currency, logo and cover photo upload to Cloudflare R2, accent colour, contact details. First check that the same S3 code works with R2 and with the local Supabase Storage.
 - [x] **2.2 Services.** Create, edit, archive, categories, own order, prices in minor units, durations, buffers. When the currency changes, prices keep their numbers. The payment mode comes in 5.3.
-- [ ] **2.3 Staff.** Profiles, photo (R2), optional login, assigned services.
+- [x] **2.3 Staff.** Profiles, photo (R2), optional login, assigned services.
 - [ ] **2.4 Schedules.** Weekly hours with breaks, date overrides, time off, business holidays. Design: `schedule-desktop`.
 - [ ] **2.5 Policies.** Slot interval, minimum notice, maximum days ahead, cancellation and reschedule rules.
 - [ ] **2.6 Seed data.** A demo business with staff, services, schedules and past bookings. Add bookings when the table exists in 3.2.

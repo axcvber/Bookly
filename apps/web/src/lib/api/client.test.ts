@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { ApiError, callApi } from './api';
+import { ApiError, callApi } from './client';
 
 const schema = z.object({ name: z.string() });
 const call = () => callApi({ url: 'http://api.test/me', token: 'secret-token', response: schema });

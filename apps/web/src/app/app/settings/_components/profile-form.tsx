@@ -1,20 +1,19 @@
 'use client';
 
-import { startTransition, useActionState, useRef, useState, useTransition } from 'react';
-import type { ImageKind, ProfileResponse } from '@bookly/shared';
+import { startTransition, useActionState, useRef, useState } from 'react';
+import type { ProfileResponse } from '@bookly/shared';
 import { BusinessHeader } from '@/components/booking/business-header';
+import { ImageUpload } from '@/components/business/image-upload';
 import { CurrencyField, TimezoneField } from '@/components/business/region-fields';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { ColorPicker } from '@/components/ui/color-picker';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Field } from '@/components/ui/field';
 import { Form } from '@/components/ui/form';
-import { ImageField } from '@/components/ui/image-field';
 import { Input } from '@/components/ui/input';
 import { Panel } from '@/components/ui/panel';
-import { accentTokens } from '@/lib/accent';
-import { accentPresets, DEFAULT_ACCENT, isAccent } from '@/lib/accent-presets';
-import { resizeImage } from '@/lib/resize-image';
+import { accentTokens } from '@/lib/theme/accent';
+import { accentPresets, DEFAULT_ACCENT, isAccent } from '@/lib/theme/accent-presets';
 import { removeImage, saveImage, updateProfile } from '../_lib/profile-actions';
 
 interface ProfileFormProps {
@@ -183,16 +182,20 @@ export function ProfileForm({
         <div className="grid items-start gap-section lg:grid-cols-2">
           <div className={groupClass}>
             <h3 className="text-title-md">Look</h3>
-            <ProfileImage
-              businessId={profile.id}
-              kind="logo"
+            <ImageUpload
+              use="logo"
+              shape="square"
+              onSave={(form) => saveImage(profile.id, 'logo', form)}
+              onRemove={() => removeImage(profile.id, 'logo')}
               label="Logo"
               description="Square works best. Saved as soon as you choose it."
               src={profile.logoUrl}
             />
-            <ProfileImage
-              businessId={profile.id}
-              kind="cover"
+            <ImageUpload
+              use="cover"
+              shape="wide"
+              onSave={(form) => saveImage(profile.id, 'cover', form)}
+              onRemove={() => removeImage(profile.id, 'cover')}
               label="Cover photo"
               description="A wide photo at the top of your booking page. Saved as soon as you choose it."
               src={profile.coverUrl}
@@ -267,43 +270,6 @@ function questionTexts(question: Question | undefined) {
 /** Browsers and servers do not know exactly the same time zones. */
 const withCurrent = (options: string[], current: string) =>
   options.includes(current) ? options : [current, ...options];
-
-interface ProfileImageProps {
-  businessId: string;
-  kind: ImageKind;
-  label: string;
-  description: string;
-  src: string | null;
-}
-
-function ProfileImage({ businessId, kind, ...props }: ProfileImageProps) {
-  const [error, setError] = useState<string>();
-  const [pendingLabel, setPendingLabel] = useState<string>();
-  const [isPending, start] = useTransition();
-  const run = (label: string, change: () => Promise<string | undefined>) => {
-    setPendingLabel(label);
-    setError(undefined);
-    start(async () => setError(await change()));
-  };
-  return (
-    <ImageField
-      {...props}
-      shape={kind === 'logo' ? 'square' : 'wide'}
-      error={error}
-      pendingLabel={isPending && pendingLabel}
-      onChoose={(file) =>
-        run('Uploading…', async () => {
-          const image = await resizeImage(file, kind);
-          if (!image) return 'This file cannot be opened as an image. Try a PNG or JPEG.';
-          const form = new FormData();
-          form.set('file', image);
-          return saveImage(businessId, kind, form);
-        })
-      }
-      onRemove={() => run('Removing…', () => removeImage(businessId, kind))}
-    />
-  );
-}
 
 interface PreviewProps {
   name: string;

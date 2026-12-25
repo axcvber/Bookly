@@ -2,10 +2,10 @@
 
 import { emailSchema, newPasswordSchema, signInSchema, signUpSchema } from '@bookly/shared';
 import { redirect } from 'next/navigation';
-import { errorMessage } from '@/lib/error-messages';
-import { fieldErrors, NEW_PASSWORD_HINT, text, type FormState } from '@/lib/forms';
-import { pathOf, safeRedirect, START_PAGE } from '@/lib/redirect';
-import { createClient } from '@/lib/supabase/server';
+import { errorMessage } from '@/lib/api/error-messages';
+import { fieldErrors, NEW_PASSWORD_HINT, text, type FormState } from '@/lib/forms/form-state';
+import { pathOf, safeRedirect, START_PAGE } from '@/lib/auth/redirect';
+import { createClient } from '@/lib/auth/supabase/server';
 import { getEnv } from '@/lib/server-env';
 
 export interface EmailFormState extends FormState {

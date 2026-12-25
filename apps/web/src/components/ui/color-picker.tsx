@@ -4,8 +4,8 @@ import { useId } from 'react';
 import { CheckIcon } from 'lucide-react';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { accentTokens } from '@/lib/accent';
-import { DEFAULT_ACCENT } from '@/lib/accent-presets';
+import { accentTokens } from '@/lib/theme/accent';
+import { DEFAULT_ACCENT } from '@/lib/theme/accent-presets';
 import { cn } from '@/lib/cn';
 
 interface ColorPickerProps {
@@ -47,7 +47,7 @@ export function ColorPicker({
                   color: tokens['--color-on-primary'],
                 }}
                 className={cn(
-                  'group/color flex size-11 cursor-pointer items-center justify-center rounded-full',
+                  'group/color relative flex size-11 cursor-pointer items-center justify-center rounded-full',
                   'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
                 )}
               >

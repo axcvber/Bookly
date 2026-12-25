@@ -1,11 +1,11 @@
 'use server';
 
 import { businessResponseSchema, createBusinessSchema } from '@bookly/shared';
-import { ApiError } from '@/lib/api';
-import { errorMessage } from '@/lib/error-messages';
-import { fieldErrors, text, type FormState } from '@/lib/forms';
-import { START_PAGE } from '@/lib/redirect';
-import { api, rememberBusiness } from '@/lib/session';
+import { ApiError } from '@/lib/api/client';
+import { errorMessage } from '@/lib/api/error-messages';
+import { fieldErrors, text, type FormState } from '@/lib/forms/form-state';
+import { START_PAGE } from '@/lib/auth/redirect';
+import { api, rememberBusiness } from '@/lib/auth/session';
 
 export async function createBusiness(_state: FormState, form: FormData): Promise<FormState> {
   const values = {

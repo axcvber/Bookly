@@ -5,7 +5,7 @@ import type { ServiceCategoryResponse } from '@bookly/shared';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Modal, ModalForm, ModalHeader, type ModalControl } from '@/components/ui/modal';
-import { useSaveAction } from '@/lib/use-save-action';
+import { useSaveAction } from '@/hooks/use-save-action';
 import { saveCategory } from '../_lib/actions';
 
 interface FormProps {

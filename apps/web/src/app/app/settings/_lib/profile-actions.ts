@@ -8,11 +8,11 @@ import {
   type ImageKind,
 } from '@bookly/shared';
 import { refresh } from 'next/cache';
-import { ApiError } from '@/lib/api';
-import { errorMessage } from '@/lib/error-messages';
-import { fieldErrors, text, type FormState } from '@/lib/forms';
-import { runChange } from '@/lib/run-change';
-import { api } from '@/lib/session';
+import { ApiError } from '@/lib/api/client';
+import { errorMessage } from '@/lib/api/error-messages';
+import { fieldErrors, text, type FormState } from '@/lib/forms/form-state';
+import { runChange } from '@/lib/api/run-change';
+import { api } from '@/lib/auth/session';
 
 // As in actions.ts, the ID of the business comes from the page, not the cookie.
 

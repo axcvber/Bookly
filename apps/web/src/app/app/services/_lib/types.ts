@@ -8,6 +8,15 @@ export interface Service extends ServiceResponse {
   price: string;
   /** The price as its form shows it, such as "85.50" */
   typedPrice: string;
+  /** Who offers it, without archived people */
+  staffIds: string[];
+  /** There are staff, but no bookable one offers it. */
+  isUnoffered: boolean;
+}
+
+export interface StaffChoice {
+  id: string;
+  name: string;
 }
 
 export interface Category extends ServiceCategoryResponse {

@@ -1,19 +1,20 @@
-import type { ImageKind } from '@bookly/shared';
-import { imageLimits } from '@bookly/shared';
+import { imageLimits, type ImageKind } from '@bookly/shared';
 
-const longestSide: Record<ImageKind, number> = { logo: 512, cover: 1600 };
+export type ImageUse = ImageKind | 'photo';
+
+const longestSide: Record<ImageUse, number> = { logo: 512, cover: 1600, photo: 512 };
 
 /**
  * Makes an image small enough to upload. Drawing it again also removes what is
  * hidden in photos, such as the place where they were taken, and turns every
  * format that the browser can open into PNG or JPEG. Undefined if it cannot.
  */
-export async function resizeImage(file: File, kind: ImageKind): Promise<Blob | undefined> {
+export async function resizeImage(file: File, use: ImageUse): Promise<Blob | undefined> {
   const image = await open(file);
   if (!image) return undefined;
   // An SVG may have no size of its own.
   const [width, height] = [image.naturalWidth || 512, image.naturalHeight || 512];
-  const scale = Math.min(1, longestSide[kind] / Math.max(width, height));
+  const scale = Math.min(1, longestSide[use] / Math.max(width, height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(width * scale));
   canvas.height = Math.max(1, Math.round(height * scale));
@@ -23,7 +24,7 @@ export async function resizeImage(file: File, kind: ImageKind): Promise<Blob | u
   const draw = () => context.drawImage(image, 0, 0, canvas.width, canvas.height);
   draw();
   // A logo often has transparent parts, which only PNG keeps.
-  if (kind === 'logo') {
+  if (use === 'logo') {
     const png = await encode(canvas, 'image/png');
     if (png && png.size <= imageLimits.bytes) return png;
   }

@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { BUSINESS_COOKIE } from '@/lib/business-cookie';
-import { text } from '@/lib/forms';
-import { pathOf, safeRedirect, withNext } from '@/lib/redirect';
-import { createClient } from '@/lib/supabase/server';
+import { BUSINESS_COOKIE } from '@/lib/auth/business-cookie';
+import { text } from '@/lib/forms/form-state';
+import { pathOf, safeRedirect, withNext } from '@/lib/auth/redirect';
+import { createClient } from '@/lib/auth/supabase/server';
 import { getEnv } from '@/lib/server-env';
 
 /**

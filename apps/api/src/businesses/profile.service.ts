@@ -28,28 +28,17 @@ export class ProfileService {
     return this.toResponse(await updateProfile(this.db, actor, input));
   }
 
-  /**
-   * First the file, then the database, never both at once. Whatever fails, the
-   * profile never shows an image that does not exist.
-   */
-  async saveImage(actor: Actor, kind: ImageKind, bytes: Uint8Array): Promise<ProfileResponse> {
-    const image = checkImage(bytes);
+  async saveImage(actor: Actor, kind: ImageKind, body: Uint8Array): Promise<ProfileResponse> {
+    const image = checkImage(body);
     const key = newImageKey(actor.tenantId, kind, image);
-    await this.files.save(key, bytes, image.type);
-    try {
-      return await this.setImage(actor, kind, key);
-    } catch (error) {
-      await this.files.remove(key);
-      throw error;
-    }
+    const { profile } = await this.files.replace({ key, body, type: image.type }, () =>
+      setImage(this.db, actor, kind, key),
+    );
+    return this.toResponse(profile);
   }
 
-  removeImage(actor: Actor, kind: ImageKind): Promise<ProfileResponse> {
-    return this.setImage(actor, kind, null);
-  }
-
-  private async setImage(actor: Actor, kind: ImageKind, key: string | null) {
-    const { profile, unusedKey } = await setImage(this.db, actor, kind, key);
+  async removeImage(actor: Actor, kind: ImageKind): Promise<ProfileResponse> {
+    const { profile, unusedKey } = await setImage(this.db, actor, kind, null);
     if (unusedKey) await this.files.remove(unusedKey);
     return this.toResponse(profile);
   }

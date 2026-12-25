@@ -19,10 +19,10 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { ListRow } from '@/components/ui/list-row';
 import { Panel } from '@/components/ui/panel';
-import { roleNames } from '@/lib/dashboard-menu';
-import { START_PAGE } from '@/lib/redirect';
+import { roleNames } from '@/app/app/_lib/dashboard-menu';
+import { START_PAGE } from '@/lib/auth/redirect';
 import type { TeamActions } from '../_lib/team';
-import { useFreshPage } from '@/lib/use-fresh-page';
+import { useFreshPage } from '@/hooks/use-fresh-page';
 import { cancelInvitation, changeRole, removeMember, renewInvitation } from '../_lib/team-actions';
 import { InviteDialog, LinkDialog, type NewLink } from './invite-dialog';
 

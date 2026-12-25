@@ -65,7 +65,11 @@ export function checkImage(bytes: Uint8Array): ImageInfo {
 }
 
 /** A new name for every image, so that browsers can keep each one forever. */
-export function newImageKey(tenantId: string, kind: ImageKind, { extension }: ImageInfo): string {
+export function newImageKey(
+  tenantId: string,
+  kind: ImageKind | 'staff',
+  { extension }: ImageInfo,
+): string {
   return `${tenantId}/${kind}-${randomUUID()}.${extension}`;
 }
 

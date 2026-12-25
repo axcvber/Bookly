@@ -2,19 +2,21 @@
 
 import { useState } from 'react';
 import type { ServiceCategoryResponse } from '@bookly/shared';
+import { CheckboxGroup } from '@/components/ui/checkbox-group';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Modal, ModalForm, ModalHeader, type ModalControl } from '@/components/ui/modal';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { useSaveAction } from '@/lib/use-save-action';
+import { useSaveAction } from '@/hooks/use-save-action';
 import { saveService } from '../_lib/actions';
-import type { Service } from '../_lib/types';
+import type { Service, StaffChoice } from '../_lib/types';
 
 interface FormProps {
   businessId: string;
   currency: string;
   categories: ServiceCategoryResponse[];
+  staff: StaffChoice[];
   /** Missing for a new one. */
   service?: Service;
   onSaved: () => void;
@@ -34,7 +36,7 @@ function ServiceForm({ onSaved, ...props }: FormProps) {
   // Fixed while the form is open. The price was typed for this currency, and the
   // API refuses it if the business has changed to another one.
   const [{ businessId, currency, service }] = useState(props);
-  const { categories } = props;
+  const { categories, staff } = props;
   const [state, action, isPending] = useSaveAction(saveService, onSaved);
   const minutes = { type: 'number', inputMode: 'numeric', min: 0, step: 1 } as const;
   return (
@@ -44,7 +46,11 @@ function ServiceForm({ onSaved, ...props }: FormProps) {
         {...{ state, action, isPending }}
         submitLabel={service ? 'Save service' : 'Add service'}
         pendingLabel="Saving…"
-        hidden={{ businessId, currency, serviceId: service?.id ?? '' }}
+        hidden={{
+          ...{ businessId, currency, serviceId: service?.id ?? '' },
+          // Without the checkboxes, nobody is ticked, but nothing may change.
+          ...(staff.length > 0 && { hasStaff: 'yes' }),
+        }}
       >
         <Field label="Name" error={state.fields?.['name']}>
           {(control) => (
@@ -141,6 +147,14 @@ function ServiceForm({ onSaved, ...props }: FormProps) {
             </Field>
           </div>
         </fieldset>
+        {staff.length > 0 && (
+          <CheckboxGroup
+            label="Who offers it"
+            name="staffIds"
+            options={staff.map(({ id, name }) => ({ value: id, label: name }))}
+            defaultValue={service?.staffIds ?? staff.map(({ id }) => id)}
+          />
+        )}
       </ModalForm>
     </>
   );

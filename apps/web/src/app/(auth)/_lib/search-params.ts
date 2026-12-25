@@ -1,5 +1,5 @@
 import 'server-only';
-import { pathOf, safeRedirect } from '@/lib/redirect';
+import { pathOf, safeRedirect } from '@/lib/auth/redirect';
 import { getEnv } from '@/lib/server-env';
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;

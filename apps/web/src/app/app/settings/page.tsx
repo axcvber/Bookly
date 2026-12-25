@@ -7,10 +7,10 @@ import {
 } from '@bookly/shared';
 import type { Metadata } from 'next';
 import { PageHeading } from '@/components/dashboard/page-heading';
-import { currencies, timezones } from '@/lib/business-options';
+import { currencies, timezones } from '@/components/business/region-options';
 import { formatDate } from '@/lib/format';
 import { getEnv } from '@/lib/server-env';
-import { api, requireBusiness } from '@/lib/session';
+import { api, requireBusiness } from '@/lib/auth/session';
 import { teamActions } from './_lib/team';
 import { ProfileForm } from './_components/profile-form';
 import { Team } from './_components/team';

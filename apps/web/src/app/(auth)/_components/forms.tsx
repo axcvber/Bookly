@@ -18,8 +18,8 @@ import { Input } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
 import { PasswordInput } from '@/components/ui/password-input';
 import { TextLink } from '@/components/ui/text-link';
-import { NEW_PASSWORD_HINT, type FormState } from '@/lib/forms';
-import { withNext } from '@/lib/redirect';
+import { NEW_PASSWORD_HINT, type FormState } from '@/lib/forms/form-state';
+import { withNext } from '@/lib/auth/redirect';
 
 const formClass = 'flex flex-col gap-gutter-lg';
 

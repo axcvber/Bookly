@@ -9,6 +9,8 @@ const withoutBody = [
   'POST /businesses/{tenantId}/leave',
   'POST /businesses/{tenantId}/services/{serviceId}/archive',
   'POST /businesses/{tenantId}/services/{serviceId}/restore',
+  'POST /businesses/{tenantId}/staff/{staffId}/archive',
+  'POST /businesses/{tenantId}/staff/{staffId}/restore',
 ];
 
 interface Operation {
@@ -46,16 +48,19 @@ describe('every route', () => {
       'DELETE /businesses/{tenantId}/invitations/{invitationId}',
       'DELETE /businesses/{tenantId}/members/{memberId}',
       'DELETE /businesses/{tenantId}/service-categories/{categoryId}',
+      'DELETE /businesses/{tenantId}/staff/{staffId}/photo',
       'GET /businesses/{tenantId}/invitations',
       'GET /businesses/{tenantId}/members',
       'GET /businesses/{tenantId}/profile',
       'GET /businesses/{tenantId}/services',
+      'GET /businesses/{tenantId}/staff',
       'GET /health',
       'GET /me',
       'PATCH /businesses/{tenantId}/members/{memberId}',
       'PATCH /businesses/{tenantId}/profile',
       'PATCH /businesses/{tenantId}/service-categories/{categoryId}',
       'PATCH /businesses/{tenantId}/services/{serviceId}',
+      'PATCH /businesses/{tenantId}/staff/{staffId}',
       'POST /businesses',
       'POST /businesses/{tenantId}/invitations',
       'POST /businesses/{tenantId}/leave',
@@ -65,8 +70,14 @@ describe('every route', () => {
       'POST /businesses/{tenantId}/services/{serviceId}/archive',
       'POST /businesses/{tenantId}/services/{serviceId}/move',
       'POST /businesses/{tenantId}/services/{serviceId}/restore',
+      'POST /businesses/{tenantId}/staff',
+      'POST /businesses/{tenantId}/staff/{staffId}/archive',
+      'POST /businesses/{tenantId}/staff/{staffId}/move',
+      'POST /businesses/{tenantId}/staff/{staffId}/restore',
       'POST /invitations/accept',
       'PUT /businesses/{tenantId}/images/{kind}',
+      'PUT /businesses/{tenantId}/staff/{staffId}/bookable',
+      'PUT /businesses/{tenantId}/staff/{staffId}/photo',
     ]);
   });
 
@@ -85,10 +96,11 @@ describe('every route', () => {
   });
 
   it('documents its body and the answer to invalid input', () => {
-    const incomplete = routes.filter(({ name, method, operation }) => {
+    const incomplete = routes.filter(({ name, method, path, operation }) => {
       const content = operation.requestBody?.content;
       // Files are not JSON.
-      const type = method === 'put' ? 'multipart/form-data' : 'application/json';
+      const isFile = method === 'put' && /\/(images\/\{kind\}|photo)$/.test(path);
+      const type = isFile ? 'multipart/form-data' : 'application/json';
       const body = content?.[type]?.schema.properties;
       const needsBody = ['post', 'put', 'patch'].includes(method) && !withoutBody.includes(name);
       return needsBody && !(body && operation.responses['400']);

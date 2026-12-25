@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { SignUpForm } from '@/app/(auth)/_components/forms';
-import { readParams } from '@/lib/search-params';
-import { isSignedIn } from '@/lib/session';
+import { readParams } from '@/app/(auth)/_lib/search-params';
+import { isSignedIn } from '@/lib/auth/session';
 
 export const metadata: Metadata = { title: 'Create an account' };
 

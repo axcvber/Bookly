@@ -2,18 +2,18 @@
 
 import { useRef, useState } from 'react';
 import { FolderPlusIcon, PlusIcon, ScissorsIcon } from 'lucide-react';
+import { actionsId } from '@/components/dashboard/actions-menu';
+import { ArchivedList } from '@/components/dashboard/archived-list';
 import { PageHeading } from '@/components/dashboard/page-heading';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Panel } from '@/components/ui/panel';
-import type { Kind } from '../_lib/actions';
-import { actionsId } from './actions-menu';
-import { ArchivedServices } from './archived-services';
+import { restoreService, type Kind } from '../_lib/actions';
 import { CategoryBlock } from './category-block';
 import { CategoryDialog } from './category-dialog';
 import { ServiceDialog } from './service-dialog';
 import { ServiceRows } from './service-rows';
-import type { Category, Service } from '../_lib/types';
+import type { Category, Service, StaffChoice } from '../_lib/types';
 
 interface ServiceListProps {
   businessId: string;
@@ -22,16 +22,20 @@ interface ServiceListProps {
   /** Without a category */
   others: Service[];
   archived: Service[];
+  /** Who can offer a service */
+  staff: StaffChoice[];
 }
 
 /** On a phone, both fit next to each other. */
 const topButton = 'max-sm:grow max-sm:px-3';
+
 export function ServiceList({
   businessId,
   currency,
   categories,
   others,
   archived,
+  staff,
 }: ServiceListProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const [adding, setAdding] = useState<Kind>();
@@ -100,16 +104,25 @@ export function ServiceList({
           <ServiceRows {...shared} services={others} />
         </Panel>
       )}
-      {archived.length > 0 && <ArchivedServices {...shared} services={archived} />}
+      <ArchivedList
+        title="Archived services"
+        items={archived.map(({ id, name, time, price }) => ({
+          ...{ id, name },
+          detail: `${time} · ${price}`,
+        }))}
+        onRestore={(id) => restoreService(businessId, id)}
+        heading={heading}
+        announce={setMessage}
+      />
       <ServiceDialog
-        {...{ businessId, currency, categories }}
+        {...{ businessId, currency, categories, staff }}
         open={adding === 'services'}
         onOpenChange={(open) => setAdding(open ? 'services' : undefined)}
         returnFocusTo={() => addService.current}
       />
       {editing && (
         <ServiceDialog
-          {...{ businessId, currency, categories }}
+          {...{ businessId, currency, categories, staff }}
           service={editing}
           open={isEditing}
           onOpenChange={setIsEditing}

@@ -47,6 +47,27 @@ export class FilesService implements OnApplicationShutdown {
     );
   }
 
+  /**
+   * First the file, then the database, never both at once. Whatever fails, the
+   * database never points to a file that does not exist. `commit` stores the key
+   * and returns the one it replaces, whose file is then deleted.
+   */
+  async replace<T extends { unusedKey: string | null }>(
+    { key, body, type }: { key: string; body: Uint8Array; type: string },
+    commit: () => Promise<T>,
+  ): Promise<T> {
+    await this.save(key, body, type);
+    let result: T;
+    try {
+      result = await commit();
+    } catch (error) {
+      await this.remove(key);
+      throw error;
+    }
+    if (result.unusedKey) await this.remove(result.unusedKey);
+    return result;
+  }
+
   /** Never fails: a file that stays behind costs a little space and harms nobody. */
   async remove(key: string): Promise<void> {
     try {

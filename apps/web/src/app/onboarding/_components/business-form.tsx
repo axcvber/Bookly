@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Form } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { useFreshPage } from '@/lib/use-fresh-page';
+import { useFreshPage } from '@/hooks/use-fresh-page';
 import { createBusiness } from '../_lib/actions';
 
 interface BusinessFormProps {

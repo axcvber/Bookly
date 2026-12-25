@@ -1,7 +1,7 @@
 import 'server-only';
 import { refresh } from 'next/cache';
-import { ApiError } from '@/lib/api';
-import { errorMessage } from '@/lib/error-messages';
+import { ApiError } from '@/lib/api/client';
+import { errorMessage } from '@/lib/api/error-messages';
 
 /**
  * For Server Actions that change something: returns what went wrong, or nothing.

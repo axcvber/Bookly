@@ -35,9 +35,9 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn, focusRing } from '@/lib/cn';
-import { roleNames, sections, sectionsFor, type Section } from '@/lib/dashboard-menu';
-import { START_PAGE } from '@/lib/redirect';
-import { useFreshPage } from '@/lib/use-fresh-page';
+import { roleNames, sections, sectionsFor, type Section } from '../_lib/dashboard-menu';
+import { START_PAGE } from '@/lib/auth/redirect';
+import { useFreshPage } from '@/hooks/use-fresh-page';
 
 export type MenuBusiness = Pick<
   MeResponse['businesses'][number],

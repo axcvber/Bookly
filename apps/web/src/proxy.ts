@@ -3,7 +3,7 @@ import { REQUEST_ID_HEADER } from '@bookly/shared';
 import type { NextRequest } from 'next/server';
 import { contentSecurityPolicy } from '@/lib/security-headers';
 import { getEnv } from '@/lib/server-env';
-import { updateSession } from '@/lib/supabase/proxy';
+import { updateSession } from '@/lib/auth/supabase/proxy';
 
 export async function proxy(request: NextRequest) {
   // Always our own. The pages find it in their headers and pass it to the API.

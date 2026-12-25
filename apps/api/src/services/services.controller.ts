@@ -35,7 +35,7 @@ export class ServicesController {
     status: HttpStatus.CREATED,
     response: serviceResponseSchema,
     hasInput: true,
-    errors: ['CATEGORY_NOT_FOUND', 'CURRENCY_CHANGED'],
+    errors: ['CATEGORY_NOT_FOUND', 'CURRENCY_CHANGED', 'STAFF_NOT_FOUND'],
   })
   create(
     @CurrentUser() user: AuthenticatedUser,
@@ -51,7 +51,7 @@ export class ServicesController {
     roles: ['owner', 'admin'],
     response: serviceResponseSchema,
     hasInput: true,
-    errors: ['SERVICE_NOT_FOUND', 'CATEGORY_NOT_FOUND', 'CURRENCY_CHANGED'],
+    errors: ['SERVICE_NOT_FOUND', 'CATEGORY_NOT_FOUND', 'CURRENCY_CHANGED', 'STAFF_NOT_FOUND'],
   })
   update(
     @CurrentUser() user: AuthenticatedUser,

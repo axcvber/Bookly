@@ -14,7 +14,9 @@ export type DomainErrorCode =
   | 'SERVICE_NOT_FOUND'
   | 'CATEGORY_NOT_FOUND'
   | 'CURRENCY_CHANGED'
-  | 'PRICE_TOO_HIGH';
+  | 'PRICE_TOO_HIGH'
+  | 'STAFF_NOT_FOUND'
+  | 'LOGIN_TAKEN';
 
 /** A rule was broken. The message is safe to show to the user. */
 export class DomainError extends Error {

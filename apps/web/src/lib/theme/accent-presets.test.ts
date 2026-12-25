@@ -4,7 +4,7 @@ import { accentTokens, contrastRatio } from './accent';
 import { accentPresets, DEFAULT_ACCENT, isAccent } from './accent-presets';
 
 it('the default is the colour of the design', () => {
-  const css = readFileSync(`${import.meta.dirname}/../../../../docs/design/tokens.css`, 'utf8');
+  const css = readFileSync(`${import.meta.dirname}/../../../../../docs/design/tokens.css`, 'utf8');
   expect(css).toContain(`--color-primary: ${DEFAULT_ACCENT};`);
   expect(accentPresets[0]?.value).toBe(DEFAULT_ACCENT);
 });

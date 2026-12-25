@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { staffClasses, type StaffColor } from '@/components/calendar/staff-colors';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { PIXELS_PER_MINUTE } from '@/lib/calendar-layout';
+import { PIXELS_PER_MINUTE } from '@/components/calendar/calendar-layout';
 import { cn } from '@/lib/cn';
 
 export type AppointmentStatus = 'held' | 'confirmed' | 'completed' | 'no_show' | 'cancelled';

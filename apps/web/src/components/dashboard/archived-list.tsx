@@ -1,14 +1,33 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState, useTransition, type RefObject } from 'react';
 import { ArchiveRestoreIcon, ChevronDownIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ListRow } from '@/components/ui/list-row';
 import { cn, focusRing } from '@/lib/cn';
-import { restoreService } from '../_lib/actions';
-import type { ListContext, Service } from '../_lib/types';
 
-export function ArchivedServices({ services, ...shared }: ListContext & { services: Service[] }) {
+interface ArchivedItem {
+  id: string;
+  name: string;
+  /** For example "45 min · €85" */
+  detail?: string | null;
+}
+
+interface ArchivedListProps {
+  /** For example "Archived services" */
+  title: string;
+  items: ArchivedItem[];
+  /** Returns what went wrong, or nothing. */
+  onRestore: (id: string) => Promise<string | undefined>;
+  /** Gets the focus when the row with the button is gone. */
+  heading: RefObject<HTMLElement | null>;
+  /** Tells screen readers what changed. */
+  announce: (message: string) => void;
+}
+
+/** A closed section at the end of a page. Shows nothing without entries. */
+export function ArchivedList({ title, items, ...row }: ArchivedListProps) {
+  if (items.length === 0) return null;
   return (
     <details className="group rounded-panel bg-surface-container-lowest">
       <summary
@@ -17,29 +36,29 @@ export function ArchivedServices({ services, ...shared }: ListContext & { servic
           focusRing,
         )}
       >
-        Archived services ({services.length})
+        {title} ({items.length})
         <ChevronDownIcon className="size-5 group-open:rotate-180" aria-hidden />
       </summary>
       <ul className="flex flex-col gap-gutter-sm px-panel-pad pb-panel-pad">
-        {services.map((service) => (
-          <ArchivedRow key={service.id} {...shared} service={service} />
+        {items.map((item) => (
+          <ArchivedRow key={item.id} {...row} item={item} />
         ))}
       </ul>
     </details>
   );
 }
 
-function ArchivedRow({
-  businessId,
-  heading,
-  announce,
-  service: { id, name, time, price },
-}: ListContext & { service: Service }) {
+interface ArchivedRowProps extends Omit<ArchivedListProps, 'title' | 'items'> {
+  item: ArchivedItem;
+}
+
+function ArchivedRow({ item: { id, name, detail }, ...props }: ArchivedRowProps) {
+  const { onRestore, heading, announce } = props;
   const [error, setError] = useState<string>();
   const [isPending, startTransition] = useTransition();
   const restore = () =>
     startTransition(async () => {
-      const problem = await restoreService(businessId, id);
+      const problem = await onRestore(id);
       setError(problem);
       if (problem) return;
       heading.current?.focus();
@@ -49,9 +68,7 @@ function ArchivedRow({
     <ListRow error={error}>
       <div className="min-w-0 flex-1">
         <p className="text-body-strong wrap-anywhere">{name}</p>
-        <p className="text-label-md text-on-surface-variant tabular-nums">
-          {time} · {price}
-        </p>
+        {detail && <p className="text-label-md text-on-surface-variant tabular-nums">{detail}</p>}
       </div>
       <Button variant="surface" pendingLabel={isPending && 'Restoring…'} onClick={restore}>
         <ArchiveRestoreIcon aria-hidden />

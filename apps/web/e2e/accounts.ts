@@ -69,6 +69,18 @@ function openAccounts() {
         ...{ bufferBeforeMin: 0, bufferAfterMin: 0, priceMinor: 8500, currency: 'EUR' },
       }),
 
+    /** Someone who can be booked, with the login of a member if there is an email. */
+    async createStaff(owner: User, businessId: string, name: string, email?: string) {
+      const path = `${API}/businesses/${businessId}`;
+      const { members } = (await (
+        await fetch(`${path}/members`, { headers: asUser(owner) })
+      ).json()) as { members: { id: string; email: string }[] };
+      return send<{ id: string }>(`${path}/staff`, asUser(owner), {
+        ...{ name, title: null, serviceIds: [] },
+        membershipId: members.find((member) => member.email === email)?.id ?? null,
+      });
+    },
+
     /** Returns the path of the invitation link. */
     async invite(owner: User, businessId: string, email: string, role: 'admin' | 'staff') {
       const path = `${API}/businesses/${businessId}/invitations`;
@@ -198,6 +210,10 @@ export async function expectAccessible(page: Page, { ignore = [] as string[] } =
   await page.emulateMedia({ reducedMotion: 'reduce' });
   // Next.js sets it slightly after the page.
   await expect(page).toHaveTitle(/Bookly/);
+  // Otherwise it can measure a colour while a dialog is still fading in.
+  await page.evaluate(() =>
+    Promise.allSettled(document.getAnimations().map((animation) => animation.finished)),
+  );
   const { violations } = await new AxeBuilder({ page })
     .exclude('nextjs-portal')
     .disableRules(ignore)

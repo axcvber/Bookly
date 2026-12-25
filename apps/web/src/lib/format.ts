@@ -36,3 +36,24 @@ export function formatRange(start: number, end: number, locale: string): string 
 export function formatDate(iso: string, timeZone: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone }).format(new Date(iso));
 }
+
+/** A date without a time, such as 2026-12-24 → Thu 24 December. The year only if it is another one. */
+export function formatDay(date: string, today: string, locale: string): string {
+  const format = new Intl.DateTimeFormat(locale, {
+    ...({ weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' } as const),
+    ...(date.slice(0, 4) !== today.slice(0, 4) && { year: 'numeric' }),
+  });
+  return format.format(new Date(date)).replace(',', '');
+}
+
+/** 28 – 30 December, or one day like formatDay. */
+export function formatDays(first: string, last: string, today: string, locale: string): string {
+  if (first === last) return formatDay(first, today, locale);
+  const year = today.slice(0, 4);
+  const format = new Intl.DateTimeFormat(locale, {
+    ...{ day: 'numeric', month: 'long', timeZone: 'UTC' },
+    ...((first.slice(0, 4) !== year || last.slice(0, 4) !== year) && { year: 'numeric' }),
+  });
+  // Without the narrow spaces that some versions put in.
+  return format.formatRange(new Date(first), new Date(last)).replace(/\s/g, ' ');
+}

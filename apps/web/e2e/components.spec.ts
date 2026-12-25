@@ -44,7 +44,7 @@ test.describe('accessibility', () => {
     await page.locator('body').press('Tab');
     const seen = new Set<string>();
     const invisible: string[] = [];
-    for (let step = 0; step < 90; step++) {
+    for (let step = 0; step < 170; step++) {
       const focused = await page.evaluate(() => {
         const element = document.activeElement;
         if (!element || element === document.body || element.closest('nextjs-portal')) return null;
@@ -157,7 +157,7 @@ test.describe('layout', () => {
 });
 
 test('a busy button ignores clicks and keeps the focus', async ({ page }) => {
-  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).first().click();
   const busy = page.getByRole('button', { name: 'Saving…' });
   await expect(busy).toHaveAttribute('aria-busy', 'true');
   await expect(busy).toBeFocused();
@@ -168,6 +168,32 @@ test('a wrong field is described to screen readers', async ({ page }) => {
   await expect(field).toHaveAttribute('aria-invalid', 'true');
   await expect(field).toHaveAccessibleDescription(/Pick a time after 13:30/);
   expect(await outline(field)).toBeGreaterThanOrEqual(2);
+});
+
+test('a day explains its mistake, and is right again once it is fixed', async ({ page }) => {
+  const row = page.getByRole('listitem').filter({ hasText: 'Wednesday' });
+  const end = row.getByLabel('Break 1 on Wednesday, end');
+  await expect(end).toHaveAttribute('aria-invalid', 'true');
+  await expect(end).toHaveAccessibleDescription(
+    'Break ends before it starts. Set an end time after 13:30.',
+  );
+  await end.fill('14:00');
+  await expect(end).not.toHaveAttribute('aria-invalid');
+  await expect(row.getByRole('alert')).toHaveCount(0);
+
+  await row.getByRole('button', { name: 'Add break on Wednesday' }).click();
+  await expect(row.getByLabel('Break 2 on Wednesday, start')).toBeFocused();
+  await expect(row.getByRole('alert')).toHaveCount(0);
+  await row.getByRole('button', { name: 'Remove break 1 on Wednesday' }).click();
+  const toggle = row.getByRole('button', { name: 'Breaks 1 on Wednesday' });
+  await expect(toggle).toBeFocused();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(row.getByRole('listitem')).toHaveCount(1);
+  await toggle.click();
+  await expect(row.getByRole('listitem')).toHaveCount(0);
+  await toggle.click();
+  await row.getByRole('button', { name: 'Remove break 1 on Wednesday' }).click();
+  await expect(row.getByRole('button', { name: 'Add break on Wednesday' })).toBeFocused();
 });
 
 test('a dialog keeps the focus inside and gives it back', async ({ page }) => {

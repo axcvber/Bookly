@@ -2,6 +2,7 @@ import type { Database } from '@bookly/db';
 import {
   checkImage,
   createStaff,
+  findOwnStaff,
   listStaff,
   moveStaff,
   newImageKey,
@@ -26,6 +27,11 @@ export class StaffService {
 
   async list(tenantId: string): Promise<StaffResponse[]> {
     return (await listStaff(this.db, tenantId)).map((staff) => this.toResponse(staff));
+  }
+
+  async findOwn(actor: Actor): Promise<StaffResponse | null> {
+    const staff = await findOwnStaff(this.db, actor);
+    return staff && this.toResponse(staff);
   }
 
   async create(actor: Actor, input: SaveStaffInput): Promise<StaffResponse> {

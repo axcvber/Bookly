@@ -33,7 +33,7 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 - [x] **2.1 Business profile.** Slug, time zone, currency, logo and cover photo upload to Cloudflare R2, accent colour, contact details. First check that the same S3 code works with R2 and with the local Supabase Storage.
 - [x] **2.2 Services.** Create, edit, archive, categories, own order, prices in minor units, durations, buffers. When the currency changes, prices keep their numbers. The payment mode comes in 5.3.
 - [x] **2.3 Staff.** Profiles, photo (R2), optional login, assigned services.
-- [ ] **2.4 Schedules.** Weekly hours with breaks, date overrides, time off, business holidays. Design: `schedule-desktop`.
+- [x] **2.4 Schedules.** Weekly hours with breaks, date overrides, time off, business holidays. Design: `schedule-desktop`.
 - [ ] **2.5 Policies.** Slot interval, minimum notice, maximum days ahead, cancellation and reschedule rules.
 - [ ] **2.6 Seed data.** A demo business with staff, services, schedules and past bookings. Add bookings when the table exists in 3.2.
 
@@ -66,7 +66,7 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 - [ ] **4.2 Manual bookings.** Create, move, cancel, mark no-show.
 - [ ] **4.3 Live updates.** Private Realtime channel per tenant that triggers a reload. Test that another tenant cannot subscribe.
 - [ ] **4.4 Notifications.** `notifications` table, worker, retries, failure list, reminder times per business.
-- [ ] **4.5 Emails.** Confirmation, reminder, reschedule and cancellation templates, `.ics` file, manage link. Also the team invitation email; until then the owner copies the invite link.
+- [ ] **4.5 Emails.** Confirmation, reminder, reschedule and cancellation templates, `.ics` file, manage link. Also the team invitation email; until then the owner copies the invite link. Also emails about time off: to owners and admins when someone asks, and to that person about the decision.
 - [ ] **4.6 Customers.** List, detail, notes, history, no-show count, export and erase.
 
 **Gate:** rescheduling sends exactly one reminder at the new time; the calendar updates live in a second browser.

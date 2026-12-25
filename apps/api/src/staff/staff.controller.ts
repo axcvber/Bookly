@@ -2,11 +2,13 @@ import {
   idSchema,
   imageLimits,
   moveSchema,
+  ownStaffResponseSchema,
   saveStaffSchema,
   setBookableSchema,
   staffListResponseSchema,
   staffResponseSchema,
   type MoveInput,
+  type OwnStaffResponse,
   type SaveStaffInput,
   type SetBookableInput,
   type StaffListResponse,
@@ -45,6 +47,19 @@ export class StaffController {
   })
   async list(@Param('tenantId') tenantId: string): Promise<StaffListResponse> {
     return { staff: await this.staff.list(tenantId) };
+  }
+
+  @Get('me')
+  @Endpoint({
+    summary: 'Your own staff profile, or null if your login has none',
+    roles: ['owner', 'admin', 'staff'],
+    response: ownStaffResponseSchema,
+  })
+  async findOwn(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('tenantId') tenantId: string,
+  ): Promise<OwnStaffResponse> {
+    return { staff: await this.staff.findOwn({ tenantId, userId: user.id }) };
   }
 
   @Post()

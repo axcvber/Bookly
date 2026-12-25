@@ -1,9 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import type {
   BusinessResponse,
+  HolidayResponse,
   InvitationResponse,
   MemberListResponse,
   ServiceResponse,
+  StaffResponse,
+  TimeOffResponse,
 } from '@bookly/shared';
 import { createOpenApiDocument } from '../src/openapi/openapi.js';
 import { png } from './images.js';
@@ -86,6 +89,35 @@ const added =
     expect(created.status).toBe(201);
     return `/${kind}/${(created.body as ServiceResponse).id}${suffix}`;
   };
+
+const day = {
+  ...{ startsOn: '2099-12-28', endsOn: '2099-12-28', reason: null },
+  ...{ startMin: null, endMin: null },
+};
+
+/** Their own profile, which is the only one that people with the role staff may use. */
+const own =
+  (suffix: string, withTimeOff = false) =>
+  async ({ id, users, memberIds }: Team) => {
+    const created = await api
+      .call('post', `/businesses/${id}/staff`, users.owner.token)
+      .send({ ...person, membershipId: memberIds.staff });
+    const path = `/staff/${(created.body as StaffResponse).id}`;
+    if (!withTimeOff) return path + suffix;
+    const requested = await api
+      .call('post', `/businesses/${id}${path}/time-off`, users.staff.token)
+      .send(day);
+    expect(requested.status).toBe(201);
+    const { id: timeOffId } = requested.body as TimeOffResponse;
+    return suffix.startsWith('/time-off/')
+      ? suffix.replace('*', timeOffId)
+      : `${path}${suffix}/${timeOffId}`;
+  };
+
+const holiday = async ({ id, users }: Team) => {
+  const created = await api.call('post', `/businesses/${id}/holidays`, users.owner.token).send(day);
+  return `/holidays/${(created.body as HolidayResponse).id}`;
+};
 
 /**
  * Every route of a business and what each role gets. A route that is not listed
@@ -199,6 +231,56 @@ const access: Record<
     ...{ owner: 204, admin: 204, staff: 403 },
     path: added('staff', '/restore'),
   },
+  'GET /staff/me': { owner: 200, admin: 200, staff: 200 },
+  'GET /staff/{staffId}/schedule': {
+    ...{ owner: 200, admin: 200, staff: 200 },
+    path: own('/schedule'),
+  },
+  'PUT /staff/{staffId}/hours': {
+    ...{ owner: 204, admin: 204, staff: 403 },
+    path: own('/hours'),
+    body: { hours: [] },
+  },
+  'PUT /staff/{staffId}/overrides/{date}': {
+    ...{ owner: 204, admin: 204, staff: 403 },
+    path: own('/overrides/2099-12-28'),
+    body: { shifts: [] },
+  },
+  'DELETE /staff/{staffId}/overrides/{date}': {
+    ...{ owner: 204, admin: 204, staff: 403 },
+    path: own('/overrides/2099-12-28'),
+  },
+  'POST /staff/{staffId}/time-off': {
+    ...{ owner: 201, admin: 201, staff: 201 },
+    path: own('/time-off'),
+    body: day,
+  },
+  'PATCH /staff/{staffId}/time-off/{timeOffId}': {
+    ...{ owner: 200, admin: 200, staff: 403 },
+    path: own('/time-off', true),
+    body: day,
+  },
+  'DELETE /staff/{staffId}/time-off/{timeOffId}': {
+    ...{ owner: 204, admin: 204, staff: 204 },
+    path: own('/time-off', true),
+  },
+  'GET /time-off/requests': { owner: 200, admin: 200, staff: 403 },
+  'POST /time-off/{timeOffId}/approve': {
+    ...{ owner: 204, admin: 204, staff: 403 },
+    path: own('/time-off/*/approve', true),
+  },
+  'POST /time-off/{timeOffId}/decline': {
+    ...{ owner: 204, admin: 204, staff: 403 },
+    path: own('/time-off/*/decline', true),
+  },
+  'GET /holidays': { owner: 200, admin: 200, staff: 403 },
+  'POST /holidays': { ...{ owner: 201, admin: 201, staff: 403 }, body: day },
+  'PATCH /holidays/{holidayId}': {
+    ...{ owner: 200, admin: 200, staff: 403 },
+    path: holiday,
+    body: day,
+  },
+  'DELETE /holidays/{holidayId}': { ...{ owner: 204, admin: 204, staff: 403 }, path: holiday },
   // The only owner may use it, and is then told why it does not work.
   'POST /leave': { owner: 409, admin: 204, staff: 204 },
   'GET /invitations': { owner: 200, admin: 200, staff: 403 },

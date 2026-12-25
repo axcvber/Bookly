@@ -20,6 +20,16 @@ enum MemberRole {
   @@schema("app")
 }
 
+/// Only approved time off makes someone unavailable.
+enum TimeOffStatus {
+  pending
+  approved
+  declined
+
+  @@map("time_off_status")
+  @@schema("app")
+}
+
 model Tenant {
   id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -46,6 +56,9 @@ model Tenant {
   services          Service[]
   staff             Staff[]
   staffServices     StaffService[]
+  workingHours      WorkingHours[]
+  scheduleOverrides ScheduleOverride[]
+  timeOff           TimeOff[]
   auditLog          AuditLogEntry[]
 
   @@map("tenants")
@@ -160,6 +173,9 @@ model Staff {
   /// The database clears only membership_id, see the migration.
   membership Membership?    @relation(fields: [tenantId, membershipId], references: [tenantId, id], onDelete: SetNull, onUpdate: NoAction)
   services   StaffService[]
+  hours      WorkingHours[]
+  overrides  ScheduleOverride[]
+  timeOff    TimeOff[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, membershipId])
@@ -182,6 +198,72 @@ model StaffService {
   @@unique([tenantId, staffId, serviceId])
   @@index([tenantId, serviceId])
   @@map("staff_services")
+  @@schema("app")
+}
+
+/// When someone works in a normal week, one row for each time without a break. All
+/// times are minutes after midnight on the clock of the business.
+model WorkingHours {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenantId  String   @map("tenant_id") @db.Uuid
+  staffId   String   @map("staff_id") @db.Uuid
+  /// 1 is Monday, 7 is Sunday.
+  weekday   Int
+  startMin  Int      @map("start_min")
+  /// 1440 is midnight at the end of the day.
+  endMin    Int      @map("end_min")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  staff  Staff  @relation(fields: [tenantId, staffId], references: [tenantId, id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([tenantId, staffId, weekday, startMin])
+  @@map("working_hours")
+  @@schema("app")
+}
+
+/// Replaces the weekly hours on one date: either closed, or one row for each time
+/// without a break.
+model ScheduleOverride {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenantId  String   @map("tenant_id") @db.Uuid
+  staffId   String   @map("staff_id") @db.Uuid
+  date      DateTime @db.Date
+  startMin  Int?     @map("start_min")
+  endMin    Int?     @map("end_min")
+  closed    Boolean  @default(false)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  staff  Staff  @relation(fields: [tenantId, staffId], references: [tenantId, id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([tenantId, staffId, date, startMin])
+  @@map("schedule_overrides")
+  @@schema("app")
+}
+
+/// Whole days, or some hours of one day. Dates are those of the business, so they
+/// stay the same when its time zone changes.
+model TimeOff {
+  id        String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenantId  String        @map("tenant_id") @db.Uuid
+  /// Empty for a holiday of the whole business
+  staffId   String?       @map("staff_id") @db.Uuid
+  startsOn  DateTime      @map("starts_on") @db.Date
+  /// The last day, not the day after
+  endsOn    DateTime      @map("ends_on") @db.Date
+  startMin  Int?          @map("start_min")
+  endMin    Int?          @map("end_min")
+  /// Never shown to customers
+  reason    String?
+  status    TimeOffStatus
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  staff  Staff? @relation(fields: [tenantId, staffId], references: [tenantId, id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([tenantId, staffId, endsOn])
+  @@map("time_off")
   @@schema("app")
 }
 

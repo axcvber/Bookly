@@ -11,6 +11,8 @@ const withoutBody = [
   'POST /businesses/{tenantId}/services/{serviceId}/restore',
   'POST /businesses/{tenantId}/staff/{staffId}/archive',
   'POST /businesses/{tenantId}/staff/{staffId}/restore',
+  'POST /businesses/{tenantId}/time-off/{timeOffId}/approve',
+  'POST /businesses/{tenantId}/time-off/{timeOffId}/decline',
 ];
 
 interface Operation {
@@ -44,24 +46,34 @@ const schemaOf = (operation: Operation, status: string) =>
 describe('every route', () => {
   it('is in the document', () => {
     expect(routes.map(({ name }) => name).sort()).toEqual([
+      'DELETE /businesses/{tenantId}/holidays/{holidayId}',
       'DELETE /businesses/{tenantId}/images/{kind}',
       'DELETE /businesses/{tenantId}/invitations/{invitationId}',
       'DELETE /businesses/{tenantId}/members/{memberId}',
       'DELETE /businesses/{tenantId}/service-categories/{categoryId}',
+      'DELETE /businesses/{tenantId}/staff/{staffId}/overrides/{date}',
       'DELETE /businesses/{tenantId}/staff/{staffId}/photo',
+      'DELETE /businesses/{tenantId}/staff/{staffId}/time-off/{timeOffId}',
+      'GET /businesses/{tenantId}/holidays',
       'GET /businesses/{tenantId}/invitations',
       'GET /businesses/{tenantId}/members',
       'GET /businesses/{tenantId}/profile',
       'GET /businesses/{tenantId}/services',
       'GET /businesses/{tenantId}/staff',
+      'GET /businesses/{tenantId}/staff/me',
+      'GET /businesses/{tenantId}/staff/{staffId}/schedule',
+      'GET /businesses/{tenantId}/time-off/requests',
       'GET /health',
       'GET /me',
+      'PATCH /businesses/{tenantId}/holidays/{holidayId}',
       'PATCH /businesses/{tenantId}/members/{memberId}',
       'PATCH /businesses/{tenantId}/profile',
       'PATCH /businesses/{tenantId}/service-categories/{categoryId}',
       'PATCH /businesses/{tenantId}/services/{serviceId}',
       'PATCH /businesses/{tenantId}/staff/{staffId}',
+      'PATCH /businesses/{tenantId}/staff/{staffId}/time-off/{timeOffId}',
       'POST /businesses',
+      'POST /businesses/{tenantId}/holidays',
       'POST /businesses/{tenantId}/invitations',
       'POST /businesses/{tenantId}/leave',
       'POST /businesses/{tenantId}/service-categories',
@@ -74,9 +86,14 @@ describe('every route', () => {
       'POST /businesses/{tenantId}/staff/{staffId}/archive',
       'POST /businesses/{tenantId}/staff/{staffId}/move',
       'POST /businesses/{tenantId}/staff/{staffId}/restore',
+      'POST /businesses/{tenantId}/staff/{staffId}/time-off',
+      'POST /businesses/{tenantId}/time-off/{timeOffId}/approve',
+      'POST /businesses/{tenantId}/time-off/{timeOffId}/decline',
       'POST /invitations/accept',
       'PUT /businesses/{tenantId}/images/{kind}',
       'PUT /businesses/{tenantId}/staff/{staffId}/bookable',
+      'PUT /businesses/{tenantId}/staff/{staffId}/hours',
+      'PUT /businesses/{tenantId}/staff/{staffId}/overrides/{date}',
       'PUT /businesses/{tenantId}/staff/{staffId}/photo',
     ]);
   });

@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type RefObject } from 'react';
+import { useRef, useState, type ReactNode, type RefObject } from 'react';
 import { ArchiveIcon, IdCardIcon, PlusIcon } from 'lucide-react';
 import { staffClasses } from '@/components/calendar/staff-colors';
 import { ActionsMenu } from '@/components/dashboard/actions-menu';
@@ -18,16 +18,22 @@ import { TextLink } from '@/components/ui/text-link';
 import { cn } from '@/lib/cn';
 import { useMove } from '@/hooks/use-move';
 import { archiveStaff, moveStaff, restoreStaff } from '../_lib/actions';
-import type { StaffChoices, StaffMember } from '../_lib/types';
+import type { StaffChoices, StaffMember, TimeOffRequest } from '../_lib/types';
 import { StaffDialog } from './staff-dialog';
+import { TimeOffRequests } from './time-off-requests';
 
 interface StaffListProps {
   active: StaffMember[];
   archived: { id: string; name: string; title: string | null }[];
   choices: StaffChoices;
+  /** What still needs a decision */
+  requests: TimeOffRequest[];
+  /** Between the staff and the archived people */
+  children: ReactNode;
 }
 
-export function StaffList({ active, archived, choices }: StaffListProps) {
+export function StaffList(props: StaffListProps) {
+  const { active, archived, choices, requests, children } = props;
   const heading = useRef<HTMLHeadingElement>(null);
   const addButton = useRef<HTMLButtonElement>(null);
   const [isAdding, setIsAdding] = useState(false);
@@ -48,6 +54,7 @@ export function StaffList({ active, archived, choices }: StaffListProps) {
       <p role="status" className="sr-only">
         {message}
       </p>
+      <TimeOffRequests {...{ requests, heading }} businessId={choices.businessId} />
       {active.length === 0 ? (
         <EmptyState icon={IdCardIcon} title="No staff yet">
           Add the people customers can book. If you work alone, add yourself.
@@ -66,6 +73,7 @@ export function StaffList({ active, archived, choices }: StaffListProps) {
           </ul>
         </Panel>
       )}
+      {children}
       <ArchivedList
         title="Archived staff"
         items={archived.map(({ title, ...item }) => ({ ...item, detail: title }))}
@@ -93,7 +101,7 @@ interface StaffRowProps {
 }
 
 function StaffRow({ person, index, count, choices, heading, announce }: StaffRowProps) {
-  const { id, name, title, photoUrl, color, services, bookable } = person;
+  const { id, name, title, photoUrl, color, services, bookable, hasHours } = person;
   const { businessId } = choices;
   const [open, setOpen] = useState<'edit' | 'archive'>();
   const { trigger, error, start } = useMove({
@@ -123,10 +131,11 @@ function StaffRow({ person, index, count, choices, heading, announce }: StaffRow
         <p className="text-label-md wrap-anywhere text-on-surface-variant">
           {title ? `${title} · ${offered}` : offered}
         </p>
-        {!bookable && (
-          <Badge variant="neutral" className="mt-gutter-xs">
-            Not bookable online
-          </Badge>
+        {(!bookable || !hasHours) && (
+          <div className="mt-gutter-xs flex flex-wrap gap-gutter-xs">
+            {!bookable && <Badge variant="neutral">Not bookable online</Badge>}
+            {!hasHours && <Badge variant="neutral">No working hours</Badge>}
+          </div>
         )}
       </div>
       <ActionsMenu

@@ -18,6 +18,7 @@ export function StaffHeader({ person, choices }: { person: StaffMember; choices:
   const { name, title, photoUrl, color, services } = person;
   const [isEditing, setIsEditing] = useState(false);
   const editButton = useRef<HTMLButtonElement>(null);
+  const servicesId = useId();
   return (
     <div className="flex flex-col items-start gap-gutter-md">
       <TextLink href="/app/staff" className="flex min-h-11 items-center gap-gutter-sm">
@@ -49,9 +50,11 @@ export function StaffHeader({ person, choices }: { person: StaffMember; choices:
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-gutter-sm">
-          <h2 className="text-label-md text-on-surface-variant">Assigned services</h2>
+          <h2 id={servicesId} className="text-label-md text-on-surface-variant">
+            Assigned services
+          </h2>
           {services.length > 0 ? (
-            <ul className="contents">
+            <ul aria-labelledby={servicesId} className="contents">
               {services.map((service) => (
                 <li key={service.id} className="max-w-full">
                   <Badge className="wrap-anywhere whitespace-normal">{service.name}</Badge>

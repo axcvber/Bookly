@@ -83,7 +83,7 @@ describe('staff', () => {
     const person = await business.add({ name: ' Maren ', title: ' ' });
     expect(person).toEqual({
       ...{ ...maren, id: person.id, photoUrl: null },
-      ...{ bookable: true, active: true },
+      ...{ bookable: true, active: true, hasHours: true },
     });
 
     const [login] = await business.members();

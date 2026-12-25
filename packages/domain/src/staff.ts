@@ -8,7 +8,15 @@ import { beyond } from './services.js';
 
 export type Staff = Omit<StaffResponse, 'photoUrl'> & { photoKey: string | null };
 
-const withServices = { services: { orderBy: { createdAt: 'asc' as const } } };
+const withDetails = {
+  services: { orderBy: { createdAt: 'asc' as const } },
+  _count: { select: { hours: true } },
+};
+
+/** Monday to Friday, 09:00 to 17:00. */
+const firstHours = [1, 2, 3, 4, 5].map((weekday) => ({
+  ...{ weekday, startMin: 9 * 60, endMin: 17 * 60 },
+}));
 
 /** Everyone in the order of the calendar, including archived people. */
 export async function listStaff(db: Database, tenantId: string): Promise<Staff[]> {
@@ -16,10 +24,19 @@ export async function listStaff(db: Database, tenantId: string): Promise<Staff[]
     tx.staff.findMany({
       where: { tenantId },
       orderBy: [{ position: 'asc' }, { id: 'asc' }],
-      include: withServices,
+      include: withDetails,
     }),
   );
   return staff.map(toStaff);
+}
+
+/** The profile of someone who signs in, if they have one. */
+export async function findOwnStaff(db: Database, actor: Actor): Promise<Staff | null> {
+  const { tenantId, userId } = actor;
+  const staff = await db.withTenant(tenantId, (tx) =>
+    tx.staff.findFirst({ where: { tenantId, membership: { userId } }, include: withDetails }),
+  );
+  return staff && toStaff(staff);
 }
 
 export async function createStaff(
@@ -34,6 +51,9 @@ export async function createStaff(
     const position = await nextPosition(tx, tenantId);
     const { id } = await tx.staff.create({ data: { ...data, tenantId, position } });
     await setServicesOfStaff(tx, tenantId, id, serviceIds);
+    await tx.workingHours.createMany({
+      data: firstHours.map((shift) => ({ ...shift, tenantId, staffId: id })),
+    });
     await audit(tx, actor, 'staff.created', id);
     return findStaff(tx, id);
   });
@@ -140,8 +160,8 @@ export async function setStaffActive(
   });
 }
 
-async function findStaff(tx: TenantTx, id: string): Promise<Staff> {
-  const staff = await tx.staff.findUnique({ where: { id }, include: withServices });
+export async function findStaff(tx: TenantTx, id: string): Promise<Staff> {
+  const staff = await tx.staff.findUnique({ where: { id }, include: withDetails });
   if (!staff) throw new DomainError('STAFF_NOT_FOUND', 'This person does not exist.');
   return toStaff(staff);
 }
@@ -181,9 +201,14 @@ function audit(
 
 function toStaff({
   services,
+  _count,
   ...staff
-}: Omit<Staff, 'serviceIds'> & { services: { serviceId: string }[] }): Staff {
+}: Omit<Staff, 'serviceIds' | 'hasHours'> & {
+  services: { serviceId: string }[];
+  _count: { hours: number };
+}): Staff {
   const { id, name, title, photoKey, membershipId, bookable, active } = staff;
   const serviceIds = services.map(({ serviceId }) => serviceId);
-  return { id, name, title, photoKey, membershipId, bookable, active, serviceIds };
+  const hasHours = _count.hours > 0;
+  return { id, name, title, photoKey, membershipId, bookable, active, serviceIds, hasHours };
 }

@@ -54,7 +54,8 @@ test('someone can be added, with a photo, a login and services', async ({ page, 
   await expect(dialog(page)).toHaveCount(0);
   const main = page.getByRole('main');
   await expect(main).toContainText('Senior stylist');
-  await expect(main.getByRole('listitem')).toHaveText(['Haircut']);
+  const services = main.getByRole('list', { name: 'Assigned services' }).getByRole('listitem');
+  await expect(services).toHaveText(['Haircut']);
   await page.waitForLoadState('networkidle');
 
   await clickUntil(button(page, 'Edit'), dialog(page));
@@ -69,7 +70,7 @@ test('someone can be added, with a photo, a login and services', async ({ page, 
   await tile(page, 'Colour').click();
   await button(page, 'Save').click();
   await expect(heading(page, 'Maren L.')).toBeVisible();
-  await expect(main.getByRole('listitem')).toHaveText(['Haircut', 'Colour']);
+  await expect(services).toHaveText(['Haircut', 'Colour']);
   await expect(main.locator('img')).toHaveAttribute('src', /\/staff-.+\.jpg$/);
   await expect(button(page, 'Edit')).toBeFocused();
 

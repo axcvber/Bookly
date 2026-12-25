@@ -1,0 +1,21 @@
+import { expect, it } from 'vitest';
+import { countDays, dateIn } from './dates.js';
+
+it.each([
+  ['Pacific/Kiritimati', '2026-12-31T10:00:00Z', '2027-01-01'],
+  ['Pacific/Pago_Pago', '2027-01-01T10:59:00Z', '2026-12-31'],
+  ['Europe/Copenhagen', '2026-12-24T23:00:00Z', '2026-12-25'],
+  ['UTC', '2026-03-05T00:00:00Z', '2026-03-05'],
+])('knows the date in %s at %s', (timeZone, moment, date) => {
+  expect(dateIn(timeZone, new Date(moment))).toBe(date);
+});
+
+it.each([
+  ['2026-12-28', '2026-12-28', 1],
+  ['2026-12-28', '2027-01-02', 6],
+  // The clocks change in between.
+  ['2027-03-27', '2027-03-29', 3],
+  ['2028-02-28', '2028-03-01', 3],
+])('counts the days from %s to %s', (first, last, days) => {
+  expect(countDays(first, last)).toBe(days);
+});

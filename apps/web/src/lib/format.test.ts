@@ -1,5 +1,12 @@
 import { expect, it } from 'vitest';
-import { formatDate, formatDuration, formatMinutes, formatMoney, formatRange } from './format';
+import {
+  formatDate,
+  formatDays,
+  formatDuration,
+  formatMinutes,
+  formatMoney,
+  formatRange,
+} from './format';
 
 // Intl separates some parts with special spaces.
 const plain = (text: string) => text.replace(/\s/g, ' ');
@@ -40,4 +47,14 @@ it('shows the day in the time zone of the business', () => {
   expect(formatDate(moment, 'UTC', 'en-GB')).toBe('30 December 2026');
   expect(formatDate(moment, 'Europe/Copenhagen', 'en-GB')).toBe('31 December 2026');
   expect(formatDate(moment, 'America/New_York', 'en-US')).toBe('December 30, 2026');
+});
+
+it.each([
+  ['2026-12-24', '2026-12-24', 'Thu 24 December'],
+  ['2027-01-01', '2027-01-01', 'Fri 1 January 2027'],
+  ['2026-12-28', '2026-12-30', '28 – 30 December'],
+  ['2026-11-28', '2026-12-02', '28 November – 2 December'],
+  ['2026-12-28', '2027-01-02', '28 December 2026 – 2 January 2027'],
+])('writes the days from %s to %s', (first, last, expected) => {
+  expect(formatDays(first, last, '2026-12-20', 'en-GB')).toBe(expected);
 });

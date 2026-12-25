@@ -18,7 +18,7 @@ Bookly is a multi-tenant booking platform for service businesses (salons, clinic
 | --- | --- |
 | Business setup | Profile, time zone, currency, logo, cover photo, accent colour, contact details, public page at `/b/[slug]`, booking policies |
 | Services | Name, description, price, duration, buffers before and after, payment mode, assigned staff, optional categories, own order |
-| Staff and schedules | Name, job title, photo, assigned services, own order, optional login; weekly hours with breaks, date overrides, time off, business holidays |
+| Staff and schedules | Name, job title, photo, assigned services, own order, optional login; weekly hours with breaks, date overrides, time off with approval, business holidays |
 | Booking | Live availability, slot holds, guest booking, "any available" staff, cancel and reschedule through an emailed link |
 | Dashboard calendar | Day and week views, live updates, manual bookings for phone and walk-in customers, no-show marking |
 | Customers | Created automatically from bookings; contact details, notes, history, no-show count, export and erase |
@@ -107,7 +107,7 @@ packages/evals        assistant eval suite
 | --- | --- |
 | Owner | Everything, including billing, Stripe, deleting the business and making other members owners |
 | Admin | Services, staff, schedules, all bookings, customers, analytics, business settings, inviting people and changing roles, except for owners |
-| Staff | Own calendar, own bookings and own time off |
+| Staff | Own calendar, own bookings, own schedule to read and own time off to request |
 
 Admins cannot invite, change or remove an owner, make anyone an owner, or change their own role. A business can have several owners and always has at least one: the last one cannot leave, step down or be removed. Everyone else can leave at any time, through the business menu, because staff cannot open Settings.
 
@@ -120,7 +120,8 @@ Staff limits are enforced by API guards and tested; RLS enforces the tenant boun
 ### Time rules
 
 - Appointments are stored as UTC timestamps.
-- Working hours are stored as local wall-clock times and interpreted in the business time zone (IANA name).
+- Working hours are stored as minutes after midnight on the local clock (540 is 09:00, 1440 is midnight at the end of the day) and interpreted in the business time zone (IANA name). They cannot go past midnight. Breaks are the gaps between the rows of a day.
+- Time off and holidays are local dates, optionally with hours on a single day, so they stay the same when the time zone changes.
 - Slots are shown in the business time zone, with a note when the visitor's zone differs.
 - On daylight saving days, local times that do not exist are skipped. Local times that occur twice use the first occurrence.
 
@@ -135,6 +136,10 @@ Staff limits are enforced by API guards and tested; RLS enforces the tenant boun
 5. Apply minimum notice and the maximum days ahead.
 
 For "any available", the engine merges the slots of all qualified staff. When booking, it assigns the person with the fewest appointments that day.
+
+Time off that an owner or admin adds counts at once. People with the role Staff send a request, which an owner or admin approves or declines; only approved time off affects availability. They can take back a request until it is approved.
+
+New staff start with Monday to Friday, 09:00 to 17:00.
 
 When new hours, a holiday or time off overlap existing appointments, the dashboard lists them before saving. They are never cancelled automatically.
 
@@ -330,9 +335,9 @@ All tables have `id`, `created_at` and, except where noted, `tenant_id`.
 | `service_categories` | name, position |
 | `services` | category_id (optional), name, description, position, duration_min, buffer_before_min, buffer_after_min, price_minor, payment_mode, deposit_minor, active |
 | `staff_services` | staff_id, service_id |
-| `working_hours` | staff_id, weekday, start_time, end_time |
-| `schedule_overrides` | staff_id, date, start_time, end_time, closed |
-| `time_off` | staff_id (empty for the whole business), starts_at, ends_at, reason |
+| `working_hours` | staff_id, weekday (1 is Monday), start_min, end_min |
+| `schedule_overrides` | staff_id, date, start_min, end_min, closed |
+| `time_off` | staff_id (empty for the whole business), starts_on, ends_on, start_min, end_min, reason, status (pending, approved or declined) |
 | `customers` | name, email, phone, notes; unique on tenant and email |
 | `appointments` | staff_id, service_id, customer_id, status, starts_at, ends_at, blocked_from, blocked_to, hold_expires_at, price_minor, deposit_minor, currency, policy_snapshot, source, manage_token_hash, idempotency_key |
 | `appointment_events` | appointment_id, type, actor, data |
@@ -362,7 +367,7 @@ All tables have `id`, `created_at` and, except where noted, `tenant_id`.
 | Calendar | `/app/calendar` | All roles |
 | Customers and customer detail | `/app/customers`, `/app/customers/[id]` | Admin, Owner |
 | Services | `/app/services` | Admin, Owner |
-| Staff and schedules | `/app/staff`, `/app/staff/[id]` | Admin, Owner; Staff for their own time off |
+| Staff and schedules | `/app/staff`, `/app/staff/[id]` | Admin, Owner; Staff for their own schedule and time off |
 | Analytics with insights chat | `/app/analytics` | Admin, Owner |
 | Settings: business, policies, team | `/app/settings` | Admin, Owner |
 | Settings: payments, plan | `/app/settings/payments`, `/app/settings/plan` | Owner |

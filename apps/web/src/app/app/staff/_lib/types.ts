@@ -1,4 +1,4 @@
-import type { StaffResponse } from '@bookly/shared';
+import type { OverrideResponse, StaffResponse, TimeOffResponse, WeeklyShift } from '@bookly/shared';
 import type { StaffColor } from '@/components/calendar/staff-colors';
 
 export interface StaffMember extends StaffResponse {
@@ -25,4 +25,33 @@ export interface StaffChoices {
   businessId: string;
   services: ServiceChoice[];
   logins: LoginChoice[];
+}
+
+export interface OverrideItem extends OverrideResponse {
+  /** Such as "Thu 24 December" */
+  days: string;
+  /** Such as "09:00–13:00". Empty for a free day. */
+  times: string;
+}
+
+/** Also a holiday of the whole business. */
+export interface TimeOffItem extends TimeOffResponse {
+  /** Such as "28 – 30 December" */
+  days: string;
+  /** Such as "3 days" or "14:00–16:00" */
+  length: string;
+}
+
+export interface TimeOffRequest extends TimeOffItem {
+  staffId: string;
+  staffName: string;
+}
+
+export interface Schedule {
+  /** Where the business is, such as 2026-12-28 */
+  today: string;
+  hours: WeeklyShift[];
+  overrides: OverrideItem[];
+  timeOff: TimeOffItem[];
+  holidays: TimeOffItem[];
 }

@@ -4,6 +4,8 @@ export * from './image.js';
 export * from './invitations.js';
 export * from './members.js';
 export * from './profile.js';
+export * from './schedules.js';
 export * from './service-categories.js';
 export * from './services.js';
 export * from './staff.js';
+export * from './time-off.js';

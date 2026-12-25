@@ -22,6 +22,9 @@ import { ServiceTile } from '@/components/booking/service-tile';
 import { StaffOption } from '@/components/booking/staff-option';
 import { TimeTile } from '@/components/booking/time-tile';
 import { CalendarGrid } from '@/components/calendar/calendar-grid';
+import { toDayHours, type DayHours } from '@/components/schedule/day-hours';
+import { DayRow, DayRowScale } from '@/components/schedule/day-row';
+import { DayTimeline, HourScale } from '@/components/schedule/day-timeline';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -37,6 +40,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { DatePicker } from '@/components/ui/date-picker';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -46,11 +50,13 @@ import { Notice } from '@/components/ui/notice';
 import { Panel } from '@/components/ui/panel';
 import { PasswordInput } from '@/components/ui/password-input';
 import { Progress } from '@/components/ui/progress';
+import { SaveBar } from '@/components/ui/save-bar';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
+import { TimeInput } from '@/components/ui/time-input';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { BusinessHeader } from '@/components/booking/business-header';
 import { CheckboxGroup } from '@/components/ui/checkbox-group';
@@ -154,6 +160,7 @@ export function Gallery() {
       <BookingExamples />
       <ButtonExamples />
       <FormExamples />
+      <ScheduleExamples />
       <FeedbackExamples />
       <OverlayExamples />
       <CalendarExamples />
@@ -345,8 +352,65 @@ function ButtonExamples() {
   );
 }
 
+const dayWindow = { startMin: 480, endMin: 1200 };
+const exampleDays: Record<string, DayHours> = {
+  Monday: toDayHours([
+    { startMin: 540, endMin: 750 },
+    { startMin: 795, endMin: 1080 },
+  ]),
+  Wednesday: {
+    ...toDayHours([{ startMin: 540, endMin: 1080 }]),
+    breaks: [{ start: '13:30', end: '13:00' }],
+  },
+  Friday: { ...toDayHours([{ startMin: 540, endMin: 1080 }]), end: '08:00' },
+  Saturday: toDayHours([{ startMin: 570, endMin: 930 }]),
+  Sunday: toDayHours([]),
+};
+
+function ScheduleExamples() {
+  const [week, setWeek] = useState(exampleDays);
+  return (
+    <Section title="Working hours">
+      <Panel title="Weekly hours">
+        <DayRowScale window={dayWindow} />
+        <ul className="flex flex-col gap-gutter-sm">
+          {Object.entries(week).map(([name, day]) => (
+            <DayRow
+              key={name}
+              {...{ name, day, window: dayWindow }}
+              onChange={(next) => setWeek({ ...week, [name]: next })}
+            />
+          ))}
+        </ul>
+      </Panel>
+      <Example title="Only to read">
+        <div className="px-gutter-lg">
+          <HourScale window={dayWindow} />
+          <DayTimeline
+            shifts={[
+              { startMin: 600, endMin: 630 },
+              { startMin: 660, endMin: 900 },
+            ]}
+            window={dayWindow}
+          />
+        </div>
+      </Example>
+      <Example title="A bar with changes, and after a mistake">
+        <SaveBar onSave={() => {}} onDiscard={() => {}} />
+        <SaveBar
+          isDisabled
+          error="Something went wrong on our side. Try again in a moment."
+          onSave={() => {}}
+          onDiscard={() => {}}
+        />
+      </Example>
+    </Section>
+  );
+}
+
 function FormExamples() {
   const [color, setColor] = useState('#1d4ed8');
+  const [date, setDate] = useState('2026-12-28');
   return (
     <Section title="Forms">
       <div className="grid gap-panel-gap rounded-panel bg-surface-container-lowest p-panel-pad sm:grid-cols-2">
@@ -381,6 +445,30 @@ function FormExamples() {
             </Select>
           )}
         </Field>
+        <Field label="First day">
+          {(control) => (
+            <DatePicker
+              {...control}
+              label="First day"
+              today="2026-12-20"
+              value={date}
+              onChange={setDate}
+            />
+          )}
+        </Field>
+        <Field label="Last day" error="Choose the first day or a later one.">
+          {(control) => (
+            <DatePicker
+              {...control}
+              label="Last day"
+              today="2026-12-20"
+              min="2026-12-15"
+              value=""
+              onChange={() => {}}
+            />
+          )}
+        </Field>
+        <Field label="Start">{(control) => <TimeInput {...control} defaultValue="09:00" />}</Field>
         <Field label="Password" description="Use 8 to 72 characters.">
           {(control) => <PasswordInput {...control} autoComplete="off" defaultValue="example" />}
         </Field>

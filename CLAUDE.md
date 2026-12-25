@@ -28,7 +28,7 @@ Check the official docs for the installed version of Prisma, Supabase, Stripe, A
 1. **PostgreSQL prevents double bookings.** Never remove or weaken `appointments_no_overlap`, or replace it with a check in code. Handle error `23P01` as `SLOT_TAKEN`.
 2. **Tenant tables only through `withTenant()`.** The app connects as `bookly_app`, never as an owner, superuser or service role. Every tenant table has `tenant_id`, RLS and composite foreign keys. New `SECURITY DEFINER` functions need approval.
 3. **One booking service.** The page, dashboard and assistant all use `packages/domain`. Appointment status changes only through its state machine.
-4. **Time.** Store appointments in UTC and working hours in local time with the business time zone. No date arithmetic on raw `Date` objects. `packages/scheduling` never reads the clock; pass `now` in.
+4. **Time.** Store appointments in UTC and working hours in local time with the business time zone. Dates without a time are text such as `2026-12-28`, see `dates.ts` in `packages/shared`. No date arithmetic on raw `Date` objects. `packages/scheduling` never reads the clock; pass `now` in.
 5. **Money.** Integer minor units with a currency. Decimals come from `currencyDigits()` in `packages/shared`, never from `Intl`. Only a verified webhook confirms a payment.
 6. **Everything external is idempotent.** Webhooks, refunds, emails and booking creation must be safe to repeat. Never call an external service inside a database transaction.
 7. **The assistant cannot commit changes.** Its tools read or propose. Only the customer's confirm request executes. The tenant and customer identity come from the server, never from the model. The insights chat uses fixed read-only tools that return totals, never model-written SQL.
@@ -61,7 +61,7 @@ Check the official docs for the installed version of Prisma, Supabase, Stripe, A
 - Use design tokens only, never raw colour values in components.
 - shadcn/ui provides behaviour and structure, not the look. Restyle each component to match the mocks as soon as it is added: height, radius, selected state, no borders or shadows. Never ship the default style. Add components only when needed, and do not use shadcn blocks or page templates.
 - Every component is shown in every state on `/dev/components` (development only). Add new ones there and to `apps/web/e2e/components.spec.ts`.
-- Page sections are a `Panel`, list entries a `ListRow`, forms a `Form` (in modals `ModalForm`). Fields are grey because they are on white panels. Server Actions that change something use `runChange` from `@/lib/api/run-change`.
+- Page sections are a `Panel`, list entries a `ListRow`, forms a `Form` (in modals `ModalForm`). Fields are grey because they are on white panels. Dates are chosen with `DatePicker`, never with the browser's own field. Server Actions that change something use `runChange` from `@/lib/api/run-change`.
 - Build modals from `Modal`, `ModalHeader`, `ModalForm` and `ModalFooter` in `components/ui/modal.tsx`, with `useSaveAction` for forms, and questions from `ConfirmDialog`. Never use `Dialog` directly.
 - Join classes with `cn` from `@/lib/cn`, not from the `cn` package: ours knows our token names.
 - `docs/design/tokens.css` is the only theme. When `shadcn init` or `add` generates colours, radii or a dark theme, delete them.

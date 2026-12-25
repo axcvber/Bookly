@@ -42,7 +42,9 @@ Behaviour and corrections that the mocks do not show. Where a mock and this file
 
 ## Schedule editor
 
-- Breaks have editable start and end fields, plus "Add break" and remove.
+- Breaks have editable start and end fields, plus "Add break" and remove. They are behind a button with their number, such as "Breaks 2", and open below it, under the hours of the day. A break with a mistake opens the list by itself.
+- The bars have an hour scale above them, and each block says how long it is. This replaces the thin bars of the mock.
+- The page behind the save bar is dimmed, so that it is not missed.
 - Save is disabled while any error exists. The save bar sticks to the bottom of the window.
 - If new hours or time off overlap existing appointments, list them before saving. Never cancel them automatically.
 - Add a link back to the staff list.

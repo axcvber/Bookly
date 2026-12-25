@@ -16,7 +16,10 @@ export type DomainErrorCode =
   | 'CURRENCY_CHANGED'
   | 'PRICE_TOO_HIGH'
   | 'STAFF_NOT_FOUND'
-  | 'LOGIN_TAKEN';
+  | 'LOGIN_TAKEN'
+  | 'TIME_OFF_NOT_FOUND'
+  | 'TIME_OFF_DECIDED'
+  | 'DATE_IN_PAST';
 
 /** A rule was broken. The message is safe to show to the user. */
 export class DomainError extends Error {

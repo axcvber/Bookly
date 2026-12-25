@@ -39,6 +39,14 @@ const service = (tenantId: string) => ({
 
 const person = (tenantId: string) => ({ tenantId, name: 'Maren', position: 1 });
 
+const day = new Date('2026-12-28');
+const shift = (tenantId: string, staffId: string = randomUUID()) => ({
+  ...{ tenantId, staffId, startMin: 540, endMin: 1020 },
+});
+const holiday = (tenantId: string) => ({
+  ...{ tenantId, startsOn: day, endsOn: day, status: 'approved' as const },
+});
+
 beforeAll(async () => {
   for (const { tenantId, userId } of [a, b]) {
     await auth.$executeRaw`insert into auth.users (id) values (${userId}::uuid)`;
@@ -51,6 +59,9 @@ beforeAll(async () => {
       const { id: serviceId } = await tx.service.create({ data: service(tenantId) });
       const { id: staffId } = await tx.staff.create({ data: person(tenantId) });
       await tx.staffService.create({ data: { tenantId, staffId, serviceId } });
+      await tx.workingHours.create({ data: { ...shift(tenantId, staffId), weekday: 1 } });
+      await tx.scheduleOverride.create({ data: { ...shift(tenantId, staffId), date: day } });
+      await tx.timeOff.create({ data: holiday(tenantId) });
     });
   }
 });
@@ -128,6 +139,24 @@ const tables: Record<string, TableCase> = {
         data: { tenantId, staffId: randomUUID(), serviceId: randomUUID() },
       }),
   },
+  working_hours: {
+    tenantIds: async (tx: TenantTx) =>
+      (await tx.workingHours.findMany()).map((row) => row.tenantId),
+    insert: (tx: TenantTx, tenantId: string) =>
+      tx.workingHours.create({ data: { ...shift(tenantId), weekday: 1 } }),
+  },
+  schedule_overrides: {
+    tenantIds: async (tx: TenantTx) =>
+      (await tx.scheduleOverride.findMany()).map((row) => row.tenantId),
+    insert: (tx: TenantTx, tenantId: string) =>
+      tx.scheduleOverride.create({ data: { ...shift(tenantId), date: day } }),
+  },
+  time_off: {
+    tenantIds: async (tx: TenantTx) => (await tx.timeOff.findMany()).map((row) => row.tenantId),
+    insert: (tx: TenantTx, tenantId: string) => tx.timeOff.create({ data: holiday(tenantId) }),
+    update: (tx: TenantTx, tenantId: string) =>
+      tx.timeOff.updateMany({ where: { tenantId }, data: { reason: 'x' } }),
+  },
   audit_log: {
     tenantIds: async (tx: TenantTx) =>
       (await tx.auditLogEntry.findMany()).map((row) => row.tenantId),
@@ -172,8 +201,11 @@ it("cannot delete another tenant's rows", async () => {
     await tx.invitation.deleteMany({ where: { tenantId: b.tenantId } }),
     await tx.serviceCategory.deleteMany({ where: { tenantId: b.tenantId } }),
     await tx.staffService.deleteMany({ where: { tenantId: b.tenantId } }),
+    await tx.workingHours.deleteMany({ where: { tenantId: b.tenantId } }),
+    await tx.scheduleOverride.deleteMany({ where: { tenantId: b.tenantId } }),
+    await tx.timeOff.deleteMany({ where: { tenantId: b.tenantId } }),
   ]);
-  expect(deleted).toEqual([{ count: 0 }, { count: 0 }, { count: 0 }, { count: 0 }]);
+  expect(deleted).toEqual(deleted.map(() => ({ count: 0 })));
 });
 
 it('cannot move a row to another tenant', async () => {
@@ -330,6 +362,69 @@ describe('rules on the data', () => {
       const { userId, find } = await withLogin();
       await auth.$executeRaw`delete from auth.users where id = ${userId}::uuid`;
       expect(await find()).toMatchObject({ tenantId: a.tenantId, membershipId: null });
+    });
+  });
+
+  describe('schedules', () => {
+    const staffOf = (tenantId: string) =>
+      db.withTenant(tenantId, async (tx) => (await tx.staff.findFirstOrThrow()).id);
+
+    it.each([
+      ['weekday 0', { weekday: 0 }, /working_hours_weekday/],
+      ['weekday 8', { weekday: 8 }, /working_hours_weekday/],
+      ['an end before the start', { endMin: 539 }, /working_hours_times/],
+      ['no length', { endMin: 540 }, /working_hours_times/],
+      ['a start before midnight', { startMin: -1 }, /working_hours_times/],
+      ['an end after midnight', { endMin: 1441 }, /working_hours_times/],
+      ['the same start twice', { weekday: 1 }, /[Uu]nique constraint/],
+    ])('refuse weekly hours with %s', async (_name, change, error) => {
+      const data = { ...shift(a.tenantId, await staffOf(a.tenantId)), weekday: 2, ...change };
+      const create = db.withTenant(a.tenantId, (tx) => tx.workingHours.create({ data }));
+      await expect(create).rejects.toThrow(error);
+    });
+
+    it.each([
+      ['a closed day with hours', { closed: true }],
+      ['an open day without hours', { startMin: null, endMin: null }],
+      ['only a start', { endMin: null }],
+      ['an end before the start', { endMin: 1 }],
+      ['an end after midnight', { endMin: 1441 }],
+    ])('refuse an override with %s', async (_name, change) => {
+      const data = { ...shift(a.tenantId, await staffOf(a.tenantId)), date: day, ...change };
+      const create = db.withTenant(a.tenantId, (tx) => tx.scheduleOverride.create({ data }));
+      await expect(create).rejects.toThrow(/schedule_overrides_times/);
+    });
+
+    it.each([
+      ['a last day before the first', { endsOn: new Date('2026-12-27') }, /time_off_dates/],
+      ['only a start', { startMin: 540 }, /time_off_times/],
+      ['only an end', { endMin: 540 }, /time_off_times/],
+      ['an end before the start', { startMin: 540, endMin: 530 }, /time_off_times/],
+      [
+        'hours over several days',
+        { startMin: 540, endMin: 600, endsOn: new Date('2026-12-29') },
+        /time_off_times/,
+      ],
+      ['an empty reason', { reason: '' }, /time_off_reason_length/],
+      ['a long reason', { reason: 'x'.repeat(201) }, /time_off_reason_length/],
+      ['a holiday that waits', { status: 'pending' as const }, /time_off_holiday_approved/],
+    ])('refuse time off with %s', async (_name, change, error) => {
+      const data = { ...holiday(a.tenantId), ...change };
+      const create = db.withTenant(a.tenantId, (tx) => tx.timeOff.create({ data }));
+      await expect(create).rejects.toThrow(error);
+    });
+
+    it('cannot belong to staff of another business', async () => {
+      const foreign = await staffOf(b.tenantId);
+      const row = shift(a.tenantId, foreign);
+      const attempts = [
+        (tx: TenantTx) => tx.workingHours.create({ data: { ...row, weekday: 3 } }),
+        (tx: TenantTx) => tx.scheduleOverride.create({ data: { ...row, date: day } }),
+        (tx: TenantTx) => tx.timeOff.create({ data: { ...holiday(a.tenantId), staffId: foreign } }),
+      ];
+      for (const attempt of attempts) {
+        await expect(db.withTenant<unknown>(a.tenantId, attempt)).rejects.toThrow(/[Ff]oreign key/);
+      }
     });
   });
 

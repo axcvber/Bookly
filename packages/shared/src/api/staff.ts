@@ -29,9 +29,15 @@ export const staffResponseSchema = z.object({
   active: z.boolean(),
   /** Also of archived services. */
   serviceIds: z.array(z.uuid()),
+  /** Whether they have any weekly hours. */
+  hasHours: z.boolean(),
 });
 export type StaffResponse = z.output<typeof staffResponseSchema>;
 
 /** In the order of the calendar. */
 export const staffListResponseSchema = z.object({ staff: z.array(staffResponseSchema) });
 export type StaffListResponse = z.output<typeof staffListResponseSchema>;
+
+/** The profile that belongs to the login, if there is one. */
+export const ownStaffResponseSchema = z.object({ staff: staffResponseSchema.nullable() });
+export type OwnStaffResponse = z.output<typeof ownStaffResponseSchema>;

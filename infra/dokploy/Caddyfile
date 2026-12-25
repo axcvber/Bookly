@@ -2,6 +2,7 @@
 	admin off
 }
 
+# For our own apps, inside the private network: all of Supabase Auth.
 :8000 {
 	handle_path /auth/v1/* {
 		reverse_proxy bookly-auth:9999
@@ -9,5 +10,22 @@
 	handle_path /email-templates/* {
 		root /srv
 		file_server
+	}
+}
+
+# For the internet: only what signing in with Google needs. The addresses are
+# fixed here, because a path such as /auth/v1/callback%2f..%2fadmin gets past the
+# rules of Traefik.
+:8001 {
+	handle /auth/v1/authorize {
+		rewrite /authorize
+		reverse_proxy bookly-auth:9999
+	}
+	handle /auth/v1/callback {
+		rewrite /callback
+		reverse_proxy bookly-auth:9999
+	}
+	handle {
+		respond 404
 	}
 }

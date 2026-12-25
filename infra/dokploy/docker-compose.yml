@@ -123,7 +123,7 @@ services:
     logging: *logging
 
   # Puts Supabase Auth under /auth/v1, where its client library expects it, and
-  # hands it our email templates.
+  # hands it our email templates. Port 8000 is for our apps, 8001 for the internet.
   bookly-auth-proxy:
     <<: *app
     image: ghcr.io/axcvber/bookly-auth-proxy:${IMAGE_TAG:-main}

@@ -15,17 +15,17 @@ One Compose app with everything Bookly needs. After CI passes on `main`, `.githu
    | Service             | Path                 | Port |
    | ------------------- | -------------------- | ---- |
    | `bookly-web`        | `/`                  | 3000 |
-   | `bookly-auth-proxy` | `/auth/v1/authorize` | 8000 |
-   | `bookly-auth-proxy` | `/auth/v1/callback`  | 8000 |
+   | `bookly-auth-proxy` | `/auth/v1/authorize` | 8001 |
+   | `bookly-auth-proxy` | `/auth/v1/callback`  | 8001 |
 
-   Never add `/auth/v1` as a whole. Browsers only need these two addresses, for signing in with Google.
+   Never use port 8000 here: it opens all of Supabase Auth. Port 8001 only knows these two addresses, for signing in with Google.
 
 8. **Deploy** once by hand.
 9. **Automatic deployments.** Add these secrets to the repository on GitHub: `DOKPLOY_DEPLOY_URL` (the webhook address of this app), `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` (the service token that passes Cloudflare Access).
 
 ## Going back to an older version
 
-Set `IMAGE_TAG` to `sha-<first 7 characters of the commit>` and deploy. Migrations always work with the previous version, so the database stays as it is. Set it back to `main` afterwards.
+Add `IMAGE_TAG=sha-<first 7 characters of the commit>` to the Environment tab and deploy. Migrations always work with the previous version, so the database stays as it is. Remove the line afterwards: while it is there, new pushes do not change the apps.
 
 ## Looking into the database
 

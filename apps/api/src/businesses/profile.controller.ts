@@ -45,7 +45,7 @@ export class ProfileController {
     roles: ['owner', 'admin'],
     response: profileResponseSchema,
     hasInput: true,
-    errors: ['SLUG_TAKEN'],
+    errors: ['SLUG_TAKEN', 'PRICE_TOO_HIGH'],
   })
   update(
     @CurrentUser() user: AuthenticatedUser,

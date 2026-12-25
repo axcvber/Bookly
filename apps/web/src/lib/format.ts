@@ -1,13 +1,22 @@
+import { currencyDigits } from '@bookly/shared';
+
 /** A price from minor units: 8500 EUR → €85, 8550 EUR → €85.50, 850 JPY → ¥850. */
 export function formatMoney(minor: number, currency: string, locale: string): string {
+  const digits = currencyDigits(currency);
   const format = new Intl.NumberFormat(locale, {
     style: 'currency',
     currency,
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
     trailingZeroDisplay: 'stripIfInteger',
   });
-  // Not every currency has two decimals.
-  const digits = format.resolvedOptions().maximumFractionDigits ?? 2;
   return format.format(minor / 10 ** digits);
+}
+
+/** How long something takes: 45 min, 1 h, 1 h 30 min */
+export function formatDuration(minutes: number): string {
+  const [hours, rest] = [Math.floor(minutes / 60), minutes % 60];
+  return [hours && `${hours} h`, (rest || !hours) && `${rest} min`].filter(Boolean).join(' ');
 }
 
 /** Minutes after midnight on the wall clock: 795 → 13:15, or 1:15 PM. */

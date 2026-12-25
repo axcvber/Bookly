@@ -5,7 +5,11 @@ import { startApi, type HttpMethod, type TestApi } from './api.js';
 const publicRoutes = ['GET /health'];
 
 /** Changes something without needing a body. */
-const withoutBody = ['POST /businesses/{tenantId}/leave'];
+const withoutBody = [
+  'POST /businesses/{tenantId}/leave',
+  'POST /businesses/{tenantId}/services/{serviceId}/archive',
+  'POST /businesses/{tenantId}/services/{serviceId}/restore',
+];
 
 interface Operation {
   summary?: string;
@@ -41,16 +45,26 @@ describe('every route', () => {
       'DELETE /businesses/{tenantId}/images/{kind}',
       'DELETE /businesses/{tenantId}/invitations/{invitationId}',
       'DELETE /businesses/{tenantId}/members/{memberId}',
+      'DELETE /businesses/{tenantId}/service-categories/{categoryId}',
       'GET /businesses/{tenantId}/invitations',
       'GET /businesses/{tenantId}/members',
       'GET /businesses/{tenantId}/profile',
+      'GET /businesses/{tenantId}/services',
       'GET /health',
       'GET /me',
       'PATCH /businesses/{tenantId}/members/{memberId}',
       'PATCH /businesses/{tenantId}/profile',
+      'PATCH /businesses/{tenantId}/service-categories/{categoryId}',
+      'PATCH /businesses/{tenantId}/services/{serviceId}',
       'POST /businesses',
       'POST /businesses/{tenantId}/invitations',
       'POST /businesses/{tenantId}/leave',
+      'POST /businesses/{tenantId}/service-categories',
+      'POST /businesses/{tenantId}/service-categories/{categoryId}/move',
+      'POST /businesses/{tenantId}/services',
+      'POST /businesses/{tenantId}/services/{serviceId}/archive',
+      'POST /businesses/{tenantId}/services/{serviceId}/move',
+      'POST /businesses/{tenantId}/services/{serviceId}/restore',
       'POST /invitations/accept',
       'PUT /businesses/{tenantId}/images/{kind}',
     ]);

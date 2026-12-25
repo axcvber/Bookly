@@ -31,7 +31,7 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 **Goal:** a business can enter everything needed to take bookings.
 
 - [x] **2.1 Business profile.** Slug, time zone, currency, logo and cover photo upload to Cloudflare R2, accent colour, contact details. First check that the same S3 code works with R2 and with the local Supabase Storage.
-- [ ] **2.2 Services.** Create, edit, archive, prices in minor units, durations, buffers. Decide what happens to prices when the currency changes.
+- [x] **2.2 Services.** Create, edit, archive, categories, own order, prices in minor units, durations, buffers. When the currency changes, prices keep their numbers. The payment mode comes in 5.3.
 - [ ] **2.3 Staff.** Profiles, photo (R2), optional login, assigned services.
 - [ ] **2.4 Schedules.** Weekly hours with breaks, date overrides, time off, business holidays. Design: `schedule-desktop`.
 - [ ] **2.5 Policies.** Slot interval, minimum notice, maximum days ahead, cancellation and reschedule rules.
@@ -79,7 +79,7 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 
 - [ ] **5.1 Webhook base.** Separate endpoints for Connect and Billing, signature checks, `stripe_events`, idempotent jobs.
 - [ ] **5.2 Connect onboarding.** Connect a test account, show its status, block paid services until it is ready.
-- [ ] **5.3 Paid bookings.** Deposit and full payment, hold countdown, confirmation by webhook only. Diagram: paid booking flow.
+- [ ] **5.3 Paid bookings.** Payment mode and deposit per service (new columns and form fields). Deposit and full payment, hold countdown, confirmation by webhook only. Diagram: paid booking flow.
 - [ ] **5.4 Failure cases.** Failed payment, abandoned payment, late payment, duplicate and out-of-order events.
 - [ ] **5.5 Refunds.** Policy-based and manual refunds, with emails.
 - [ ] **5.6 Subscriptions.** Free, Pro and Business. Checkout, Customer Portal, switching between paid plans, failed renewals, cancellation.

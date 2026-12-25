@@ -8,7 +8,9 @@ import {
 } from '@bookly/shared';
 import { DomainError } from './errors.js';
 import { readImage, type ImageInfo } from './image.js';
+import { lockBusiness } from './lock.js';
 import type { Actor } from './members.js';
+import { convertPrices } from './services.js';
 
 export type Profile = Omit<ProfileResponse, 'logoUrl' | 'coverUrl'> & {
   logoKey: string | null;
@@ -38,7 +40,12 @@ export async function updateProfile(
       const changed = names.filter((name) => input[name] !== before[name]);
       if (changed.length === 0) return before;
       const after = await tx.tenant.update({ where: { id: tenantId }, data: input });
-      await audit(tx, actor, 'business.profile_changed', changed);
+      await audit(tx, actor, 'business.profile_changed', { fields: changed });
+      if (changed.includes('currency')) {
+        const change = { from: before.currency, to: after.currency };
+        const prices = await convertPrices(tx, tenantId, change.from, change.to);
+        await audit(tx, actor, 'business.currency_changed', { ...change, prices });
+      }
       return toProfile(after);
     });
   } catch (error) {
@@ -82,7 +89,7 @@ export async function setImage(
 
 /** Two people saving at once run one after another, so no old file is missed. */
 async function lockProfile(tx: TenantTx, tenantId: string): Promise<Profile> {
-  await tx.$queryRaw`select id from app.tenants where id = ${tenantId}::uuid for no key update`;
+  await lockBusiness(tx, tenantId);
   const tenant = await tx.tenant.findUnique({ where: { id: tenantId } });
   if (!tenant) throw notFound();
   return toProfile(tenant);
@@ -90,15 +97,20 @@ async function lockProfile(tx: TenantTx, tenantId: string): Promise<Profile> {
 
 const notFound = () => new DomainError('BUSINESS_NOT_FOUND', 'This business does not exist.');
 
-/** Which fields changed, but not their contents. */
-function audit(tx: TenantTx, { tenantId, userId }: Actor, action: string, fields?: string[]) {
+/** Which fields changed, but never contact details. */
+function audit(
+  tx: TenantTx,
+  { tenantId, userId }: Actor,
+  action: string,
+  data: Record<string, string | number | string[]> = {},
+) {
   return tx.auditLogEntry.create({
     data: {
       tenantId,
       actor: `user:${userId}`,
       action,
       target: `tenant:${tenantId}`,
-      ...(fields && { data: { fields } }),
+      data,
     },
   });
 }

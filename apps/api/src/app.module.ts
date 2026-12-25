@@ -14,6 +14,7 @@ import { HealthModule } from './health/health.module.js';
 import { InvitationsModule } from './invitations/invitations.module.js';
 import { MeModule } from './me/me.module.js';
 import { MembersModule } from './members/members.module.js';
+import { ServicesModule } from './services/services.module.js';
 
 const validationPipe = new StandardSchemaValidationPipe({
   exceptionFactory: (issues) =>
@@ -35,6 +36,7 @@ const validationPipe = new StandardSchemaValidationPipe({
     BusinessesModule,
     InvitationsModule,
     MembersModule,
+    ServicesModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: ErrorsFilter },

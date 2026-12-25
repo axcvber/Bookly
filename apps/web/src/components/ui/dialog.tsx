@@ -6,8 +6,8 @@ import { XIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
 
+/** Only the parts and their look. Build modals from modal.tsx or confirm-dialog.tsx. */
 const Dialog = DialogPrimitive.Root;
-const DialogTrigger = DialogPrimitive.Trigger;
 const DialogClose = DialogPrimitive.Close;
 
 function DialogContent({ className, children, ...props }: DialogPrimitive.Popup.Props) {
@@ -48,21 +48,17 @@ function DialogDescription({ className, ...props }: DialogPrimitive.Description.
   );
 }
 
+/** Closing on the left, the action on the right. A single button is on the right. */
 function DialogFooter({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div
-      className={cn('flex flex-col-reverse gap-gutter-sm sm:flex-row sm:justify-end', className)}
+      className={cn(
+        'flex flex-col-reverse gap-gutter-sm sm:flex-row sm:justify-between sm:*:only:ml-auto',
+        className,
+      )}
       {...props}
     />
   );
 }
 
-export {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogTitle,
-  DialogTrigger,
-};
+export { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle };

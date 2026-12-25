@@ -15,13 +15,9 @@ import { api } from '@/lib/session';
 
 // As in actions.ts, the ID of the business comes from the page, not the cookie.
 
-export interface ProfileState extends FormState {
-  isSaved?: boolean;
-}
-
 const SLUG_HINT = 'Use letters from a to z, digits and single hyphens, up to 60 characters.';
 
-export async function updateProfile(_state: ProfileState, form: FormData): Promise<ProfileState> {
+export async function updateProfile(_state: FormState, form: FormData): Promise<FormState> {
   const names = Object.keys(updateProfileSchema.shape);
   const values = Object.fromEntries(names.map((name) => [name, text(form, name)]));
   const input = updateProfileSchema.safeParse(values);
@@ -46,6 +42,12 @@ export async function updateProfile(_state: ProfileState, form: FormData): Promi
     if (error.code === 'SLUG_TAKEN') {
       return {
         fields: { slug: 'Another business already uses this address. Choose another one.' },
+        values,
+      };
+    }
+    if (error.code === 'PRICE_TOO_HIGH') {
+      return {
+        fields: { currency: 'One of your prices would be too high in this currency.' },
         values,
       };
     }

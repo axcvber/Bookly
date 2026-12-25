@@ -10,7 +10,11 @@ export type DomainErrorCode =
   | 'INVITATION_USED'
   | 'ALREADY_MEMBER'
   | 'SLUG_TAKEN'
-  | 'IMAGE_NOT_VALID';
+  | 'IMAGE_NOT_VALID'
+  | 'SERVICE_NOT_FOUND'
+  | 'CATEGORY_NOT_FOUND'
+  | 'CURRENCY_CHANGED'
+  | 'PRICE_TOO_HIGH';
 
 /** A rule was broken. The message is safe to show to the user. */
 export class DomainError extends Error {

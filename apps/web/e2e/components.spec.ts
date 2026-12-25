@@ -185,6 +185,19 @@ test('a dialog keeps the focus inside and gives it back', async ({ page }) => {
   await expect(trigger).toBeFocused();
 });
 
+test('a form in a dialog shows its mistakes and can be closed', async ({ page }) => {
+  const trigger = page.getByRole('button', { name: 'Form with a mistake' });
+  await trigger.click();
+  const dialog = page.getByRole('dialog', { name: 'Add a category' });
+  await expect(dialog).toHaveCSS('opacity', '1');
+  await expect(dialog.getByLabel('Name')).toHaveAccessibleDescription(/Enter a name/);
+  await expect(dialog).toContainText('Something went wrong on our side.');
+  expect(await violations(page)).toEqual([]);
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+});
+
 test('the menu works with the keyboard', async ({ page }) => {
   const trigger = page.getByRole('button', { name: 'Atelier Nord' });
   await trigger.focus();

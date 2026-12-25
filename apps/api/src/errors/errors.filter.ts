@@ -23,6 +23,10 @@ export const domainErrorStatus: Record<DomainErrorCode, HttpStatus> = {
   ALREADY_MEMBER: HttpStatus.CONFLICT,
   SLUG_TAKEN: HttpStatus.CONFLICT,
   IMAGE_NOT_VALID: HttpStatus.UNPROCESSABLE_ENTITY,
+  SERVICE_NOT_FOUND: HttpStatus.NOT_FOUND,
+  CATEGORY_NOT_FOUND: HttpStatus.NOT_FOUND,
+  CURRENCY_CHANGED: HttpStatus.CONFLICT,
+  PRICE_TOO_HIGH: HttpStatus.UNPROCESSABLE_ENTITY,
 };
 
 const httpErrors: Partial<Record<number, ErrorResponse>> = {

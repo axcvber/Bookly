@@ -1,5 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import type { BusinessResponse, InvitationResponse, MemberListResponse } from '@bookly/shared';
+import type {
+  BusinessResponse,
+  InvitationResponse,
+  MemberListResponse,
+  ServiceResponse,
+} from '@bookly/shared';
 import { createOpenApiDocument } from '../src/openapi/openapi.js';
 import { png } from './images.js';
 import { startApi, type HttpMethod, type TestApi, type TestUser } from './api.js';
@@ -64,6 +69,22 @@ async function newTeam(): Promise<Team> {
   };
 }
 
+const service = {
+  ...{ name: 'Haircut', categoryId: null, description: null, durationMin: 45 },
+  ...{ bufferBeforeMin: 0, bufferAfterMin: 5, priceMinor: 8500, currency: 'EUR' },
+};
+
+/** The address of a new service or category, which the owner adds. */
+const added =
+  (kind: 'services' | 'service-categories', suffix = '') =>
+  async ({ id, users }: Team) => {
+    const created = await api
+      .call('post', `/businesses/${id}/${kind}`, users.owner.token)
+      .send(service);
+    expect(created.status).toBe(201);
+    return `/${kind}/${(created.body as ServiceResponse).id}${suffix}`;
+  };
+
 /**
  * Every route of a business and what each role gets. A route that is not listed
  * fails the test below, so nobody can add one without deciding who may use it.
@@ -103,6 +124,44 @@ const access: Record<
   'DELETE /images/{kind}': {
     ...{ owner: 200, admin: 200, staff: 403 },
     path: () => '/images/logo',
+  },
+  'GET /services': { owner: 200, admin: 200, staff: 403 },
+  'POST /services': { ...{ owner: 201, admin: 201, staff: 403 }, body: service },
+  'PATCH /services/{serviceId}': {
+    ...{ owner: 200, admin: 200, staff: 403 },
+    path: added('services'),
+    body: service,
+  },
+  'POST /services/{serviceId}/move': {
+    ...{ owner: 204, admin: 204, staff: 403 },
+    path: added('services', '/move'),
+    body: { direction: 'up' },
+  },
+  'POST /services/{serviceId}/archive': {
+    ...{ owner: 204, admin: 204, staff: 403 },
+    path: added('services', '/archive'),
+  },
+  'POST /services/{serviceId}/restore': {
+    ...{ owner: 204, admin: 204, staff: 403 },
+    path: added('services', '/restore'),
+  },
+  'POST /service-categories': {
+    ...{ owner: 201, admin: 201, staff: 403 },
+    body: { name: 'Hair' },
+  },
+  'PATCH /service-categories/{categoryId}': {
+    ...{ owner: 200, admin: 200, staff: 403 },
+    path: added('service-categories'),
+    body: { name: 'Hair' },
+  },
+  'POST /service-categories/{categoryId}/move': {
+    ...{ owner: 204, admin: 204, staff: 403 },
+    path: added('service-categories', '/move'),
+    body: { direction: 'up' },
+  },
+  'DELETE /service-categories/{categoryId}': {
+    ...{ owner: 204, admin: 204, staff: 403 },
+    path: added('service-categories'),
   },
   // The only owner may use it, and is then told why it does not work.
   'POST /leave': { owner: 409, admin: 204, staff: 204 },

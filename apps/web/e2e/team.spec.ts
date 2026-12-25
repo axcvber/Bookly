@@ -103,6 +103,10 @@ test('the link can be copied', async ({ page, context, accounts }) => {
   const { owner } = await newTeam(accounts);
   await openSettings(page, owner);
   await clickUntil(page.getByRole('button', { name: 'Invite someone' }), page.getByRole('dialog'));
+  await field(page, 'Email').fill('nobody');
+  await page.getByRole('button', { name: 'Create link' }).click();
+  await expect(page.getByText('Enter an email address, such as')).toBeVisible();
+  await expect(field(page, 'Email')).toBeFocused();
   await field(page, 'Email').fill(accounts.newEmail());
   await page.getByRole('button', { name: 'Create link' }).click();
   await page.getByRole('button', { name: 'Copy link' }).click();

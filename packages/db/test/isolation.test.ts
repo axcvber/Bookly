@@ -27,6 +27,16 @@ const invitation = (tenantId: string) => ({
 
 const entry = (tenantId: string) => ({ tenantId, actor: 'test', action: 'test', target: 'test' });
 
+const category = (tenantId: string) => ({ tenantId, name: 'Hair', position: 1 });
+
+const service = (tenantId: string) => ({
+  tenantId,
+  name: 'Haircut',
+  durationMin: 45,
+  priceMinor: 8500,
+  position: 1,
+});
+
 beforeAll(async () => {
   for (const { tenantId, userId } of [a, b]) {
     await auth.$executeRaw`insert into auth.users (id) values (${userId}::uuid)`;
@@ -35,6 +45,8 @@ beforeAll(async () => {
       await tx.membership.create({ data: { tenantId, userId, email, role: 'owner' } });
       await tx.invitation.create({ data: invitation(tenantId) });
       await tx.auditLogEntry.create({ data: entry(tenantId) });
+      await tx.serviceCategory.create({ data: category(tenantId) });
+      await tx.service.create({ data: service(tenantId) });
     });
   }
 });
@@ -84,6 +96,20 @@ const tables: Record<string, TableCase> = {
     update: (tx: TenantTx, tenantId: string) =>
       tx.invitation.updateMany({ where: { tenantId }, data: { acceptedAt: new Date() } }),
   },
+  service_categories: {
+    tenantIds: async (tx: TenantTx) =>
+      (await tx.serviceCategory.findMany()).map((row) => row.tenantId),
+    insert: (tx: TenantTx, tenantId: string) =>
+      tx.serviceCategory.create({ data: category(tenantId) }),
+    update: (tx: TenantTx, tenantId: string) =>
+      tx.serviceCategory.updateMany({ where: { tenantId }, data: { name: 'x' } }),
+  },
+  services: {
+    tenantIds: async (tx: TenantTx) => (await tx.service.findMany()).map((row) => row.tenantId),
+    insert: (tx: TenantTx, tenantId: string) => tx.service.create({ data: service(tenantId) }),
+    update: (tx: TenantTx, tenantId: string) =>
+      tx.service.updateMany({ where: { tenantId }, data: { priceMinor: 0 } }),
+  },
   audit_log: {
     tenantIds: async (tx: TenantTx) =>
       (await tx.auditLogEntry.findMany()).map((row) => row.tenantId),
@@ -126,8 +152,9 @@ it("cannot delete another tenant's rows", async () => {
   const deleted = await db.withTenant(a.tenantId, async (tx) => [
     await tx.membership.deleteMany({ where: { tenantId: b.tenantId } }),
     await tx.invitation.deleteMany({ where: { tenantId: b.tenantId } }),
+    await tx.serviceCategory.deleteMany({ where: { tenantId: b.tenantId } }),
   ]);
-  expect(deleted).toEqual([{ count: 0 }, { count: 0 }]);
+  expect(deleted).toEqual([{ count: 0 }, { count: 0 }, { count: 0 }]);
 });
 
 it('cannot move a row to another tenant', async () => {
@@ -175,6 +202,43 @@ describe('rules on the data', () => {
     };
     const { count } = await db.withTenant(a.tenantId, (tx) => tx.tenant.updateMany({ data }));
     expect(count).toBe(1);
+  });
+
+  it.each([
+    ['a service without a name', { name: '' }, /services_name_length/],
+    ['an endless description', { description: 'x'.repeat(501) }, /description_length/],
+    ['an empty description instead of none', { description: '' }, /description_length/],
+    ['a service that takes no time', { durationMin: 0 }, /duration_range/],
+    ['a service longer than a day', { durationMin: 1441 }, /duration_range/],
+    ['a negative buffer before', { bufferBeforeMin: -1 }, /buffer_before_range/],
+    ['an endless buffer after', { bufferAfterMin: 241 }, /buffer_after_range/],
+    ['a negative price', { priceMinor: -1 }, /price_range/],
+    ['an endless price', { priceMinor: 1_000_000_001 }, /price_range/],
+  ])('refuses %s', async (_name, change, error) => {
+    const data = { ...service(a.tenantId), ...change };
+    await expect(db.withTenant(a.tenantId, (tx) => tx.service.create({ data }))).rejects.toThrow(
+      error,
+    );
+  });
+
+  it('refuses a category without a name', async () => {
+    const data = { ...category(a.tenantId), name: '' };
+    await expect(
+      db.withTenant(a.tenantId, (tx) => tx.serviceCategory.create({ data })),
+    ).rejects.toThrow(/service_categories_name_length/);
+  });
+
+  it("refuses a service in another business's category", async () => {
+    const other = await db.withTenant(b.tenantId, (tx) => tx.serviceCategory.findFirstOrThrow());
+    const data = { ...service(a.tenantId), categoryId: other.id };
+    await expect(db.withTenant(a.tenantId, (tx) => tx.service.create({ data }))).rejects.toThrow(
+      /[Ff]oreign key/,
+    );
+  });
+
+  it('never deletes services', async () => {
+    const remove = db.withTenant(a.tenantId, (tx) => tx.service.deleteMany());
+    await expect(remove).rejects.toThrow(/permission denied/);
   });
 
   it('refuses a member who is not a real user', async () => {

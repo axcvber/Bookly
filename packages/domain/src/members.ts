@@ -1,6 +1,7 @@
 import type { Database, MemberRole, TenantTx } from '@bookly/db';
 import type { MemberResponse } from '@bookly/shared';
 import { DomainError } from './errors.js';
+import { lockBusiness } from './lock.js';
 
 /** Who does something, and in which business. */
 export interface Actor {
@@ -71,7 +72,7 @@ async function lockTeam(
   memberId?: string,
   newRole?: MemberRole,
 ): Promise<{ self: Member; target?: Member }> {
-  await tx.$queryRaw`select id from app.tenants where id = ${tenantId}::uuid for no key update`;
+  await lockBusiness(tx, tenantId);
 
   const self = await tx.membership.findUnique({
     where: { tenantId_userId: { tenantId, userId } },

@@ -1,0 +1,160 @@
+'use client';
+
+import { useState } from 'react';
+import type { ServiceCategoryResponse } from '@bookly/shared';
+import { Field } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { Modal, ModalForm, ModalHeader, type ModalControl } from '@/components/ui/modal';
+import { Select } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { useSaveAction } from '@/lib/use-save-action';
+import { saveService } from './actions';
+import type { Service } from './service-list';
+
+interface FormProps {
+  businessId: string;
+  currency: string;
+  categories: ServiceCategoryResponse[];
+  /** Missing for a new one. */
+  service?: Service;
+  onSaved: () => void;
+}
+
+type ServiceDialogProps = ModalControl & Omit<FormProps, 'onSaved'>;
+
+export function ServiceDialog({ open, onOpenChange, returnFocusTo, ...form }: ServiceDialogProps) {
+  return (
+    <Modal {...{ open, onOpenChange, returnFocusTo }} className="sm:max-w-lg">
+      <ServiceForm {...form} onSaved={() => onOpenChange(false)} />
+    </Modal>
+  );
+}
+
+const onCard = 'bg-surface-container';
+
+function ServiceForm({ onSaved, ...props }: FormProps) {
+  // Fixed while the form is open. The price was typed for this currency, and the
+  // API refuses it if the business has changed to another one.
+  const [{ businessId, currency, service }] = useState(props);
+  const { categories } = props;
+  const [state, action, isPending] = useSaveAction(saveService, onSaved);
+  const minutes = { type: 'number', inputMode: 'numeric', min: 0, step: 1 } as const;
+  return (
+    <>
+      <ModalHeader title={service ? 'Edit service' : 'Add a service'} />
+      <ModalForm
+        {...{ state, action, isPending }}
+        submitLabel={service ? 'Save service' : 'Add service'}
+        pendingLabel="Saving…"
+        hidden={{ businessId, currency, serviceId: service?.id ?? '' }}
+      >
+        <Field label="Name" error={state.fields?.['name']}>
+          {(control) => (
+            <Input
+              {...control}
+              name="name"
+              autoComplete="off"
+              maxLength={100}
+              defaultValue={service?.name}
+              className={onCard}
+              required
+            />
+          )}
+        </Field>
+        {categories.length > 0 && (
+          <Field label="Category" error={state.fields?.['categoryId']}>
+            {(control) => (
+              <Select
+                {...control}
+                name="categoryId"
+                defaultValue={service?.categoryId ?? ''}
+                className={onCard}
+              >
+                <option value="">No category</option>
+                {categories.map(({ id, name }) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+        )}
+        <Field
+          label="Description"
+          description="Optional. Customers see it on your booking page."
+          error={state.fields?.['description']}
+        >
+          {(control) => (
+            <Textarea
+              {...control}
+              name="description"
+              maxLength={500}
+              defaultValue={service?.description ?? ''}
+              className={onCard}
+            />
+          )}
+        </Field>
+        <div className="grid items-start gap-gutter-lg sm:grid-cols-2">
+          <Field label="Duration in minutes" error={state.fields?.['durationMin']}>
+            {(control) => (
+              <Input
+                {...control}
+                {...minutes}
+                name="durationMin"
+                defaultValue={service?.durationMin}
+                className={onCard}
+                required
+              />
+            )}
+          </Field>
+          <Field label={`Price in ${currency}`} error={state.fields?.['price']}>
+            {(control) => (
+              <Input
+                {...control}
+                name="price"
+                inputMode="decimal"
+                autoComplete="off"
+                defaultValue={service?.typedPrice}
+                className={onCard}
+                required
+              />
+            )}
+          </Field>
+        </div>
+        <fieldset className="flex flex-col gap-gutter-lg" aria-describedby="buffers">
+          <div className="flex flex-col gap-gutter-xs">
+            <legend className="float-left text-title-md">Time around it</legend>
+            <p id="buffers" className="text-label-md text-on-surface-variant">
+              For preparing or cleaning up. It is kept free, but customers don’t see it.
+            </p>
+          </div>
+          <div className="grid items-start gap-gutter-lg sm:grid-cols-2">
+            <Field label="Minutes before" error={state.fields?.['bufferBeforeMin']}>
+              {(control) => (
+                <Input
+                  {...control}
+                  {...minutes}
+                  name="bufferBeforeMin"
+                  defaultValue={service?.bufferBeforeMin ?? 0}
+                  className={onCard}
+                />
+              )}
+            </Field>
+            <Field label="Minutes after" error={state.fields?.['bufferAfterMin']}>
+              {(control) => (
+                <Input
+                  {...control}
+                  {...minutes}
+                  name="bufferAfterMin"
+                  defaultValue={service?.bufferAfterMin ?? 0}
+                  className={onCard}
+                />
+              )}
+            </Field>
+          </div>
+        </fieldset>
+      </ModalForm>
+    </>
+  );
+}

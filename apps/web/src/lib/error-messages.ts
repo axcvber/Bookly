@@ -18,6 +18,10 @@ const messages: Record<string, string> = {
   ROLE_NOT_ALLOWED: 'Your role does not allow this. It may have changed just now.',
   IMAGE_NOT_VALID: 'This image cannot be used. Try a PNG or JPEG.',
   TOO_LARGE: 'This image is too large. Try a smaller one.',
+  SERVICE_NOT_FOUND: 'This service does not exist any more.',
+  CATEGORY_NOT_FOUND: 'This category does not exist any more. Someone may have deleted it.',
+  CURRENCY_CHANGED:
+    'The currency of the business has changed. Close this form, open it again and check the price.',
   BUSINESS_NOT_FOUND: 'You no longer belong to this business.',
 };
 

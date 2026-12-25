@@ -78,7 +78,9 @@ describe('the profile', () => {
     });
     expect(await business.get()).toEqual(response.body);
 
-    await business.update(business.form);
+    // Only spaces count as empty.
+    const emptied = await business.update({ ...business.form, address: ' ', phone: '  ' });
+    expect(emptied.status).toBe(200);
     expect(await business.get()).toMatchObject({ address: null, phone: null, accentColor: null });
   });
 

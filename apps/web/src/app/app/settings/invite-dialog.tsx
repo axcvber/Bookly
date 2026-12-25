@@ -1,21 +1,17 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import { Button } from '@/components/ui/button';
 import { CopyField } from '@/components/ui/copy-field';
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Notice } from '@/components/ui/notice';
+import {
+  Modal,
+  ModalFooter,
+  ModalForm,
+  ModalHeader,
+  type ModalControl,
+} from '@/components/ui/modal';
 import { Select } from '@/components/ui/select';
-import { keepValues } from '@/lib/submit';
 import { invite } from './actions';
 
 export interface NewLink {
@@ -28,20 +24,11 @@ const abilities: Record<string, string> = {
   admin: 'Manages services, staff, customers, settings and the team, but not owners.',
 };
 
-interface InviteDialogProps {
-  businessId: string;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}
-
-export function InviteDialog({ businessId, open, onOpenChange }: InviteDialogProps) {
+export function InviteDialog({ businessId, ...modal }: ModalControl & { businessId: string }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        {/* Inside, so that it starts empty each time. */}
-        <InviteForm businessId={businessId} />
-      </DialogContent>
-    </Dialog>
+    <Modal {...modal}>
+      <InviteForm businessId={businessId} />
+    </Modal>
   );
 }
 
@@ -54,11 +41,13 @@ function InviteForm(props: { businessId: string }) {
   if (state.invitation) return <LinkMessage {...state.invitation} />;
   return (
     <>
-      <DialogTitle>Invite someone</DialogTitle>
-      <DialogDescription>You get a link to send them yourself.</DialogDescription>
-      {state.error && <Notice tone="error" title={state.error} />}
-      <form action={action} onSubmit={keepValues(action)} className="flex flex-col gap-gutter-lg">
-        <input type="hidden" name="businessId" value={businessId} />
+      <ModalHeader title="Invite someone" description="You get a link to send them yourself." />
+      <ModalForm
+        {...{ state, action, isPending }}
+        submitLabel="Create link"
+        pendingLabel="Creating…"
+        hidden={{ businessId }}
+      >
         <Field label="Email" error={state.fields?.['email']}>
           {(control) => (
             <Input
@@ -86,46 +75,36 @@ function InviteForm(props: { businessId: string }) {
             </Select>
           )}
         </Field>
-        <DialogFooter>
-          <DialogClose render={<Button variant="neutral" />}>Go back</DialogClose>
-          <Button type="submit" pendingLabel={isPending && 'Creating…'}>
-            Create link
-          </Button>
-        </DialogFooter>
-      </form>
+      </ModalForm>
     </>
   );
 }
 
-interface LinkDialogProps {
+interface LinkDialogProps extends ModalControl {
   /** Stays while the dialog closes, so that it does not empty first. */
   link: NewLink | undefined;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
 }
 
 /** For a link that replaces an earlier one. */
-export function LinkDialog({ link, open, onOpenChange }: LinkDialogProps) {
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>{link && <LinkMessage {...link} />}</DialogContent>
-    </Dialog>
-  );
+export function LinkDialog({ link, ...modal }: LinkDialogProps) {
+  return <Modal {...modal}>{link && <LinkMessage {...link} />}</Modal>;
 }
 
 function LinkMessage({ url, email }: NewLink) {
   return (
     <>
-      <DialogTitle>Send this link</DialogTitle>
-      <DialogDescription className="wrap-anywhere">
-        It works once, for 7 days, and only for{' '}
-        <strong className="text-body-strong text-on-surface">{email}</strong>. Copy it now: we
-        cannot show it again.
-      </DialogDescription>
+      <ModalHeader
+        title="Send this link"
+        description={
+          <>
+            It works once, for 7 days, and only for{' '}
+            <strong className="text-body-strong text-on-surface">{email}</strong>. Copy it now: we
+            cannot show it again.
+          </>
+        }
+      />
       <CopyField label="Invitation link" value={url} copyLabel="Copy link" />
-      <DialogFooter>
-        <DialogClose render={<Button variant="neutral" />}>Done</DialogClose>
-      </DialogFooter>
+      <ModalFooter closeLabel="Done" />
     </>
   );
 }

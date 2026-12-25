@@ -4,4 +4,6 @@ export * from './api/auth.js';
 export * from './api/businesses.js';
 export * from './api/invitations.js';
 export * from './api/members.js';
+export * from './api/services.js';
 export * from './logging.js';
+export * from './money.js';

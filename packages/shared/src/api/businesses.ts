@@ -14,16 +14,18 @@ function isTimeZone(value: string): boolean {
 
 const currencies = new Set(Intl.supportedValuesOf('currency'));
 
+export const currencySchema = z
+  .string()
+  .refine((value) => currencies.has(value), 'must be an ISO 4217 code, such as EUR')
+  .meta({ example: 'EUR' });
+
 export const createBusinessSchema = z.object({
   name: z.string().trim().min(1).max(100),
   timezone: z
     .string()
     .refine(isTimeZone, 'must be an IANA time zone, such as Europe/Copenhagen')
     .meta({ example: 'Europe/Copenhagen' }),
-  currency: z
-    .string()
-    .refine((value) => currencies.has(value), 'must be an ISO 4217 code, such as EUR')
-    .meta({ example: 'EUR' }),
+  currency: currencySchema,
 });
 export type CreateBusinessInput = z.output<typeof createBusinessSchema>;
 
@@ -55,9 +57,17 @@ export const accentColorSchema = z
   .regex(/^#[0-9a-f]{6}$/, 'must look like #005136')
   .meta({ example: '#005136' });
 
-/** An empty field of a form means that there is no value. */
-const optional = <Schema extends z.ZodType>(schema: Schema) =>
-  z.union([z.literal('').transform(() => null), z.null(), schema]);
+/** A field of a form that is empty, or has only spaces, means that there is no value. */
+export const optional = <Schema extends z.ZodType>(schema: Schema) =>
+  z.union([
+    z
+      .string()
+      .trim()
+      .length(0)
+      .transform(() => null),
+    z.null(),
+    schema,
+  ]);
 
 /** The whole profile, as its form sends it. */
 export const updateProfileSchema = createBusinessSchema.extend({

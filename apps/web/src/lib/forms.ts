@@ -7,6 +7,8 @@ export interface FormState {
   fields?: Record<string, string | undefined>;
   /** React empties the form after an action, so these fill it again. Never a password. */
   values?: Record<string, string>;
+  /** It worked, and the form can close or say so. */
+  isSaved?: boolean;
   /** It worked: open this page with useFreshPage. */
   goTo?: string;
 }

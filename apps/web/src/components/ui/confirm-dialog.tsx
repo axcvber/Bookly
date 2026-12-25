@@ -1,20 +1,11 @@
 'use client';
 
-import { useState, useTransition, type ReactNode, type RefObject } from 'react';
+import { useState, useTransition, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { Modal, ModalFooter, ModalHeader, type ModalControl } from '@/components/ui/modal';
 import { Notice } from '@/components/ui/notice';
 
-interface ConfirmDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+interface ConfirmDialogProps extends ModalControl {
   title: string;
   /** What happens, and whether it can be undone. */
   children: ReactNode;
@@ -25,21 +16,19 @@ interface ConfirmDialogProps {
   variant?: 'default' | 'destructive';
   /** Returns an error to show, or nothing when it worked and the dialog can close. */
   onConfirm: () => Promise<string | undefined>;
-  /** Where the focus goes back to when the button that opened it is gone. */
-  returnFocusTo?: RefObject<HTMLElement | null>;
 }
 
 function ConfirmDialog({
   open,
   onOpenChange,
+  returnFocusTo,
   title,
   children,
   confirmLabel,
   pendingLabel,
-  cancelLabel = 'Go back',
+  cancelLabel = 'Cancel',
   variant = 'destructive',
   onConfirm,
-  returnFocusTo,
 }: ConfirmDialogProps) {
   const [error, setError] = useState<string>();
   const [isPending, startTransition] = useTransition();
@@ -57,19 +46,15 @@ function ConfirmDialog({
     });
 
   return (
-    <Dialog open={open} onOpenChange={change}>
-      <DialogContent {...(returnFocusTo && { finalFocus: returnFocusTo })}>
-        <DialogTitle className="wrap-anywhere">{title}</DialogTitle>
-        <DialogDescription className="wrap-anywhere">{children}</DialogDescription>
-        {error && <Notice tone="error" title={error} />}
-        <DialogFooter>
-          <DialogClose render={<Button variant="neutral" />}>{cancelLabel}</DialogClose>
-          <Button variant={variant} pendingLabel={isPending && pendingLabel} onClick={confirm}>
-            {confirmLabel}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <Modal open={open} onOpenChange={change} returnFocusTo={returnFocusTo}>
+      <ModalHeader title={title} description={children} />
+      {error && <Notice tone="error" title={error} />}
+      <ModalFooter closeLabel={cancelLabel}>
+        <Button variant={variant} pendingLabel={isPending && pendingLabel} onClick={confirm}>
+          {confirmLabel}
+        </Button>
+      </ModalFooter>
+    </Modal>
   );
 }
 

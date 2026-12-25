@@ -40,9 +40,11 @@ model Tenant {
   logoKey      String? @map("logo_key")
   coverKey     String? @map("cover_key")
 
-  memberships Membership[]
-  invitations Invitation[]
-  auditLog    AuditLogEntry[]
+  memberships       Membership[]
+  invitations       Invitation[]
+  serviceCategories ServiceCategory[]
+  services          Service[]
+  auditLog          AuditLogEntry[]
 
   @@map("tenants")
   @@schema("app")
@@ -82,6 +84,50 @@ model Invitation {
 
   @@index([tenantId, email])
   @@map("invitations")
+  @@schema("app")
+}
+
+model ServiceCategory {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenantId  String   @map("tenant_id") @db.Uuid
+  name      String
+  /// Lower comes first. Numbers may be missing.
+  position  Int
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  services Service[]
+
+  /// For composite foreign keys, which keep rows within one business.
+  @@unique([tenantId, id])
+  @@map("service_categories")
+  @@schema("app")
+}
+
+/// Archived, never deleted: old appointments refer to them.
+model Service {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenantId        String   @map("tenant_id") @db.Uuid
+  categoryId      String?  @map("category_id") @db.Uuid
+  name            String
+  description     String?
+  durationMin     Int      @map("duration_min")
+  bufferBeforeMin Int      @default(0) @map("buffer_before_min")
+  bufferAfterMin  Int      @default(0) @map("buffer_after_min")
+  /// In the currency of the business
+  priceMinor      Int      @map("price_minor")
+  /// Within its category. Lower comes first. Numbers may be missing.
+  position        Int
+  /// False means archived.
+  active          Boolean  @default(true)
+
+  tenant   Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  category ServiceCategory? @relation(fields: [tenantId, categoryId], references: [tenantId, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([tenantId, id])
+  @@index([tenantId, categoryId])
+  @@map("services")
   @@schema("app")
 }
 

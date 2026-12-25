@@ -26,6 +26,8 @@ import { removeImage, saveImage, updateProfile } from './profile-actions';
 
 interface ProfileFormProps {
   profile: ProfileResponse;
+  /** How many services have one, also archived. */
+  prices: number;
   timezones: string[];
   currencies: { value: string; label: string }[];
   /** What comes before the slug, such as bookly.example/b/ */
@@ -35,7 +37,13 @@ interface ProfileFormProps {
 const onCard = 'bg-surface-container';
 const groupClass = 'flex min-w-0 flex-col gap-gutter-lg';
 
-export function ProfileForm({ profile, timezones, currencies, addressPrefix }: ProfileFormProps) {
+export function ProfileForm({
+  profile,
+  prices,
+  timezones,
+  currencies,
+  addressPrefix,
+}: ProfileFormProps) {
   const [state, action, isPending] = useActionState(updateProfile, {});
   const initial = (name: keyof ProfileResponse) => state.values?.[name] ?? profile[name] ?? '';
   const [name, setName] = useState(initial('name'));
@@ -43,8 +51,9 @@ export function ProfileForm({ profile, timezones, currencies, addressPrefix }: P
   const [address, setAddress] = useState(initial('address'));
   const [accent, setAccent] = useState(initial('accentColor') || DEFAULT_ACCENT);
   const [isChanged, setIsChanged] = useState(false);
-  // Waits for an answer to whether the web address may change.
-  const [question, setQuestion] = useState<FormData>();
+  // Waits for an answer. It stays while the dialog closes, so that it does not empty first.
+  const [question, setQuestion] = useState<Question>();
+  const [isAsking, setIsAsking] = useState(false);
   const saveButton = useRef<HTMLButtonElement>(null);
   const formElement = useRef<HTMLFormElement>(null);
 
@@ -56,8 +65,15 @@ export function ProfileForm({ profile, timezones, currencies, addressPrefix }: P
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    if (slug.trim().toLowerCase() !== profile.slug) return setQuestion(form);
-    send(form);
+    const currency = String(form.get('currency'));
+    const next = {
+      form,
+      isNewAddress: slug.trim().toLowerCase() !== profile.slug,
+      ...(currency !== profile.currency && prices > 0 && { currency }),
+    };
+    if (!next.isNewAddress && !next.currency) return send(form);
+    setQuestion(next);
+    setIsAsking(true);
   };
   const send = (form: FormData) => {
     setIsChanged(false);
@@ -260,23 +276,49 @@ export function ProfileForm({ profile, timezones, currencies, addressPrefix }: P
         </div>
       </form>
       <ConfirmDialog
-        open={question !== undefined}
-        onOpenChange={() => setQuestion(undefined)}
-        title="Change your web address?"
-        confirmLabel="Change address"
+        open={isAsking}
+        onOpenChange={setIsAsking}
+        {...questionTexts(question)}
         pendingLabel="Saving…"
         variant="default"
         onConfirm={async () => {
-          if (question) send(question);
+          if (question) send(question.form);
           return undefined;
         }}
         returnFocusTo={saveButton}
       >
-        Links to {addressPrefix}
-        {profile.slug} stop working, also on printed cards and in emails you already sent.
+        {question?.isNewAddress && (
+          <span className="block">
+            Links to {addressPrefix}
+            {profile.slug} stop working, also on printed cards and in emails you already sent.
+          </span>
+        )}
+        {question?.currency && (
+          <span className="block not-first:mt-gutter-md">
+            Your prices keep their numbers: 85 {profile.currency} becomes 85 {question.currency}.
+            This changes {prices === 1 ? '1 price' : `${prices} prices`}. Check them on the Services
+            page afterwards.
+          </span>
+        )}
       </ConfirmDialog>
     </section>
   );
+}
+
+interface Question {
+  form: FormData;
+  isNewAddress: boolean;
+  /** Only when it changes and there are prices. */
+  currency?: string;
+}
+
+function questionTexts(question: Question | undefined) {
+  if (!question?.currency) {
+    return { title: 'Change your web address?', confirmLabel: 'Change address' };
+  }
+  return question.isNewAddress
+    ? { title: 'Change your web address and currency?', confirmLabel: 'Change both' }
+    : { title: `Change your currency to ${question.currency}?`, confirmLabel: 'Change currency' };
 }
 
 /** Browsers and servers do not know exactly the same time zones. */

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { formatDate, formatMinutes, formatMoney, formatRange } from './format';
+import { formatDate, formatDuration, formatMinutes, formatMoney, formatRange } from './format';
 
 // Intl separates some parts with special spaces.
 const plain = (text: string) => text.replace(/\s/g, ' ');
@@ -12,8 +12,20 @@ it.each([
   [1234500, 'EUR', 'de-DE', '12.345 €'],
   [850, 'JPY', 'en-US', '¥850'],
   [12500, 'KWD', 'en-US', 'KWD 12.500'],
+  // Node would show no decimals, but the stored price has two.
+  [120000, 'HUF', 'en-GB', 'HUF 1,200'],
+  [120050, 'HUF', 'en-GB', 'HUF 1,200.50'],
 ])('formats %i %s for %s', (minor, currency, locale, expected) => {
   expect(plain(formatMoney(minor, currency, locale))).toBe(expected);
+});
+
+it.each([
+  [0, '0 min'],
+  [45, '45 min'],
+  [60, '1 h'],
+  [95, '1 h 35 min'],
+])('writes %i minutes as %s', (minutes, expected) => {
+  expect(formatDuration(minutes)).toBe(expected);
 });
 
 it('writes times the way the locale does', () => {

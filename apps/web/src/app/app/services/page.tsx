@@ -1,7 +1,8 @@
+import { priceText, serviceListResponseSchema, type ServiceResponse } from '@bookly/shared';
 import type { Metadata } from 'next';
-import { ScissorsIcon } from 'lucide-react';
-import { EmptyPage } from '@/components/dashboard/empty-page';
-import { requireBusiness } from '@/lib/session';
+import { formatDuration, formatMoney } from '@/lib/format';
+import { api, requireBusiness } from '@/lib/session';
+import { ServiceList, type Service } from './service-list';
 
 export const metadata: Metadata = { title: 'Services' };
 
@@ -9,10 +10,42 @@ export const metadata: Metadata = { title: 'Services' };
 export const instant = false;
 
 export default async function ServicesPage() {
-  await requireBusiness('owner', 'admin');
+  const {
+    business: { id },
+  } = await requireBusiness('owner', 'admin');
+  const { currency, categories, services } = await api(`/businesses/${id}/services`, {
+    response: serviceListResponseSchema,
+  });
+  const items = services.map((service) => toItem(service, currency));
+  const active = items.filter((service) => service.active);
   return (
-    <EmptyPage section="Services" icon={ScissorsIcon} title="No services yet">
-      Your services will show here, with prices and durations.
-    </EmptyPage>
+    <ServiceList
+      // After switching the business, nothing may stay open.
+      key={id}
+      businessId={id}
+      currency={currency}
+      categories={categories.map((category) => ({
+        ...category,
+        services: active.filter(({ categoryId }) => categoryId === category.id),
+      }))}
+      others={active.filter(({ categoryId }) => categoryId === null)}
+      archived={items.filter((service) => !service.active)}
+    />
   );
+}
+
+function toItem(service: ServiceResponse, currency: string): Service {
+  const { durationMin, bufferBeforeMin, bufferAfterMin, priceMinor } = service;
+  return {
+    ...service,
+    time: [
+      formatDuration(durationMin),
+      bufferBeforeMin > 0 && `${formatDuration(bufferBeforeMin)} before`,
+      bufferAfterMin > 0 && `${formatDuration(bufferAfterMin)} after`,
+    ]
+      .filter(Boolean)
+      .join(' · '),
+    price: priceMinor === 0 ? 'Free' : formatMoney(priceMinor, currency, 'en-GB'),
+    typedPrice: priceText(priceMinor, currency),
+  };
 }

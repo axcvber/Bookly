@@ -28,15 +28,6 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { CopyField } from '@/components/ui/copy-field';
 import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
@@ -49,6 +40,7 @@ import {
 import { EmptyState } from '@/components/ui/empty-state';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { Modal, ModalFooter, ModalForm, ModalHeader } from '@/components/ui/modal';
 import { Notice } from '@/components/ui/notice';
 import { PasswordInput } from '@/components/ui/password-input';
 import { Progress } from '@/components/ui/progress';
@@ -56,6 +48,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
+import { Textarea } from '@/components/ui/textarea';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { BusinessHeader } from '@/components/booking/business-header';
 import { ColorPicker } from '@/components/ui/color-picker';
@@ -388,6 +381,15 @@ function FormExamples() {
         <Field label="Password" description="Use 8 to 72 characters.">
           {(control) => <PasswordInput {...control} autoComplete="off" defaultValue="example" />}
         </Field>
+        <Field label="Description" description="Customers see it on your booking page.">
+          {(control) => <Textarea {...control} defaultValue="With a wash and blow-dry." />}
+        </Field>
+        <Field label="Notes" error="Use up to 500 characters.">
+          {(control) => <Textarea {...control} defaultValue="Too long" />}
+        </Field>
+        <Field label="Message">
+          {(control) => <Textarea {...control} placeholder="Nothing yet" disabled />}
+        </Field>
         <Field label="Country">
           {(control) => (
             <Select {...control} disabled>
@@ -524,26 +526,41 @@ function FeedbackExamples() {
 function OverlayExamples() {
   const [business, setBusiness] = useState('nord');
   const [isAsking, setIsAsking] = useState(false);
+  const [open, setOpen] = useState<'cancel' | 'form'>();
   return (
     <Section title="Dialogs and menus">
       <div className={row}>
-        <Dialog>
-          <DialogTrigger render={<Button variant="destructive" />}>
-            Cancel appointment
-          </DialogTrigger>
-          <DialogContent>
-            <DialogTitle>Cancel this appointment?</DialogTitle>
-            <DialogDescription>
-              Signe Hald gets an email and a full refund of €25. This cannot be undone.
-            </DialogDescription>
-            <DialogFooter>
-              <DialogClose render={<Button variant="neutral" />}>Keep it</DialogClose>
-              <DialogClose render={<Button variant="destructive" />}>
-                Cancel appointment
-              </DialogClose>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <Button variant="destructive" onClick={() => setOpen('cancel')}>
+          Cancel appointment
+        </Button>
+        <Modal open={open === 'cancel'} onOpenChange={() => setOpen(undefined)}>
+          <ModalHeader
+            title="Cancel this appointment?"
+            description="Signe Hald gets an email and a full refund of €25. This cannot be undone."
+          />
+          <ModalFooter closeLabel="Keep it">
+            <Button variant="destructive" onClick={() => setOpen(undefined)}>
+              Cancel appointment
+            </Button>
+          </ModalFooter>
+        </Modal>
+        <Button variant="surface" onClick={() => setOpen('form')}>
+          Form with a mistake
+        </Button>
+        <Modal open={open === 'form'} onOpenChange={() => setOpen(undefined)}>
+          <ModalHeader title="Add a category" />
+          <ModalForm
+            state={{ error: 'Something went wrong on our side. Try again in a moment.' }}
+            action={() => undefined}
+            isPending={false}
+            submitLabel="Add category"
+            pendingLabel="Saving…"
+          >
+            <Field label="Name" error="Enter a name of up to 100 characters.">
+              {(control) => <Input {...control} name="name" className="bg-surface-container" />}
+            </Field>
+          </ModalForm>
+        </Modal>
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button variant="surface" />}>
             Atelier Nord

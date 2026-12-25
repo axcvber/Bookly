@@ -2,6 +2,7 @@ import {
   invitationListResponseSchema,
   memberListResponseSchema,
   profileResponseSchema,
+  serviceListResponseSchema,
   type BusinessResponse,
 } from '@bookly/shared';
 import type { Metadata } from 'next';
@@ -31,13 +32,17 @@ export default async function SettingsPage() {
 }
 
 async function ProfileSection({ business: { id } }: { business: BusinessResponse }) {
-  const profile = await api(`/businesses/${id}/profile`, { response: profileResponseSchema });
+  const [profile, { services }] = await Promise.all([
+    api(`/businesses/${id}/profile`, { response: profileResponseSchema }),
+    api(`/businesses/${id}/services`, { response: serviceListResponseSchema }),
+  ]);
   const { host } = new URL(getEnv().WEB_URL);
   return (
     <ProfileForm
       // After switching the business, the form must not keep what was typed.
       key={id}
       profile={profile}
+      prices={services.filter(({ priceMinor }) => priceMinor > 0).length}
       timezones={timezones}
       currencies={currencies}
       addressPrefix={`${host}/b/`}

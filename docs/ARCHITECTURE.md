@@ -17,7 +17,7 @@ Bookly is a multi-tenant booking platform for service businesses (salons, clinic
 | Area | What it does |
 | --- | --- |
 | Business setup | Profile, time zone, currency, logo, cover photo, accent colour, contact details, public page at `/b/[slug]`, booking policies |
-| Services | Name, description, price, duration, buffers before and after, payment mode, assigned staff |
+| Services | Name, description, price, duration, buffers before and after, payment mode, assigned staff, optional categories, own order |
 | Staff and schedules | Weekly hours with breaks, date overrides, time off, business holidays |
 | Booking | Live availability, slot holds, guest booking, "any available" staff, cancel and reschedule through an emailed link |
 | Dashboard calendar | Day and week views, live updates, manual bookings for phone and walk-in customers, no-show marking |
@@ -201,6 +201,9 @@ Bookly uses Stripe for two separate things. They have separate webhook endpoints
 
 Prices are stored as integer minor units with a currency. The price and deposit are copied onto the appointment.
 
+- The decimals of a currency come from a fixed ISO 4217 table in `packages/shared/src/money.ts`, never from `Intl`, whose answer depends on the version of Node or the browser.
+- Services use the currency of the business. When it changes, prices keep their numbers (€85 becomes ¥85) in the same transaction, after the owner has confirmed it. A service form says which currency its price was typed in, and is refused when that is no longer the current one.
+
 ### Webhooks
 
 Verify the signature, insert the event ID into `stripe_events` with a unique key, enqueue a job and return 200. Handlers must tolerate duplicate and out-of-order events, so they fetch the current object from Stripe before changing state.
@@ -324,7 +327,8 @@ All tables have `id`, `created_at` and, except where noted, `tenant_id`.
 | `memberships` | user_id (foreign key to `auth.users`, deleted with the user), email (copied when joining), role |
 | `invitations` | email, role (admin or staff), token_hash, expires_at, accepted_at |
 | `staff` | name, photo, membership_id (optional), bookable |
-| `services` | name, duration_min, buffer_before_min, buffer_after_min, price_minor, payment_mode, deposit_minor, active |
+| `service_categories` | name, position |
+| `services` | category_id (optional), name, description, position, duration_min, buffer_before_min, buffer_after_min, price_minor, payment_mode, deposit_minor, active |
 | `staff_services` | staff_id, service_id |
 | `working_hours` | staff_id, weekday, start_time, end_time |
 | `schedule_overrides` | staff_id, date, start_time, end_time, closed |
@@ -341,7 +345,7 @@ All tables have `id`, `created_at` and, except where noted, `tenant_id`.
 | `pending_actions` | session_id, type, payload, expires_at, executed_at |
 | `audit_log` | actor, action, target, data |
 
-- Services and staff are archived, not deleted, because old appointments refer to them.
+- Services and staff are archived, not deleted, because old appointments refer to them. Categories can be deleted; their services stay without one.
 - Emails are stored in lower case. Manage and invitation tokens are stored only as hashes.
 - Analytics are SQL queries over these tables. Add summary tables only if a measured query is too slow.
 

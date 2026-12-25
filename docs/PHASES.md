@@ -20,7 +20,7 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 - [x] **1.8 Web shell.** Auth pages including password reset, create a business, accept an invitation, dashboard layout, business switcher, empty pages.
 - [x] **1.9 Team page.** In Settings: list members, invite and copy the link, cancel an invitation, change a role, remove someone, leave.
 - [x] **1.10 CI and logging.** gitleaks, in CI and before each push. Lint, typecheck and tests against real PostgreSQL and Redis. Structured JSON logs with request IDs and no customer data.
-- [ ] **1.11 Deployment.** Supabase (without Storage and Realtime), Redis and the apps on Dokploy at `bookly.axlisovsky.dev`, images through GHCR, memory limits, old images deleted, migration step, HTTPS, a Content Security Policy, database only reachable through SSH. Sign-in emails through Resend with our templates and real limits, no email addresses in the logs of Supabase. Diagram: system overview.
+- [x] **1.11 Deployment.** Supabase (without Storage and Realtime), Redis and the apps on Dokploy at `bookly.axlisovsky.dev`, images through GHCR, memory limits, old images deleted, migration step, HTTPS, a Content Security Policy, database only reachable through SSH. Sign-in emails through Resend with our templates and real limits, no email addresses in the logs of Supabase. Diagram: system overview.
 
 **Gate:** a user can sign up, create a business and invite a teammate on the live URL; isolation tests pass in CI.
 

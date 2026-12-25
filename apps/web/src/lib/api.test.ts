@@ -24,6 +24,15 @@ it('sends the login token and returns only what the schema knows', async () => {
   expect(init?.headers).toEqual({ authorization: 'Bearer secret-token' });
 });
 
+it('sends a form as it is, so that fetch can add its boundary', async () => {
+  answer(200, '{"name":"Maren"}');
+  const body = new FormData();
+  await callApi({ url: 'http://api.test/x', token: 't', response: schema, method: 'PUT', body });
+  const [, init] = vi.mocked(fetch).mock.calls[0] ?? [];
+  expect(init?.body).toBe(body);
+  expect(init?.headers).toEqual({ authorization: 'Bearer t' });
+});
+
 it('passes on the code of our API, but not its text', async () => {
   answer(409, '{"code":"INVITATION_USED","message":"maren@example.com used it"}');
   const error = await failure();

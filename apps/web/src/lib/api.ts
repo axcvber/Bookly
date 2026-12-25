@@ -25,7 +25,8 @@ interface ApiRequest<Schema extends z.ZodType> {
   requestId?: string | undefined;
   /** What the answer looks like. For an answer without content: z.undefined(). */
   response: Schema;
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  /** Sent as JSON, except for a form with a file. */
   body?: unknown;
 }
 
@@ -38,6 +39,7 @@ export async function callApi<Schema extends z.ZodType>({
   method = 'GET',
   body,
 }: ApiRequest<Schema>): Promise<z.output<Schema>> {
+  const isForm = body instanceof FormData;
   let response: Response;
   let answer: unknown;
   try {
@@ -46,9 +48,10 @@ export async function callApi<Schema extends z.ZodType>({
       headers: {
         authorization: `Bearer ${token}`,
         ...(requestId && { [REQUEST_ID_HEADER]: requestId }),
-        ...(body !== undefined && { 'content-type': 'application/json' }),
+        // For a form, fetch sets the type itself.
+        ...(body !== undefined && !isForm && { 'content-type': 'application/json' }),
       },
-      ...(body !== undefined && { body: JSON.stringify(body) }),
+      ...(body !== undefined && { body: isForm ? body : JSON.stringify(body) }),
       cache: 'no-store',
       signal: AbortSignal.timeout(10_000),
     });

@@ -57,6 +57,10 @@ import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { BusinessHeader } from '@/components/booking/business-header';
+import { ColorPicker } from '@/components/ui/color-picker';
+import { ImageField } from '@/components/ui/image-field';
+import { accentPresets } from '@/lib/accent-presets';
 import { cn } from '@/lib/cn';
 import { formatMoney } from '@/lib/format';
 import { busyStaff, photos, staff } from './data';
@@ -140,6 +144,17 @@ export function Gallery() {
           </div>
         </Example>
       </header>
+      <Section title="Top of a booking page">
+        <BusinessHeader name="Atelier Nord" address="Bredgade 42, København" cover={photos.studio}>
+          <Badge variant="neutral">
+            <ClockIcon aria-hidden /> Open until 20:00
+          </Badge>
+        </BusinessHeader>
+        <BusinessHeader
+          name="Without a cover photo and with a rather long name"
+          logo={photos.maren}
+        />
+      </Section>
       <BookingExamples />
       <ButtonExamples />
       <FormExamples />
@@ -335,6 +350,7 @@ function ButtonExamples() {
 }
 
 function FormExamples() {
+  const [color, setColor] = useState('#1d4ed8');
   return (
     <Section title="Forms">
       <div className="grid gap-panel-gap sm:grid-cols-2">
@@ -379,6 +395,57 @@ function FormExamples() {
             </Select>
           )}
         </Field>
+      </div>
+      <div className="grid gap-panel-gap rounded-panel bg-surface-container-lowest p-panel-pad sm:grid-cols-2">
+        <ImageField
+          label="Logo"
+          description="Nothing chosen yet."
+          src={null}
+          shape="square"
+          onChoose={() => {}}
+          onRemove={() => {}}
+        />
+        <ImageField
+          label="Cover photo"
+          description="A wide photo."
+          src={photos.studio}
+          shape="wide"
+          onChoose={() => {}}
+          onRemove={() => {}}
+        />
+        <ImageField
+          label="Photo"
+          description="While it is sent."
+          src={photos.maren}
+          shape="square"
+          pendingLabel="Uploading…"
+          onChoose={() => {}}
+          onRemove={() => {}}
+        />
+        <ImageField
+          label="Banner"
+          description="After a mistake."
+          src={null}
+          shape="wide"
+          error="This image cannot be used. Try a PNG or JPEG."
+          onChoose={() => {}}
+          onRemove={() => {}}
+        />
+        <ColorPicker
+          label="Colour"
+          name="color"
+          options={accentPresets}
+          value={color}
+          onValueChange={setColor}
+        />
+        <ColorPicker
+          label="Colour with a mistake"
+          name="other-color"
+          options={accentPresets.slice(0, 3)}
+          value="#12"
+          onValueChange={() => {}}
+          error="Enter a colour code, such as #005136."
+        />
       </div>
       <Example title="On a white card, fields are grey">
         <AuthCard title="Sign in" description="One task in the middle of the page.">

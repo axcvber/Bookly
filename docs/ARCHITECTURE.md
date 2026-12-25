@@ -16,7 +16,7 @@ Bookly is a multi-tenant booking platform for service businesses (salons, clinic
 
 | Area | What it does |
 | --- | --- |
-| Business setup | Profile, time zone, currency, logo, accent colour, public page at `/b/[slug]`, booking policies |
+| Business setup | Profile, time zone, currency, logo, cover photo, accent colour, contact details, public page at `/b/[slug]`, booking policies |
 | Services | Name, description, price, duration, buffers before and after, payment mode, assigned staff |
 | Staff and schedules | Weekly hours with breaks, date overrides, time off, business holidays |
 | Booking | Live availability, slot holds, guest booking, "any available" staff, cancel and reschedule through an emailed link |
@@ -32,7 +32,7 @@ Bookly is a multi-tenant booking platform for service businesses (salons, clinic
 ### Simplified on purpose
 
 - **Roles:** three fixed roles instead of configurable permissions.
-- **Booking page:** logo, colour and text, not a page builder.
+- **Booking page:** logo, cover photo, colour, contact details and text, not a page builder.
 - **Employee performance:** utilisation and booking counts only, no ranking of people.
 - **Customers:** guests with no account or password.
 
@@ -50,7 +50,7 @@ Google Calendar sync (first candidate for later), waitlist, SMS, group classes, 
 | Jobs | BullMQ on Redis |
 | Database | PostgreSQL from self-hosted Supabase, Prisma |
 | Auth | Supabase Auth with email and password or Google, for owners and staff only |
-| Files | Cloudflare R2, for logos and staff photos, through its S3 interface. Local development and CI use Supabase Storage instead |
+| Files | Cloudflare R2, for logos, cover photos and staff photos, through its S3 interface. Local development and CI use Supabase Storage instead |
 | Live updates | Supabase Realtime |
 | Payments | Stripe Connect and Stripe Billing, test mode |
 | Email | Resend, with React Email templates |
@@ -320,7 +320,7 @@ All tables have `id`, `created_at` and, except where noted, `tenant_id`.
 
 | Table | Key columns |
 | --- | --- |
-| `tenants` (no `tenant_id`) | name, slug, timezone, currency, branding, policies, reminder_offsets_min, stripe_account_id |
+| `tenants` (no `tenant_id`) | name, slug, timezone, currency, accent_color, logo_key, cover_key, address, phone, contact_email, policies, reminder_offsets_min, stripe_account_id |
 | `memberships` | user_id (foreign key to `auth.users`, deleted with the user), email (copied when joining), role |
 | `invitations` | email, role (admin or staff), token_hash, expires_at, accepted_at |
 | `staff` | name, photo, membership_id (optional), bookable |
@@ -391,6 +391,7 @@ The visual design is in `docs/design/`. Pages without a mock are built from the 
 - Every API route needs a login unless it is marked public, and routes for one business only answer its members. The API documentation is switched off in production.
 - Links in sign-in emails open a page with a button, so mail scanners cannot use them up, and they work on any device. A new password needs such a link, signs out all other devices and is confirmed by email.
 - Signing in and resetting a password never tell whether an address has an account. Signing up does, on purpose: Supabase sends no email then, and people would wait for one. It does not say how the person signed up.
+- Images are made smaller and drawn again in the browser, which removes hidden data such as the place of a photo. The API accepts only PNG and JPEG, checks the content and stores each under a new random name. SVG is never stored, because it can contain scripts.
 - An invitation works once, for 7 days, and only for the email address it was sent to.
 - The database and the Dokploy panel are not open to the public internet. Of Supabase, only `/auth/v1/authorize` and `/auth/v1/callback` are public, for signing in with Google.
 - A Content Security Policy with a nonce per request: only our own scripts run. So every page is rendered per request.

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { CenteredPage } from '@/components/auth/centered-page';
 import { TextLink } from '@/components/ui/text-link';
+import { currencies, timezones } from '@/lib/business-options';
 import { requireUser } from '@/lib/session';
 import { BusinessForm } from './business-form';
 
@@ -8,13 +9,6 @@ export const metadata: Metadata = { title: 'Create a business' };
 
 // The page arrives complete, without a placeholder.
 export const instant = false;
-
-const timezones = [...Intl.supportedValuesOf('timeZone').filter((zone) => zone !== 'UTC'), 'UTC'];
-const names = new Intl.DisplayNames('en', { type: 'currency' });
-const currencies = Intl.supportedValuesOf('currency').map((value) => ({
-  value,
-  label: `${value} – ${names.of(value)}`,
-}));
 
 /** The guided setup comes in step 3.8. */
 export default async function OnboardingPage() {

@@ -30,8 +30,8 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 
 **Goal:** a business can enter everything needed to take bookings.
 
-- [ ] **2.1 Business profile.** Slug, time zone, currency, logo upload to Cloudflare R2, accent colour, contact details. First check that the same S3 code works with R2 and with the local Supabase Storage.
-- [ ] **2.2 Services.** Create, edit, archive, prices in minor units, durations, buffers.
+- [ ] **2.1 Business profile.** Slug, time zone, currency, logo and cover photo upload to Cloudflare R2, accent colour, contact details. First check that the same S3 code works with R2 and with the local Supabase Storage.
+- [ ] **2.2 Services.** Create, edit, archive, prices in minor units, durations, buffers. Decide what happens to prices when the currency changes.
 - [ ] **2.3 Staff.** Profiles, photo (R2), optional login, assigned services.
 - [ ] **2.4 Schedules.** Weekly hours with breaks, date overrides, time off, business holidays. Design: `schedule-desktop`.
 - [ ] **2.5 Policies.** Slot interval, minimum notice, maximum days ahead, cancellation and reschedule rules.
@@ -46,7 +46,7 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 **Goal:** correct availability and no double bookings.
 
 - [ ] **3.1 Availability engine.** Pure `packages/scheduling` from §6. Unit tests for breaks, buffers, overrides, notice, midnight and daylight saving. Property tests: no returned slot overlaps a busy range.
-- [ ] **3.2 Appointments schema.** `customers`, `appointments`, `appointment_events`, exclusion constraint in a SQL migration, CI check that the constraint exists.
+- [ ] **3.2 Appointments schema.** `customers`, `appointments`, `appointment_events`, exclusion constraint in a SQL migration, CI check that the constraint exists. Changing the time zone or currency of a business with bookings needs a rule.
 - [ ] **3.3 Booking service.** State machine, holds, expiry, idempotency keys, `SLOT_TAKEN` handling, "any available" assignment.
 - [ ] **3.4 Concurrency tests.** 100 parallel requests for one slot create one booking; the same for reschedules and expiring holds. Diagrams: booking states; two customers and one slot.
 - [ ] **3.5 Public booking page.** Service, staff, date and time, details, confirmation. Mobile first, usable with a keyboard and screen reader. Design: `booking-mobile`, `booking-desktop`.

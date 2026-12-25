@@ -16,6 +16,8 @@ const messages: Record<string, string> = {
   LAST_OWNER: 'A business needs an owner. Make someone else an owner first.',
   MEMBER_NOT_FOUND: 'This person is no longer on the team.',
   ROLE_NOT_ALLOWED: 'Your role does not allow this. It may have changed just now.',
+  IMAGE_NOT_VALID: 'This image cannot be used. Try a PNG or JPEG.',
+  TOO_LARGE: 'This image is too large. Try a smaller one.',
   BUSINESS_NOT_FOUND: 'You no longer belong to this business.',
 };
 

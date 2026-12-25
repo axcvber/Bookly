@@ -8,9 +8,10 @@ One Compose app with everything Bookly needs. After CI passes on `main`, `.githu
 2. **DNS.** Add an `A` record `bookly` in Cloudflare with the server's address, set to _DNS only_. If you use Cloudflare's proxy instead, switch off _Email Address Obfuscation_ for this address: it rewrites the emails on our pages.
 3. **Google.** Add the redirect URI `https://bookly.axlisovsky.dev/auth/v1/callback` to the client, and publish the consent screen. Otherwise only test users can sign in.
 4. **Resend.** Create a key that may only send, for `bookly.axlisovsky.dev`. Leave click tracking off: it rewrites our links.
-5. **Dokploy.** Create a Compose app from this repository, branch `main`, compose path `infra/dokploy/docker-compose.yml`.
-6. **Environment.** Run `pnpm env:production` and copy the file with `pbcopy < infra/dokploy/.env`. Paste it into the Environment tab and fill in the Resend and Google values there. Keep the file in a password manager, then delete it.
-7. **Domains.** Add three, all with the host `bookly.axlisovsky.dev`, HTTPS and Let's Encrypt:
+5. **Images.** Set up Cloudflare R2, see below.
+6. **Dokploy.** Create a Compose app from this repository, branch `main`, compose path `infra/dokploy/docker-compose.yml`.
+7. **Environment.** Run `pnpm env:production` and copy the file with `pbcopy < infra/dokploy/.env`. Paste it into the Environment tab and fill in the Resend, Google and R2 values there. Keep the file in a password manager, then delete it.
+8. **Domains.** Add three, all with the host `bookly.axlisovsky.dev`, HTTPS and Let's Encrypt:
 
    | Service             | Path                 | Port |
    | ------------------- | -------------------- | ---- |
@@ -20,8 +21,28 @@ One Compose app with everything Bookly needs. After CI passes on `main`, `.githu
 
    Never use port 8000 here: it opens all of Supabase Auth. Port 8001 only knows these two addresses, for signing in with Google.
 
-8. **Deploy** once by hand.
-9. **Automatic deployments.** Add these secrets to the repository on GitHub: `DOKPLOY_DEPLOY_URL` (the webhook address of this app), `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` (the service token that passes Cloudflare Access).
+9. **Deploy** once by hand.
+10. **Automatic deployments.** Add these secrets to the repository on GitHub: `DOKPLOY_DEPLOY_URL` (the webhook address of this app), `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` (the service token that passes Cloudflare Access).
+
+## Images in Cloudflare R2
+
+1. In the Cloudflare dashboard, open **R2** and create the bucket `bookly`, with the location _Automatic_ and the storage class _Standard_.
+2. In the bucket, open **Settings → Custom Domains → Add** and connect `bookly-files.axlisovsky.dev`. Cloudflare adds the DNS record itself. Not `files.bookly.axlisovsky.dev`: the free certificate covers only one level. Leave the public `r2.dev` address off.
+3. Back on the R2 overview, open **Manage API tokens** and create a token with the permission **Object Read & Write**, only for the bucket `bookly`. Save the Access Key ID, the Secret Access Key and the S3 endpoint, `https://<account ID>.r2.cloudflarestorage.com`, in a password manager. Cloudflare shows the secret once.
+4. Check it from your computer. Create the file `infra/dokploy/.env.r2`, which Git ignores:
+
+   ```sh
+   S3_ENDPOINT=https://<account ID>.r2.cloudflarestorage.com
+   S3_REGION=auto
+   S3_BUCKET=bookly
+   S3_ACCESS_KEY_ID=
+   S3_SECRET_ACCESS_KEY=
+   FILES_URL=https://bookly-files.axlisovsky.dev
+   ```
+
+   Then run `pnpm files:check infra/dokploy/.env.r2`. All four lines have to say `ok`. Delete the file afterwards.
+
+5. Add the same values, without `S3_REGION`, to the Environment tab in Dokploy.
 
 ## Going back to an older version
 

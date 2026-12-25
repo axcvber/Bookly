@@ -7,6 +7,12 @@ const valid = {
   SUPABASE_URL: 'http://localhost:8000',
   SUPABASE_PUBLIC_URL: 'http://localhost:8000',
   WEB_URL: 'http://localhost:3000',
+  S3_ENDPOINT: 'http://localhost:8000/storage/v1/s3',
+  S3_REGION: 'local',
+  S3_BUCKET: 'bookly',
+  S3_ACCESS_KEY_ID: 'id',
+  S3_SECRET_ACCESS_KEY: 'secret',
+  FILES_URL: 'http://localhost:8000/files',
 };
 
 describe('validateEnv', () => {

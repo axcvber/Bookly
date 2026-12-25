@@ -5,7 +5,9 @@ import { requireBusiness } from '@/lib/session';
 export const instant = false;
 
 /** Only what the menu shows, because all of it is sent to the browser. */
-const forMenu = ({ id, name, role }: BusinessResponse): MenuBusiness => ({ id, name, role });
+const forMenu = ({ id, name, role, logoUrl }: BusinessResponse): MenuBusiness => ({
+  ...{ id, name, role, logoUrl },
+});
 
 export default async function DashboardLayout({ children }: LayoutProps<'/app'>) {
   const { user, business } = await requireBusiness();

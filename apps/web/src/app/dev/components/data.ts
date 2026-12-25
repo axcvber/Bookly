@@ -2,9 +2,16 @@ import ida from '../../../../../../docs/design/screens/images/ida.jpg';
 import maren from '../../../../../../docs/design/screens/images/maren.jpg';
 import nadia from '../../../../../../docs/design/screens/images/nadia.jpg';
 import soren from '../../../../../../docs/design/screens/images/soren.jpg';
+import studio from '../../../../../../docs/design/screens/images/studio.jpg';
 import type { CalendarStaff } from '@/components/calendar/calendar-grid';
 
-export const photos = { maren: maren.src, soren: soren.src, nadia: nadia.src, ida: ida.src };
+export const photos = {
+  maren: maren.src,
+  soren: soren.src,
+  nadia: nadia.src,
+  ida: ida.src,
+  studio: studio.src,
+};
 
 const at = (time: string) => {
   const [hours = 0, minutes = 0] = time.split(':').map(Number);

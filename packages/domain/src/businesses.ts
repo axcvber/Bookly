@@ -3,6 +3,9 @@ import { isUniqueViolation, type Database } from '@bookly/db';
 import type { BusinessResponse, CreateBusinessInput } from '@bookly/shared';
 import { slugify } from './slug.js';
 
+/** Files are named by their key. Only the API knows their address. */
+export type Business = Omit<BusinessResponse, 'logoUrl'> & { logoKey: string | null };
+
 /** Must come from a verified login with a confirmed email address. */
 export interface VerifiedUser {
   id: string;
@@ -16,7 +19,7 @@ export async function createBusiness(
   db: Database,
   user: VerifiedUser,
   input: CreateBusinessInput,
-): Promise<BusinessResponse> {
+): Promise<Business> {
   const base = slugify(input.name);
 
   for (let attempt = 1; ; attempt++) {
@@ -37,7 +40,7 @@ export async function createBusiness(
           },
         });
         const { name, timezone, currency } = tenant;
-        return { id, name, slug, timezone, currency, role: 'owner' };
+        return { id, name, slug, timezone, currency, logoKey: null, role: 'owner' };
       });
     } catch (error) {
       // Only the slug can clash, because every ID here is new. RLS hides other
@@ -48,15 +51,15 @@ export async function createBusiness(
 }
 
 /** `userId` must come from a verified login. */
-export async function listBusinesses(db: Database, userId: string): Promise<BusinessResponse[]> {
+export async function listBusinesses(db: Database, userId: string): Promise<Business[]> {
   const memberships = await db.findMembershipsByUser(userId);
   const businesses = await Promise.all(
     memberships.map(({ tenantId, role }) =>
       db.withTenant(tenantId, async (tx) => {
         const tenant = await tx.tenant.findUnique({ where: { id: tenantId } });
         if (!tenant) return [];
-        const { id, name, slug, timezone, currency } = tenant;
-        return [{ id, name, slug, timezone, currency, role }];
+        const { id, name, slug, timezone, currency, logoKey } = tenant;
+        return [{ id, name, slug, timezone, currency, logoKey, role }];
       }),
     ),
   );

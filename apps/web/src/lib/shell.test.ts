@@ -12,6 +12,7 @@ const business = (id: string): BusinessResponse => ({
   slug: id,
   timezone: 'Europe/Copenhagen',
   currency: 'EUR',
+  logoUrl: null,
   role: 'owner',
 });
 

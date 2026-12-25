@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { memberRoleSchema } from './common.js';
+import { emailSchema, memberRoleSchema } from './common.js';
 
 function isTimeZone(value: string): boolean {
   // Intl also accepts offsets such as +02:00, which ignore daylight saving.
@@ -33,10 +33,74 @@ export const businessResponseSchema = z.object({
   slug: z.string(),
   timezone: z.string(),
   currency: z.string(),
+  logoUrl: z.string().nullable(),
   /** The signed-in user's role in it. */
   role: memberRoleSchema,
 });
 export type BusinessResponse = z.output<typeof businessResponseSchema>;
+
+/** The last part of the address of the booking page, /b/<slug>. */
+export const slugSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(60)
+  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'may only have letters a to z, digits and single hyphens')
+  .meta({ example: 'atelier-nord' });
+
+export const accentColorSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^#[0-9a-f]{6}$/, 'must look like #005136')
+  .meta({ example: '#005136' });
+
+/** An empty field of a form means that there is no value. */
+const optional = <Schema extends z.ZodType>(schema: Schema) =>
+  z.union([z.literal('').transform(() => null), z.null(), schema]);
+
+/** The whole profile, as its form sends it. */
+export const updateProfileSchema = createBusinessSchema.extend({
+  slug: slugSchema,
+  accentColor: optional(accentColorSchema),
+  address: optional(z.string().trim().max(200)),
+  phone: optional(
+    z
+      .string()
+      .trim()
+      .max(30)
+      .regex(/^\+?[\d ()./-]*\d[\d ()./-]*$/, 'may only have digits, spaces and + ( ) . / -')
+      .refine((value) => value.replace(/\D/g, '').length >= 4, 'is too short'),
+  ),
+  contactEmail: optional(emailSchema),
+});
+export type UpdateProfileInput = z.output<typeof updateProfileSchema>;
+
+export const profileResponseSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  slug: z.string(),
+  timezone: z.string(),
+  currency: z.string(),
+  /** Null means the default colour. */
+  accentColor: z.string().nullable(),
+  address: z.string().nullable(),
+  phone: z.string().nullable(),
+  contactEmail: z.string().nullable(),
+  logoUrl: z.string().nullable(),
+  coverUrl: z.string().nullable(),
+});
+export type ProfileResponse = z.output<typeof profileResponseSchema>;
+
+export const imageKindSchema = z.enum(['logo', 'cover']);
+export type ImageKind = z.output<typeof imageKindSchema>;
+
+export const imageLimits = {
+  /** Fits into a Server Action, which takes up to 1 MB with everything around it. */
+  bytes: 900 * 1024,
+  /** Longest side in pixels. The browser makes images much smaller than this. */
+  side: 4096,
+};
 
 export const meResponseSchema = z.object({
   id: z.uuid(),

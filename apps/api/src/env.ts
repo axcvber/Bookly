@@ -18,6 +18,13 @@ const envSchema = z.object({
   // The address in the login tokens. In production SUPABASE_URL is a private one.
   SUPABASE_PUBLIC_URL: httpUrlSchema,
   WEB_URL: httpUrlSchema,
+  S3_ENDPOINT: httpUrlSchema,
+  S3_REGION: z.string(),
+  S3_BUCKET: z.string(),
+  S3_ACCESS_KEY_ID: z.string(),
+  S3_SECRET_ACCESS_KEY: z.string(),
+  // Where browsers load the files.
+  FILES_URL: httpUrlSchema,
 });
 
 export type Env = z.output<typeof envSchema>;

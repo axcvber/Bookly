@@ -21,6 +21,8 @@ export const domainErrorStatus: Record<DomainErrorCode, HttpStatus> = {
   INVITATION_EXPIRED: HttpStatus.GONE,
   INVITATION_USED: HttpStatus.CONFLICT,
   ALREADY_MEMBER: HttpStatus.CONFLICT,
+  SLUG_TAKEN: HttpStatus.CONFLICT,
+  IMAGE_NOT_VALID: HttpStatus.UNPROCESSABLE_ENTITY,
 };
 
 const httpErrors: Partial<Record<number, ErrorResponse>> = {

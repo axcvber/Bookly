@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { BusinessResponse, InvitationResponse, MemberListResponse } from '@bookly/shared';
 import { createOpenApiDocument } from '../src/openapi/openapi.js';
+import { png } from './images.js';
 import { startApi, type HttpMethod, type TestApi, type TestUser } from './api.js';
 
 type Role = 'owner' | 'admin' | 'staff';
@@ -73,6 +74,7 @@ const access: Record<
   Record<Role, number> & {
     path?: (team: Team) => Promise<string> | string;
     body?: object;
+    file?: Buffer;
   }
 > = {
   'GET /members': { owner: 200, admin: 200, staff: 403 },
@@ -84,6 +86,23 @@ const access: Record<
   'DELETE /members/{memberId}': {
     ...{ owner: 204, admin: 204, staff: 403 },
     path: ({ memberIds }) => `/members/${memberIds.staff}`,
+  },
+  'GET /profile': { owner: 200, admin: 200, staff: 403 },
+  'PATCH /profile': {
+    ...{ owner: 200, admin: 200, staff: 403 },
+    body: {
+      ...{ name: 'Roles', slug: 'filled-in-below', timezone: 'UTC', currency: 'EUR' },
+      ...{ accentColor: null, address: null, phone: null, contactEmail: null },
+    },
+  },
+  'PUT /images/{kind}': {
+    ...{ owner: 200, admin: 200, staff: 403 },
+    path: () => '/images/logo',
+    file: png(),
+  },
+  'DELETE /images/{kind}': {
+    ...{ owner: 200, admin: 200, staff: 403 },
+    path: () => '/images/logo',
   },
   // The only owner may use it, and is then told why it does not work.
   'POST /leave': { owner: 409, admin: 204, staff: 204 },
@@ -123,13 +142,18 @@ describe('access', () => {
   )('$route answers $status to $caller', async ({ route, caller, status }) => {
     const team = await newTeam();
     const [method = '', fixedPath] = route.split(' ');
-    const { path, body } = access[route] ?? {};
+    const { path, body, file } = access[route] ?? {};
     const address = `/businesses/${team.id}${path ? await path(team) : fixedPath}`;
     const token = tokenFor(team, caller);
 
     const call = api.call(method.toLowerCase() as HttpMethod, address, token);
-    const response = await (body ? call.send(body) : call);
+    if (file) void call.attach('file', file, 'logo.png');
+    // Its own slug, because only one business can have it.
+    const input = body && 'slug' in body ? { ...body, slug: `roles-${team.id}` } : body;
+    const response = await (input ? call.send(input) : call);
     expect(response.status).toBe(status);
+    // The test database forgets the business, but not the storage its files.
+    if (file) await api.call('delete', address, team.users.owner.token);
   });
 });
 

@@ -8,7 +8,9 @@ export type DomainErrorCode =
   | 'INVITATION_WRONG_EMAIL'
   | 'INVITATION_EXPIRED'
   | 'INVITATION_USED'
-  | 'ALREADY_MEMBER';
+  | 'ALREADY_MEMBER'
+  | 'SLUG_TAKEN'
+  | 'IMAGE_NOT_VALID';
 
 /** A rule was broken. The message is safe to show to the user. */
 export class DomainError extends Error {

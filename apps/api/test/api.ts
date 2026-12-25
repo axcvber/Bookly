@@ -8,7 +8,7 @@ import { AppModule } from '../src/app.module.js';
 import { useRequestLog } from '../src/logging/request-log.js';
 import { serveOpenApiDocs } from '../src/openapi/openapi.js';
 
-export type HttpMethod = 'get' | 'post' | 'patch' | 'delete';
+export type HttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
 export interface TestUser {
   id: string;

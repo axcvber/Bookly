@@ -29,7 +29,13 @@ const accept = (user: TestUser, token: unknown) =>
 
 describe('POST /businesses', () => {
   it('creates a business that the owner then sees', async () => {
-    expect(business).toEqual({ ...input, id: business.id, slug: business.slug, role: 'owner' });
+    expect(business).toEqual({
+      ...input,
+      id: business.id,
+      slug: business.slug,
+      logoUrl: null,
+      role: 'owner',
+    });
     expect(business.slug).toMatch(/^atelier-nord/);
     const me = await api.call('get', '/me', owner.token);
     expect(me.body).toEqual({ id: owner.id, email: owner.email, businesses: [business] });

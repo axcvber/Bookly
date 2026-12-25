@@ -32,8 +32,10 @@ test.describe('accessibility', () => {
     test(`axe finds nothing with the accent ${accent}`, async ({ page }) => {
       // Otherwise axe can measure a colour in the middle of its transition.
       await page.emulateMedia({ reducedMotion: 'reduce' });
-      await tile(page, accent).click();
-      await expect(page.getByRole('radio', { name: accent })).toBeChecked();
+      // The one at the top, for the whole page. The colour picker has its own.
+      const choice = page.getByRole('radiogroup', { name: 'Accent colour' });
+      await choice.locator('label').filter({ hasText: accent }).click();
+      await expect(choice.getByRole('radio', { name: accent })).toBeChecked();
       expect(await violations(page)).toEqual([]);
     });
   }

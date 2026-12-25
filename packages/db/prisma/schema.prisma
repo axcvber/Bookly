@@ -30,6 +30,16 @@ model Tenant {
   /// ISO 4217 code
   currency  String
 
+  /// #rrggbb. The default colour when empty.
+  accentColor  String? @map("accent_color")
+  /// Public contact details
+  address      String?
+  phone        String?
+  contactEmail String? @map("contact_email")
+  /// Files in the bucket, as <tenant id>/<kind>-<random>.<png or jpg>
+  logoKey      String? @map("logo_key")
+  coverKey     String? @map("cover_key")
+
   memberships Membership[]
   invitations Invitation[]
   auditLog    AuditLogEntry[]

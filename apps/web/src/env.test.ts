@@ -6,6 +6,7 @@ const valid = {
   API_URL: 'http://localhost:3001',
   SUPABASE_URL: 'http://localhost:8000',
   SUPABASE_PUBLIC_URL: 'http://localhost:8000',
+  FILES_URL: 'http://localhost:8000/files',
   SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_example',
 };
 

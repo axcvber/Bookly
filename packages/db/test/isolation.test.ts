@@ -154,6 +154,29 @@ describe('rules on the data', () => {
     await expect(change).rejects.toThrow(/tenants_slug_format/);
   });
 
+  it.each([
+    ['a colour that is more than a colour', { accentColor: '#005136;}' }, /accent_color_format/],
+    ['an endless address', { address: 'x'.repeat(201) }, /address_length/],
+    ['an empty phone number instead of none', { phone: '' }, /phone_length/],
+    ['an endless email', { contactEmail: 'x'.repeat(255) }, /contact_email_length/],
+    ["another business's logo", { logoKey: `${b.tenantId}/logo-x.png` }, /logo_key_own/],
+    ["another business's cover", { coverKey: `${b.tenantId}/cover-x.png` }, /cover_key_own/],
+    ['a cover as the logo', { logoKey: `${a.tenantId}/cover-x.png` }, /logo_key_own/],
+  ])('refuses %s', async (_name, data, error) => {
+    const change = db.withTenant(a.tenantId, (tx) => tx.tenant.updateMany({ data }));
+    await expect(change).rejects.toThrow(error);
+  });
+
+  it('accepts a complete profile', async () => {
+    const data = {
+      ...{ accentColor: '#005136', address: 'Bredgade 42', phone: '+45 12345678' },
+      ...{ contactEmail: email, logoKey: `${a.tenantId}/logo-x.png` },
+      coverKey: `${a.tenantId}/cover-x.jpg`,
+    };
+    const { count } = await db.withTenant(a.tenantId, (tx) => tx.tenant.updateMany({ data }));
+    expect(count).toBe(1);
+  });
+
   it('refuses a member who is not a real user', async () => {
     const data = { tenantId: a.tenantId, userId: randomUUID(), email, role: 'staff' as const };
     await expect(db.withTenant(a.tenantId, (tx) => tx.membership.create({ data }))).rejects.toThrow(

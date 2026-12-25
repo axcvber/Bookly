@@ -1,13 +1,17 @@
 import {
   invitationListResponseSchema,
   memberListResponseSchema,
+  profileResponseSchema,
   type BusinessResponse,
 } from '@bookly/shared';
 import type { Metadata } from 'next';
 import { PageHeading } from '@/components/dashboard/page-heading';
+import { currencies, timezones } from '@/lib/business-options';
 import { formatDate } from '@/lib/format';
+import { getEnv } from '@/lib/server-env';
 import { api, requireBusiness } from '@/lib/session';
 import { teamActions } from '@/lib/team';
+import { ProfileForm } from './profile-form';
 import { Team } from './team';
 
 export const metadata: Metadata = { title: 'Settings' };
@@ -20,8 +24,24 @@ export default async function SettingsPage() {
   return (
     <div className="flex flex-col gap-gutter-lg">
       <PageHeading>Settings</PageHeading>
+      <ProfileSection business={business} />
       <TeamSection business={business} />
     </div>
+  );
+}
+
+async function ProfileSection({ business: { id } }: { business: BusinessResponse }) {
+  const profile = await api(`/businesses/${id}/profile`, { response: profileResponseSchema });
+  const { host } = new URL(getEnv().WEB_URL);
+  return (
+    <ProfileForm
+      // After switching the business, the form must not keep what was typed.
+      key={id}
+      profile={profile}
+      timezones={timezones}
+      currencies={currencies}
+      addressPrefix={`${host}/b/`}
+    />
   );
 }
 

@@ -45,7 +45,7 @@ function opaqueKey(prefix: string): string {
 }
 
 // Filled in by hand, see the comments in the example files.
-const optional = new Set(['GOOGLE_CLIENT_ID', 'GOOGLE_SECRET', 'RESEND_API_KEY']);
+const optional = new Set(['GOOGLE_CLIENT_ID', 'GOOGLE_SECRET', 'RESEND_API_KEY', 'S3_ENDPOINT']);
 
 const appPassword = hex(16);
 const migratorPassword = hex(16);
@@ -55,6 +55,11 @@ const migratorValues: Record<string, string> = {
   BOOKLY_MIGRATOR_PASSWORD: migratorPassword,
   MIGRATION_DATABASE_URL: `${migratorUrl}/postgres?schema=app`,
   SHADOW_DATABASE_URL: `${migratorUrl}/bookly_shadow?schema=app`,
+};
+// In both files, so they can only be added together.
+const storageValues: Record<string, string> = {
+  S3_ACCESS_KEY_ID: hex(16),
+  S3_SECRET_ACCESS_KEY: hex(32),
 };
 const publishableKey = opaqueKey('sb_publishable_');
 // Single quotes stop Docker Compose from interpreting the JSON.
@@ -85,6 +90,8 @@ if (process.argv.includes('--production')) {
     console.error(`${target} already exists. Nothing was changed.`);
     process.exit(1);
   }
+  // Cloudflare creates the keys for R2.
+  for (const name of Object.keys(storageValues)) optional.add(name);
   const content = fill(`${target}.example`, {
     POSTGRES_PASSWORD: hex(16),
     BOOKLY_APP_PASSWORD: appPassword,
@@ -111,9 +118,17 @@ if (existing.length === 2) {
 /** Never replaces a value: the database already stores the old ones. */
 function addMissing(): void {
   let added = false;
+  const inFile = (target: string, name: string) =>
+    new RegExp(`^${name}=`, 'm').test(readFileSync(target, 'utf8'));
+  const found = Object.values(targets).flatMap((target) =>
+    Object.keys(storageValues).map((name) => inFile(target, name)),
+  );
+  if (found.includes(true) && found.includes(false)) {
+    throw new Error('Some S3_ variables are missing. Remove the rest and run again.');
+  }
   for (const target of Object.values(targets)) {
     const current = readFileSync(target, 'utf8');
-    const has = (name: string) => new RegExp(`^${name}=`, 'm').test(current);
+    const has = (name: string) => inFile(target, name);
     const example = readFileSync(`${target}.example`, 'utf8');
     const missing = [...example.matchAll(/^(\w+)=(.*)$/gm)]
       .map((match) => ({ name: match[1] ?? '', value: match[2] ?? '' }))
@@ -125,7 +140,7 @@ function addMissing(): void {
     }
 
     const lines = missing.map(({ name, value }) => {
-      const filled = migratorValues[name] ?? value;
+      const filled = migratorValues[name] ?? storageValues[name] ?? value;
       if (filled === '' && !optional.has(name)) {
         throw new Error(`${name} is missing in ${target} and has to match other secrets there.`);
       }
@@ -142,11 +157,13 @@ function addMissing(): void {
 const app = fill(`${targets.app}.example`, {
   DATABASE_URL: `postgresql://bookly_app:${appPassword}@localhost:5432/postgres`,
   SUPABASE_PUBLISHABLE_KEY: publishableKey,
+  ...storageValues,
 });
 const services = fill(`${targets.services}.example`, {
   POSTGRES_PASSWORD: hex(16),
   BOOKLY_APP_PASSWORD: appPassword,
   ...migratorValues,
+  ...storageValues,
   JWT_SECRET: jwtSecret,
   JWT_KEYS: jwtKeys,
   JWT_JWKS: `'${JSON.stringify({ keys: [publicJwk, legacyJwk] })}'`,

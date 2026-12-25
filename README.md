@@ -13,7 +13,7 @@ pnpm install
 pnpm env:setup       # creates .env and infra/local/.env with random secrets
 pnpm services:up     # PostgreSQL, Supabase Auth, Realtime and Storage, Redis, Mailpit
 pnpm services:check  # proves that they work
-pnpm db:setup        # creates the database roles
+pnpm db:setup        # creates the database roles and the bucket for images
 pnpm db:migrate      # creates the tables
 pnpm dev
 ```

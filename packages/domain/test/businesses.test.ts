@@ -20,7 +20,13 @@ afterAll(() => cleanUp([userId, otherId]));
 
 it('creates the business, its owner and an audit entry', async () => {
   const business = await createBusiness(db, as(userId), input);
-  expect(business).toEqual({ ...input, id: business.id, slug: business.slug, role: 'owner' });
+  expect(business).toEqual({
+    ...input,
+    id: business.id,
+    slug: business.slug,
+    logoKey: null,
+    role: 'owner',
+  });
 
   const saved = await db.withTenant(business.id, async (tx) => ({
     members: await tx.membership.findMany({ select: { userId: true, email: true, role: true } }),

@@ -10,10 +10,12 @@ export async function proxy(request: NextRequest) {
   const requestId = randomUUID();
   request.headers.set(REQUEST_ID_HEADER, requestId);
 
+  const { WEB_URL, FILES_URL } = getEnv();
   const policy = contentSecurityPolicy({
     nonce: randomUUID(),
-    https: getEnv().WEB_URL.startsWith('https:'),
+    https: WEB_URL.startsWith('https:'),
     development: process.env.NODE_ENV === 'development',
+    filesUrl: FILES_URL,
   });
   // Next.js reads the nonce from here and adds it to its scripts.
   request.headers.set('content-security-policy', policy);

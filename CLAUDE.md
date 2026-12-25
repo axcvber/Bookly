@@ -45,6 +45,7 @@ Check the official docs for the installed version of Prisma, Supabase, Stripe, A
 - Server code in `apps/web/src/lib` starts with `import 'server-only'` and gets settings from `getEnv()`. Client components get only the fields they show.
 - After the signed-in user or the business changes, load the page fresh (`useFreshPage`, or a route handler): Next.js keeps earlier pages in memory.
 - `proxy.ts` sets a Content Security Policy with a nonce, so scripts from elsewhere are blocked and no page may be prerendered. `SUPABASE_URL` is for the server; anything a browser or a login token sees uses `SUPABASE_PUBLIC_URL`.
+- Images go through `resizeImage` in the browser and `FilesService` in the API, which stores a file before the database points to it and never replaces one. Only the key is stored.
 - Logs are one JSON object per line in production, with the request ID. In the API and worker use NestJS's `Logger`, in the web app `log()` from `@/lib/log`. Log codes, IDs and route patterns, never emails, names, tokens, real addresses or the text of unknown errors: it can quote data.
 - Plan limits come from the `PLANS` config, never from scattered checks.
 - Archive services and staff; do not delete them.
@@ -71,7 +72,8 @@ Check the official docs for the installed version of Prisma, Supabase, Stripe, A
 - `pnpm env:setup` – create `.env` (apps) and `infra/local/.env` (services) with random local secrets
 - `pnpm env:production` – create `infra/dokploy/.env` for production; setup guide in `infra/dokploy/README.md`
 - `pnpm services:up`, `pnpm services:down` (keeps data), `pnpm services:check`
-- `pnpm db:setup` – create the database roles; `pnpm db:migrate` – apply migrations. Tests need both, and running services
+- `pnpm files:check` – prove that a storage works with our code
+- `pnpm db:setup` – create the database roles and the bucket for images; `pnpm db:migrate` – apply migrations. Tests need both, and running services
 - `pnpm db:new-migration <name>` – draft a migration, then add RLS, grants and checks by hand. Never run `prisma migrate dev` or `migrate reset`: they try to reset Supabase's `auth` schema
 - `pnpm e2e` – Playwright in `apps/web/e2e`, with its own web app and API on ports 3100 and 3101, so it can run next to `pnpm dev`. Needs running services
 - `pnpm e2e:build` – the same tests, without `/dev/components`, against a production build

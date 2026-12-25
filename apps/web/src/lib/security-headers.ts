@@ -6,17 +6,19 @@ interface Options {
   /** Whether people open the app over HTTPS. */
   https: boolean;
   development: boolean;
+  /** Where the images of businesses come from. */
+  filesUrl: string;
 }
 
 /** What the browser may load and do on our pages. */
-export function contentSecurityPolicy({ nonce, https, development }: Options): string {
+export function contentSecurityPolicy({ nonce, https, development, filesUrl }: Options): string {
   return [
     `default-src 'self'`,
     // React needs eval in development, for readable errors.
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${development ? ` 'unsafe-eval'` : ''}`,
     // The calendar places appointments with inline styles.
     `style-src 'self' 'unsafe-inline'`,
-    `img-src 'self' blob: data:`,
+    `img-src 'self' blob: data: ${new URL(filesUrl).origin}`,
     `font-src 'self'`,
     `object-src 'none'`,
     `base-uri 'none'`,

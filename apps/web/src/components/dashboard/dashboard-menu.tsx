@@ -21,6 +21,7 @@ import {
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { leaveBusiness, switchBusiness } from '@/app/app/actions';
+import { BusinessLogo } from '@/components/business-logo';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import {
@@ -38,7 +39,10 @@ import { roleNames, sections, sectionsFor, type Section } from '@/lib/dashboard-
 import { START_PAGE } from '@/lib/redirect';
 import { useFreshPage } from '@/lib/use-fresh-page';
 
-export type MenuBusiness = Pick<MeResponse['businesses'][number], 'id' | 'name' | 'role'>;
+export type MenuBusiness = Pick<
+  MeResponse['businesses'][number],
+  'id' | 'name' | 'role' | 'logoUrl'
+>;
 
 const icons: Record<Section, LucideIcon> = {
   calendar: CalendarDaysIcon,
@@ -141,12 +145,7 @@ function BusinessSwitcher({ email, businesses, current }: DashboardMenuProps) {
             focusRing,
           )}
         >
-          <span
-            className="flex size-10 shrink-0 items-center justify-center rounded-tile bg-primary text-title-md text-on-primary"
-            aria-hidden
-          >
-            {[...current.name][0]?.toUpperCase()}
-          </span>
+          <BusinessLogo name={current.name} src={current.logoUrl} />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-label-lg">{current.name}</span>
             <span className="block text-label-md text-on-surface-variant">

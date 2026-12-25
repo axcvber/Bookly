@@ -7,6 +7,8 @@ const envSchema = z.object({
   SUPABASE_URL: httpUrlSchema,
   // Where browsers reach Supabase. In production the server uses a private address.
   SUPABASE_PUBLIC_URL: httpUrlSchema,
+  // Where browsers load the images of businesses. Goes into the security policy.
+  FILES_URL: httpUrlSchema,
   // The prefix check stops the secret key from ever reaching the web app.
   SUPABASE_PUBLISHABLE_KEY: z.string().startsWith('sb_publishable_', 'must be a publishable key'),
 });

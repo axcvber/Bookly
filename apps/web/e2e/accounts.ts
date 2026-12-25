@@ -143,7 +143,10 @@ export const test = base.extend<Fixtures>({
     async ({ page }, provide) => {
       const blocked: string[] = [];
       page.on('console', (message) => {
-        if (message.text().includes('Content Security Policy')) blocked.push(message.text());
+        const text = message.text();
+        // Playwright's recorder reads images that the page opens. Our code does not.
+        if (text.startsWith("Connecting to 'blob:")) return;
+        if (text.includes('Content Security Policy')) blocked.push(text);
       });
       await provide();
       expect(blocked).toEqual([]);

@@ -38,17 +38,21 @@ const schemaOf = (operation: Operation, status: string) =>
 describe('every route', () => {
   it('is in the document', () => {
     expect(routes.map(({ name }) => name).sort()).toEqual([
+      'DELETE /businesses/{tenantId}/images/{kind}',
       'DELETE /businesses/{tenantId}/invitations/{invitationId}',
       'DELETE /businesses/{tenantId}/members/{memberId}',
       'GET /businesses/{tenantId}/invitations',
       'GET /businesses/{tenantId}/members',
+      'GET /businesses/{tenantId}/profile',
       'GET /health',
       'GET /me',
       'PATCH /businesses/{tenantId}/members/{memberId}',
+      'PATCH /businesses/{tenantId}/profile',
       'POST /businesses',
       'POST /businesses/{tenantId}/invitations',
       'POST /businesses/{tenantId}/leave',
       'POST /invitations/accept',
+      'PUT /businesses/{tenantId}/images/{kind}',
     ]);
   });
 
@@ -68,8 +72,11 @@ describe('every route', () => {
 
   it('documents its body and the answer to invalid input', () => {
     const incomplete = routes.filter(({ name, method, operation }) => {
-      const body = operation.requestBody?.content['application/json']?.schema.properties;
-      const needsBody = ['post', 'patch'].includes(method) && !withoutBody.includes(name);
+      const content = operation.requestBody?.content;
+      // Files are not JSON.
+      const type = method === 'put' ? 'multipart/form-data' : 'application/json';
+      const body = content?.[type]?.schema.properties;
+      const needsBody = ['post', 'put', 'patch'].includes(method) && !withoutBody.includes(name);
       return needsBody && !(body && operation.responses['400']);
     });
     expect(incomplete.map(({ name }) => name)).toEqual([]);

@@ -8,8 +8,8 @@ import { Modal, ModalForm, ModalHeader, type ModalControl } from '@/components/u
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useSaveAction } from '@/lib/use-save-action';
-import { saveService } from './actions';
-import type { Service } from './service-list';
+import { saveService } from '../_lib/actions';
+import type { Service } from '../_lib/types';
 
 interface FormProps {
   businessId: string;
@@ -29,8 +29,6 @@ export function ServiceDialog({ open, onOpenChange, returnFocusTo, ...form }: Se
     </Modal>
   );
 }
-
-const onCard = 'bg-surface-container';
 
 function ServiceForm({ onSaved, ...props }: FormProps) {
   // Fixed while the form is open. The price was typed for this currency, and the
@@ -56,7 +54,6 @@ function ServiceForm({ onSaved, ...props }: FormProps) {
               autoComplete="off"
               maxLength={100}
               defaultValue={service?.name}
-              className={onCard}
               required
             />
           )}
@@ -64,12 +61,7 @@ function ServiceForm({ onSaved, ...props }: FormProps) {
         {categories.length > 0 && (
           <Field label="Category" error={state.fields?.['categoryId']}>
             {(control) => (
-              <Select
-                {...control}
-                name="categoryId"
-                defaultValue={service?.categoryId ?? ''}
-                className={onCard}
-              >
+              <Select {...control} name="categoryId" defaultValue={service?.categoryId ?? ''}>
                 <option value="">No category</option>
                 {categories.map(({ id, name }) => (
                   <option key={id} value={id}>
@@ -91,7 +83,6 @@ function ServiceForm({ onSaved, ...props }: FormProps) {
               name="description"
               maxLength={500}
               defaultValue={service?.description ?? ''}
-              className={onCard}
             />
           )}
         </Field>
@@ -103,7 +94,6 @@ function ServiceForm({ onSaved, ...props }: FormProps) {
                 {...minutes}
                 name="durationMin"
                 defaultValue={service?.durationMin}
-                className={onCard}
                 required
               />
             )}
@@ -116,7 +106,6 @@ function ServiceForm({ onSaved, ...props }: FormProps) {
                 inputMode="decimal"
                 autoComplete="off"
                 defaultValue={service?.typedPrice}
-                className={onCard}
                 required
               />
             )}
@@ -137,7 +126,6 @@ function ServiceForm({ onSaved, ...props }: FormProps) {
                   {...minutes}
                   name="bufferBeforeMin"
                   defaultValue={service?.bufferBeforeMin ?? 0}
-                  className={onCard}
                 />
               )}
             </Field>
@@ -148,7 +136,6 @@ function ServiceForm({ onSaved, ...props }: FormProps) {
                   {...minutes}
                   name="bufferAfterMin"
                   defaultValue={service?.bufferAfterMin ?? 0}
-                  className={onCard}
                 />
               )}
             </Field>

@@ -10,7 +10,7 @@ import {
   resetPassword,
   signIn,
   signUp,
-} from '@/app/(auth)/actions';
+} from '../_lib/actions';
 import { AuthCard } from '@/components/auth/auth-card';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
@@ -22,8 +22,6 @@ import { NEW_PASSWORD_HINT, type FormState } from '@/lib/forms';
 import { withNext } from '@/lib/redirect';
 
 const formClass = 'flex flex-col gap-gutter-lg';
-/** White fields would disappear on a white card. */
-const onCard = 'bg-surface-container';
 
 function EmailField({ state }: { state: FormState }) {
   return (
@@ -35,7 +33,6 @@ function EmailField({ state }: { state: FormState }) {
           type="email"
           autoComplete="email"
           defaultValue={state.values?.['email']}
-          className={onCard}
           required
         />
       )}
@@ -54,7 +51,6 @@ function NewPasswordField({ label, state }: { label: string; state: FormState })
           autoComplete="new-password"
           minLength={8}
           maxLength={72}
-          className={onCard}
           required
         />
       )}
@@ -152,13 +148,7 @@ export function LoginForm({ next, problem }: { next: string; problem?: string | 
         <EmailField state={state} />
         <Field label="Password" error={state.fields?.['password']}>
           {(control) => (
-            <PasswordInput
-              {...control}
-              name="password"
-              autoComplete="current-password"
-              className={onCard}
-              required
-            />
+            <PasswordInput {...control} name="password" autoComplete="current-password" required />
           )}
         </Field>
         <Button type="submit" pendingLabel={isPending && 'Signing in…'}>

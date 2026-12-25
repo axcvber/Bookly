@@ -1,8 +1,9 @@
 'use client';
 
 import { useId, useRef, type ReactNode } from 'react';
-import { CircleAlertIcon, ImageIcon, UploadIcon } from 'lucide-react';
+import { ImageIcon, UploadIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/field';
 import { cn } from '@/lib/cn';
 
 interface ImageFieldProps {
@@ -105,12 +106,7 @@ export function ImageField({
       <p id={`${id}-description`} className="text-label-md text-on-surface-variant">
         {description}
       </p>
-      {error && (
-        <p id={`${id}-error`} role="alert" className="flex gap-1.5 text-label-md text-error">
-          <CircleAlertIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
-          {error}
-        </p>
-      )}
+      {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
     </div>
   );
 }

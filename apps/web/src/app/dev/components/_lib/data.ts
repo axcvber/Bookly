@@ -1,8 +1,8 @@
-import ida from '../../../../../../docs/design/screens/images/ida.jpg';
-import maren from '../../../../../../docs/design/screens/images/maren.jpg';
-import nadia from '../../../../../../docs/design/screens/images/nadia.jpg';
-import soren from '../../../../../../docs/design/screens/images/soren.jpg';
-import studio from '../../../../../../docs/design/screens/images/studio.jpg';
+import ida from '../../../../../../../docs/design/screens/images/ida.jpg';
+import maren from '../../../../../../../docs/design/screens/images/maren.jpg';
+import nadia from '../../../../../../../docs/design/screens/images/nadia.jpg';
+import soren from '../../../../../../../docs/design/screens/images/soren.jpg';
+import studio from '../../../../../../../docs/design/screens/images/studio.jpg';
 import type { CalendarStaff } from '@/components/calendar/calendar-grid';
 
 export const photos = {

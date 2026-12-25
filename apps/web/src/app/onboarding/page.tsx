@@ -3,7 +3,7 @@ import { CenteredPage } from '@/components/auth/centered-page';
 import { TextLink } from '@/components/ui/text-link';
 import { currencies, timezones } from '@/lib/business-options';
 import { requireUser } from '@/lib/session';
-import { BusinessForm } from './business-form';
+import { BusinessForm } from './_components/business-form';
 
 export const metadata: Metadata = { title: 'Create a business' };
 

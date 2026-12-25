@@ -10,28 +10,14 @@ import {
   serviceResponseSchema,
   type MoveDirection,
 } from '@bookly/shared';
-import { refresh } from 'next/cache';
 import { z } from 'zod';
-import { ApiError } from '@/lib/api';
-import { errorMessage } from '@/lib/error-messages';
 import { fieldErrors, text, type FormState } from '@/lib/forms';
+import { runChange } from '@/lib/run-change';
 import { api } from '@/lib/session';
 
 // As in the settings, the ID of the business comes from the page, not the cookie.
 
 export type Kind = 'services' | 'service-categories';
-
-/** Returns what went wrong, or nothing. The list reloads either way. */
-async function change(run: () => Promise<unknown>): Promise<string | undefined> {
-  try {
-    await run();
-  } catch (error) {
-    if (!(error instanceof ApiError)) throw error;
-    return errorMessage(error.code);
-  } finally {
-    refresh();
-  }
-}
 
 const kindSchema = z.enum(['services', 'service-categories']);
 
@@ -72,7 +58,7 @@ export async function saveService(_state: FormState, form: FormData): Promise<Fo
     return { fields: { ...fields, ...(price && { price }) }, values };
   }
   const id = text(form, 'serviceId');
-  const error = await change(() =>
+  const error = await runChange(() =>
     api(pathOf(text(form, 'businessId'), 'services', id), {
       method: id ? 'PATCH' : 'POST',
       body: input.data,
@@ -87,7 +73,7 @@ export async function saveCategory(_state: FormState, form: FormData): Promise<F
   const input = saveServiceCategorySchema.safeParse(values);
   if (!input.success) return { fields: fieldErrors(input.error), values };
   const id = text(form, 'categoryId');
-  const error = await change(() =>
+  const error = await runChange(() =>
     api(pathOf(text(form, 'businessId'), 'service-categories', id), {
       method: id ? 'PATCH' : 'POST',
       body: input.data,
@@ -98,7 +84,7 @@ export async function saveCategory(_state: FormState, form: FormData): Promise<F
 }
 
 export async function move(businessId: string, kind: Kind, id: string, direction: MoveDirection) {
-  return change(() =>
+  return runChange(() =>
     api(`${pathOf(businessId, kind, id)}/move`, {
       method: 'POST',
       body: moveSchema.parse({ direction }),
@@ -108,7 +94,7 @@ export async function move(businessId: string, kind: Kind, id: string, direction
 }
 
 export async function archiveService(businessId: string, id: string) {
-  return change(() =>
+  return runChange(() =>
     api(`${pathOf(businessId, 'services', id)}/archive`, {
       method: 'POST',
       response: z.undefined(),
@@ -117,7 +103,7 @@ export async function archiveService(businessId: string, id: string) {
 }
 
 export async function restoreService(businessId: string, id: string) {
-  return change(() =>
+  return runChange(() =>
     api(`${pathOf(businessId, 'services', id)}/restore`, {
       method: 'POST',
       response: z.undefined(),
@@ -126,7 +112,7 @@ export async function restoreService(businessId: string, id: string) {
 }
 
 export async function deleteCategory(businessId: string, id: string) {
-  return change(() =>
+  return runChange(() =>
     api(pathOf(businessId, 'service-categories', id), {
       method: 'DELETE',
       response: z.undefined(),

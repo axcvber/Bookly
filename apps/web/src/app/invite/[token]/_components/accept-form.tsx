@@ -5,7 +5,7 @@ import { AuthCard } from '@/components/auth/auth-card';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { useFreshPage } from '@/lib/use-fresh-page';
-import { acceptInvitation } from './actions';
+import { acceptInvitation } from '../_lib/actions';
 
 export function AcceptForm({ token, email }: { token: string; email: string }) {
   const [state, action, isPending] = useActionState(acceptInvitation, {});

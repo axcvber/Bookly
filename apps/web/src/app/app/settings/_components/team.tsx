@@ -17,12 +17,13 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Notice } from '@/components/ui/notice';
+import { ListRow } from '@/components/ui/list-row';
+import { Panel } from '@/components/ui/panel';
 import { roleNames } from '@/lib/dashboard-menu';
 import { START_PAGE } from '@/lib/redirect';
-import type { TeamActions } from '@/lib/team';
+import type { TeamActions } from '../_lib/team';
 import { useFreshPage } from '@/lib/use-fresh-page';
-import { cancelInvitation, changeRole, removeMember, renewInvitation } from './actions';
+import { cancelInvitation, changeRole, removeMember, renewInvitation } from '../_lib/team-actions';
 import { InviteDialog, LinkDialog, type NewLink } from './invite-dialog';
 
 type Role = MemberResponse['role'];
@@ -42,28 +43,22 @@ interface TeamProps {
   invitations: Invitation[];
 }
 
-const rowClass =
-  'flex flex-wrap items-center gap-gutter-md rounded-tile bg-surface-container-low p-gutter-md';
-
 export function Team({ businessId, members, invitations }: TeamProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const [isInviting, setIsInviting] = useState(false);
   return (
-    <section
-      aria-labelledby="team"
-      className="flex flex-col gap-panel-gap rounded-panel bg-surface-container-lowest p-panel-pad"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-gutter-md">
-        {/* Gets the focus when the row with the button is gone. */}
-        <h2 id="team" ref={heading} tabIndex={-1} className="text-headline-md outline-none">
-          Team
-        </h2>
+    <Panel
+      title="Team"
+      // Gets the focus when the row with the button is gone.
+      titleRef={heading}
+      actions={
         <Button onClick={() => setIsInviting(true)}>
           <UserPlusIcon aria-hidden />
           Invite someone
         </Button>
-        <InviteDialog businessId={businessId} open={isInviting} onOpenChange={setIsInviting} />
-      </div>
+      }
+    >
+      <InviteDialog businessId={businessId} open={isInviting} onOpenChange={setIsInviting} />
       <ul className="flex flex-col gap-gutter-sm">
         {members.map((member) => (
           <MemberRow key={member.id} {...{ businessId, member, heading }} />
@@ -83,7 +78,7 @@ export function Team({ businessId, members, invitations }: TeamProps) {
           </ul>
         </div>
       )}
-    </section>
+    </Panel>
   );
 }
 
@@ -114,7 +109,7 @@ function MemberRow({ businessId, member, heading }: RowProps & { member: Member 
   };
 
   return (
-    <li className={rowClass}>
+    <ListRow error={error}>
       <Avatar name={email} />
       <div className="min-w-40 flex-1">
         <p className="flex flex-wrap items-center gap-x-gutter-sm text-body-strong">
@@ -159,11 +154,6 @@ function MemberRow({ businessId, member, heading }: RowProps & { member: Member 
           </DropdownMenuContent>
         </DropdownMenu>
       )}
-      {error && (
-        <div className="w-full">
-          <Notice tone="error" title={error} />
-        </div>
-      )}
       <ConfirmDialog
         open={question === 'remove'}
         onOpenChange={() => setQuestion(undefined)}
@@ -187,7 +177,7 @@ function MemberRow({ businessId, member, heading }: RowProps & { member: Member 
       >
         Owners can do everything, also change your role or remove you.
       </ConfirmDialog>
-    </li>
+    </ListRow>
   );
 }
 
@@ -208,7 +198,7 @@ function InvitationRow({ businessId, invitation, heading }: RowProps & { invitat
     });
 
   return (
-    <li className={rowClass}>
+    <ListRow error={error}>
       <div className="min-w-40 flex-1">
         <p className="text-body-strong wrap-anywhere">{email}</p>
         <p className="text-label-md text-on-surface-variant">
@@ -223,11 +213,6 @@ function InvitationRow({ businessId, invitation, heading }: RowProps & { invitat
           Cancel<span className="sr-only"> invitation of {email}</span>
         </Button>
       </div>
-      {error && (
-        <div className="w-full">
-          <Notice tone="error" title={error} />
-        </div>
-      )}
       <LinkDialog link={link} open={isLinkOpen} onOpenChange={setIsLinkOpen} />
       <ConfirmDialog
         open={isCancelling}
@@ -241,6 +226,6 @@ function InvitationRow({ businessId, invitation, heading }: RowProps & { invitat
       >
         The link sent to {email} stops working.
       </ConfirmDialog>
-    </li>
+    </ListRow>
   );
 }

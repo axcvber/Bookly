@@ -1,28 +1,21 @@
 'use client';
 
-import {
-  startTransition,
-  useActionState,
-  useEffect,
-  useRef,
-  useState,
-  useTransition,
-  type FormEvent,
-} from 'react';
+import { startTransition, useActionState, useRef, useState, useTransition } from 'react';
 import type { ImageKind, ProfileResponse } from '@bookly/shared';
 import { BusinessHeader } from '@/components/booking/business-header';
+import { CurrencyField, TimezoneField } from '@/components/business/region-fields';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { ColorPicker } from '@/components/ui/color-picker';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Field } from '@/components/ui/field';
+import { Form } from '@/components/ui/form';
 import { ImageField } from '@/components/ui/image-field';
 import { Input } from '@/components/ui/input';
-import { Notice } from '@/components/ui/notice';
-import { Select } from '@/components/ui/select';
+import { Panel } from '@/components/ui/panel';
 import { accentTokens } from '@/lib/accent';
 import { accentPresets, DEFAULT_ACCENT, isAccent } from '@/lib/accent-presets';
 import { resizeImage } from '@/lib/resize-image';
-import { removeImage, saveImage, updateProfile } from './profile-actions';
+import { removeImage, saveImage, updateProfile } from '../_lib/profile-actions';
 
 interface ProfileFormProps {
   profile: ProfileResponse;
@@ -34,7 +27,6 @@ interface ProfileFormProps {
   addressPrefix: string;
 }
 
-const onCard = 'bg-surface-container';
 const groupClass = 'flex min-w-0 flex-col gap-gutter-lg';
 
 export function ProfileForm({
@@ -55,16 +47,8 @@ export function ProfileForm({
   const [question, setQuestion] = useState<Question>();
   const [isAsking, setIsAsking] = useState(false);
   const saveButton = useRef<HTMLButtonElement>(null);
-  const formElement = useRef<HTMLFormElement>(null);
 
-  useEffect(() => {
-    // The mistake can be far away from the button.
-    if (state.fields) formElement.current?.querySelector<HTMLElement>('[aria-invalid]')?.focus();
-  }, [state]);
-
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
+  const submit = (form: FormData) => {
     const currency = String(form.get('currency'));
     const next = {
       form,
@@ -81,21 +65,25 @@ export function ProfileForm({
   };
 
   return (
-    <section
-      aria-labelledby="profile"
-      className="flex flex-col gap-panel-gap rounded-panel bg-surface-container-lowest p-panel-pad"
-    >
-      <h2 id="profile" className="text-headline-md">
-        Business profile
-      </h2>
-      <form
-        ref={formElement}
-        action={action}
+    <Panel title="Business profile">
+      <Form
+        {...{ state, action }}
         onSubmit={submit}
         onChange={() => setIsChanged(true)}
-        className="flex flex-col gap-section"
+        hidden={{ businessId: profile.id }}
+        className="gap-section"
+        footer={
+          <div className="flex flex-wrap items-center gap-gutter-md">
+            <Button ref={saveButton} type="submit" pendingLabel={isPending && 'Saving…'}>
+              Save profile
+            </Button>
+            <p role="status" className="text-label-lg text-on-surface-variant">
+              {state.fields && !isPending && !isChanged && 'Not saved. Check the marked fields.'}
+              {state.isSaved && !isPending && !isChanged && 'Saved'}
+            </p>
+          </div>
+        }
       >
-        <input type="hidden" name="businessId" value={profile.id} />
         <div className="grid items-start gap-section lg:grid-cols-2">
           <div className={groupClass}>
             <h3 className="text-title-md">Basics</h3>
@@ -108,7 +96,6 @@ export function ProfileForm({
                   maxLength={100}
                   value={name}
                   onChange={(event) => setName(event.target.value)}
-                  className={onCard}
                   required
                 />
               )}
@@ -133,51 +120,20 @@ export function ProfileForm({
                   maxLength={60}
                   value={slug}
                   onChange={(event) => setSlug(event.target.value)}
-                  className={onCard}
                   required
                 />
               )}
             </Field>
-            <Field
-              label="Time zone"
-              description="Opening hours and appointments use it."
+            <TimezoneField
+              timezones={withCurrent(timezones, profile.timezone)}
+              defaultValue={initial('timezone')}
               error={state.fields?.['timezone']}
-            >
-              {(control) => (
-                <Select
-                  {...control}
-                  name="timezone"
-                  defaultValue={initial('timezone')}
-                  className={onCard}
-                >
-                  {withCurrent(timezones, profile.timezone).map((zone) => (
-                    <option key={zone} value={zone}>
-                      {zone.replaceAll('_', ' ')}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </Field>
-            <Field
-              label="Currency"
-              description="Your prices use it."
+            />
+            <CurrencyField
+              currencies={currencies}
+              defaultValue={initial('currency')}
               error={state.fields?.['currency']}
-            >
-              {(control) => (
-                <Select
-                  {...control}
-                  name="currency"
-                  defaultValue={initial('currency')}
-                  className={onCard}
-                >
-                  {currencies.map(({ value, label }) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </Field>
+            />
           </div>
           <div className={groupClass}>
             <div className="flex flex-col gap-gutter-xs">
@@ -195,7 +151,6 @@ export function ProfileForm({
                   maxLength={200}
                   value={address}
                   onChange={(event) => setAddress(event.target.value)}
-                  className={onCard}
                 />
               )}
             </Field>
@@ -208,7 +163,6 @@ export function ProfileForm({
                   autoComplete="tel"
                   maxLength={30}
                   defaultValue={initial('phone')}
-                  className={onCard}
                 />
               )}
             </Field>
@@ -221,7 +175,6 @@ export function ProfileForm({
                   autoComplete="email"
                   maxLength={254}
                   defaultValue={initial('contactEmail')}
-                  className={onCard}
                 />
               )}
             </Field>
@@ -264,17 +217,7 @@ export function ProfileForm({
             cover={profile.coverUrl}
           />
         </div>
-        {state.error && <Notice tone="error" title={state.error} />}
-        <div className="flex flex-wrap items-center gap-gutter-md">
-          <Button ref={saveButton} type="submit" pendingLabel={isPending && 'Saving…'}>
-            Save profile
-          </Button>
-          <p role="status" className="text-label-lg text-on-surface-variant">
-            {state.fields && !isPending && !isChanged && 'Not saved. Check the marked fields.'}
-            {state.isSaved && !isPending && !isChanged && 'Saved'}
-          </p>
-        </div>
-      </form>
+      </Form>
       <ConfirmDialog
         open={isAsking}
         onOpenChange={setIsAsking}
@@ -301,7 +244,7 @@ export function ProfileForm({
           </span>
         )}
       </ConfirmDialog>
-    </section>
+    </Panel>
   );
 }
 

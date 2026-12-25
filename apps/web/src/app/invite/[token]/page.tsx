@@ -5,7 +5,7 @@ import { CenteredPage } from '@/components/auth/centered-page';
 import { buttonVariants } from '@/components/ui/button';
 import { withNext } from '@/lib/redirect';
 import { isSignedIn, requireUser } from '@/lib/session';
-import { AcceptForm } from './accept-form';
+import { AcceptForm } from './_components/accept-form';
 
 export const metadata: Metadata = {
   title: 'Invitation',

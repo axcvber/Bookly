@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { BusinessLogo } from '@/components/business-logo';
+import { BusinessLogo } from '@/components/business/business-logo';
 
 interface BusinessHeaderProps {
   name: string;

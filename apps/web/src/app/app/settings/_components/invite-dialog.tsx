@@ -12,7 +12,7 @@ import {
   type ModalControl,
 } from '@/components/ui/modal';
 import { Select } from '@/components/ui/select';
-import { invite } from './actions';
+import { invite } from '../_lib/team-actions';
 
 export interface NewLink {
   url: string;
@@ -56,7 +56,6 @@ function InviteForm(props: { businessId: string }) {
               type="email"
               autoComplete="off"
               defaultValue={state.values?.['email']}
-              className="bg-surface-container"
               required
             />
           )}
@@ -68,7 +67,6 @@ function InviteForm(props: { businessId: string }) {
               name="role"
               value={role}
               onChange={(event) => setRole(event.target.value)}
-              className="bg-surface-container"
             >
               <option value="staff">Staff</option>
               <option value="admin">Admin</option>

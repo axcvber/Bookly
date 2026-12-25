@@ -83,7 +83,7 @@ export function ColorPicker({
             maxLength={7}
             autoComplete="off"
             spellCheck={false}
-            className="max-w-40 bg-surface-container"
+            className="max-w-40"
           />
         )}
       </Field>

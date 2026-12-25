@@ -38,14 +38,19 @@ function Field({ label, description, error, children, className, ...props }: Fie
           {description}
         </p>
       )}
-      {error && (
-        <p id={`${id}-error`} role="alert" className="flex gap-1.5 text-label-md text-error">
-          <CircleAlertIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
-          {error}
-        </p>
-      )}
+      {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
     </div>
   );
 }
 
-export { Field };
+/** Read out as soon as it appears. */
+function FieldError({ id, children }: { id: string; children: ReactNode }) {
+  return (
+    <p id={id} role="alert" className="flex gap-1.5 text-label-md text-error">
+      <CircleAlertIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+      {children}
+    </p>
+  );
+}
+
+export { Field, FieldError };

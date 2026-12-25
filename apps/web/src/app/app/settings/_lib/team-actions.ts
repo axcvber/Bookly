@@ -7,32 +7,15 @@ import {
   inviteMemberSchema,
   memberResponseSchema,
 } from '@bookly/shared';
-import { refresh } from 'next/cache';
 import { z } from 'zod';
-import { ApiError } from '@/lib/api';
-import { errorMessage } from '@/lib/error-messages';
 import { fieldErrors, text, type FormState } from '@/lib/forms';
+import { runChange } from '@/lib/run-change';
 import { api } from '@/lib/session';
 
 // Every action gets the ID of the business that the page showed. The cookie may
 // already name another one, chosen in a second tab. The API checks the role.
 
 const target = z.object({ businessId: idSchema, id: idSchema });
-
-/** Returns what went wrong, or nothing. The list reloads either way. */
-async function change(
-  run: () => Promise<unknown>,
-  special?: Record<string, string>,
-): Promise<string | undefined> {
-  try {
-    await run();
-  } catch (error) {
-    if (!(error instanceof ApiError)) throw error;
-    return errorMessage(error.code, special);
-  } finally {
-    refresh();
-  }
-}
 
 export interface InviteState extends FormState {
   /** Shown once. It is not stored anywhere. */
@@ -43,7 +26,7 @@ async function createInvitation(businessId: string, input: unknown): Promise<Inv
   const invitation = inviteMemberSchema.safeParse(input);
   if (!invitation.success) return { fields: fieldErrors(invitation.error) };
   let url = '';
-  const error = await change(
+  const error = await runChange(
     async () => {
       const path = `/businesses/${idSchema.parse(businessId)}/invitations` as const;
       const created = await api(path, {
@@ -73,7 +56,7 @@ export async function renewInvitation(
 }
 
 export async function cancelInvitation(businessId: string, id: string) {
-  return change(
+  return runChange(
     () => {
       const input = target.parse({ businessId, id });
       return api(`/businesses/${input.businessId}/invitations/${input.id}`, {
@@ -86,7 +69,7 @@ export async function cancelInvitation(businessId: string, id: string) {
 }
 
 export async function changeRole(businessId: string, id: string, role: string) {
-  return change(() => {
+  return runChange(() => {
     const input = target.parse({ businessId, id });
     return api(`/businesses/${input.businessId}/members/${input.id}`, {
       method: 'PATCH',
@@ -97,7 +80,7 @@ export async function changeRole(businessId: string, id: string, role: string) {
 }
 
 export async function removeMember(businessId: string, id: string) {
-  return change(() => {
+  return runChange(() => {
     const input = target.parse({ businessId, id });
     return api(`/businesses/${input.businessId}/members/${input.id}`, {
       method: 'DELETE',

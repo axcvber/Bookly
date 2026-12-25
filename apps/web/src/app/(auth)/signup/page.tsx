@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { SignUpForm } from '@/components/auth/forms';
+import { SignUpForm } from '@/app/(auth)/_components/forms';
 import { readParams } from '@/lib/search-params';
 import { isSignedIn } from '@/lib/session';
 

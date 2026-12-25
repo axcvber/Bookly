@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -10,9 +10,7 @@ import {
   DialogFooter,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Notice } from '@/components/ui/notice';
-import type { FormState } from '@/lib/forms';
-import { keepValues } from '@/lib/submit';
+import { Form, type FormProps } from '@/components/ui/form';
 
 /** What the owner of a modal controls. Pass it on to `Modal`. */
 export interface ModalControl {
@@ -68,48 +66,26 @@ function ModalFooter({ closeLabel = 'Cancel', children }: ModalFooterProps) {
   );
 }
 
-interface ModalFormProps {
-  /** All three from `useSaveAction` or `useActionState`. */
-  state: FormState;
-  action: (form: FormData) => void;
+interface ModalFormProps extends Omit<FormProps, 'footer'> {
   isPending: boolean;
   submitLabel: string;
   /** For example "Saving…" */
   pendingLabel: string;
-  /** Sent along, but not shown. */
-  hidden?: Record<string, string>;
-  /** The fields. */
-  children: ReactNode;
 }
 
-/** A form that keeps what was typed and goes to the first mistake. */
-function ModalForm(props: ModalFormProps) {
-  const { state, action, isPending, submitLabel, pendingLabel, hidden = {}, children } = props;
-  const form = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    // The mistake can be scrolled out of view.
-    if (state.fields) form.current?.querySelector<HTMLElement>('[aria-invalid]')?.focus();
-  }, [state]);
+/** A form with its buttons in a modal. */
+function ModalForm({ isPending, submitLabel, pendingLabel, ...form }: ModalFormProps) {
   return (
-    <form
-      ref={form}
-      action={action}
-      onSubmit={keepValues(action)}
-      // Our own messages explain more than those of the browser.
-      noValidate
-      className="flex flex-col gap-gutter-lg"
-    >
-      {Object.entries(hidden).map(([name, value]) => (
-        <input key={name} type="hidden" name={name} value={value} />
-      ))}
-      {children}
-      {state.error && <Notice tone="error" title={state.error} />}
-      <ModalFooter>
-        <Button type="submit" pendingLabel={isPending && pendingLabel}>
-          {submitLabel}
-        </Button>
-      </ModalFooter>
-    </form>
+    <Form
+      {...form}
+      footer={
+        <ModalFooter>
+          <Button type="submit" pendingLabel={isPending && pendingLabel}>
+            {submitLabel}
+          </Button>
+        </ModalFooter>
+      }
+    />
   );
 }
 

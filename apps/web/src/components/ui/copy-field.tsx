@@ -31,13 +31,7 @@ function CopyField({ label, value, copyLabel }: CopyFieldProps) {
         error={state === 'failed' && 'Copying did not work. Select the text and copy it yourself.'}
       >
         {(control) => (
-          <Input
-            {...control}
-            readOnly
-            value={value}
-            className="bg-surface-container"
-            onFocus={(event) => event.target.select()}
-          />
+          <Input {...control} readOnly value={value} onFocus={(event) => event.target.select()} />
         )}
       </Field>
       <Button onClick={copy}>

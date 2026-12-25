@@ -40,8 +40,10 @@ import {
 import { EmptyState } from '@/components/ui/empty-state';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { ListRow } from '@/components/ui/list-row';
 import { Modal, ModalFooter, ModalForm, ModalHeader } from '@/components/ui/modal';
 import { Notice } from '@/components/ui/notice';
+import { Panel } from '@/components/ui/panel';
 import { PasswordInput } from '@/components/ui/password-input';
 import { Progress } from '@/components/ui/progress';
 import { SegmentedControl } from '@/components/ui/segmented-control';
@@ -56,7 +58,7 @@ import { ImageField } from '@/components/ui/image-field';
 import { accentPresets } from '@/lib/accent-presets';
 import { cn } from '@/lib/cn';
 import { formatMoney } from '@/lib/format';
-import { busyStaff, photos, staff } from './data';
+import { busyStaff, photos, staff } from '../_lib/data';
 
 const accents = [
   { value: 'default', label: 'Deep Jade' },
@@ -346,7 +348,7 @@ function FormExamples() {
   const [color, setColor] = useState('#1d4ed8');
   return (
     <Section title="Forms">
-      <div className="grid gap-panel-gap sm:grid-cols-2">
+      <div className="grid gap-panel-gap rounded-panel bg-surface-container-lowest p-panel-pad sm:grid-cols-2">
         <Field label="Name">
           {(control) => <Input {...control} placeholder="Your name" autoComplete="name" />}
         </Field>
@@ -449,11 +451,9 @@ function FormExamples() {
           error="Enter a colour code, such as #005136."
         />
       </div>
-      <Example title="On a white card, fields are grey">
+      <Example title="A card with one task">
         <AuthCard title="Sign in" description="One task in the middle of the page.">
-          <Field label="Your email">
-            {(control) => <Input {...control} type="email" className="bg-surface-container" />}
-          </Field>
+          <Field label="Your email">{(control) => <Input {...control} type="email" />}</Field>
           <Button>Sign in</Button>
         </AuthCard>
       </Example>
@@ -475,6 +475,26 @@ function FormExamples() {
 function FeedbackExamples() {
   return (
     <Section title="Feedback">
+      <Panel
+        title="Team"
+        actions={
+          <Button>
+            <PlusIcon aria-hidden />
+            Invite someone
+          </Button>
+        }
+      >
+        <ul className="flex flex-col gap-gutter-sm">
+          <ListRow>
+            <span className="flex-1 text-body-strong">Maren Holt</span>
+            <Button variant="surface">Edit</Button>
+          </ListRow>
+          <ListRow error="This person is no longer on the team.">
+            <span className="flex-1 text-body-strong">Signe Hald</span>
+            <Button variant="surface">Change</Button>
+          </ListRow>
+        </ul>
+      </Panel>
       <div className={cn(row, 'rounded-panel bg-surface-container-lowest p-panel-pad')}>
         <Badge>
           <CheckIcon aria-hidden /> Confirmed
@@ -557,7 +577,7 @@ function OverlayExamples() {
             pendingLabel="Saving…"
           >
             <Field label="Name" error="Enter a name of up to 100 characters.">
-              {(control) => <Input {...control} name="name" className="bg-surface-container" />}
+              {(control) => <Input {...control} name="name" />}
             </Field>
           </ModalForm>
         </Modal>

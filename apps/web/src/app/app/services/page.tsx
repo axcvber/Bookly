@@ -2,7 +2,8 @@ import { priceText, serviceListResponseSchema, type ServiceResponse } from '@boo
 import type { Metadata } from 'next';
 import { formatDuration, formatMoney } from '@/lib/format';
 import { api, requireBusiness } from '@/lib/session';
-import { ServiceList, type Service } from './service-list';
+import { ServiceList } from './_components/service-list';
+import type { Service } from './_lib/types';
 
 export const metadata: Metadata = { title: 'Services' };
 

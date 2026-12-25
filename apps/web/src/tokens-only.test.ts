@@ -6,7 +6,10 @@ import { expect, it } from 'vitest';
 const rawColor =
   /#[0-9a-f]{3,8}\b|\b(rgba?|hsla?|oklch|oklab|color-mix)\(|-(red|green|blue|yellow|gray|grey|zinc|slate|neutral|stone|black|white)(-\d+)?\b(?=[\s'"`/])/i;
 
-const files = globSync('**/*.tsx', { cwd: import.meta.dirname });
+// Except /dev/components, which tries out other accents.
+const files = globSync('**/*.tsx', { cwd: import.meta.dirname }).filter(
+  (file) => !file.startsWith('app/dev/'),
+);
 
 it('finds the components', () => {
   expect(files.length).toBeGreaterThan(20);

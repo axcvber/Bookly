@@ -1,5 +1,5 @@
 import type { BusinessResponse } from '@bookly/shared';
-import { DashboardMenu, type MenuBusiness } from '@/components/dashboard/dashboard-menu';
+import { DashboardMenu, type MenuBusiness } from './_components/dashboard-menu';
 import { requireBusiness } from '@/lib/session';
 
 export const instant = false;

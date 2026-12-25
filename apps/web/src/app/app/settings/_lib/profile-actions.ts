@@ -11,6 +11,7 @@ import { refresh } from 'next/cache';
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/error-messages';
 import { fieldErrors, text, type FormState } from '@/lib/forms';
+import { runChange } from '@/lib/run-change';
 import { api } from '@/lib/session';
 
 // As in actions.ts, the ID of the business comes from the page, not the cookie.
@@ -66,13 +67,7 @@ async function changeImage(
 ): Promise<string | undefined> {
   const path =
     `/businesses/${idSchema.parse(businessId)}/images/${imageKindSchema.parse(kind)}` as const;
-  try {
-    await api(path, { ...request, response: profileResponseSchema });
-  } catch (error) {
-    if (!(error instanceof ApiError)) throw error;
-    return errorMessage(error.code);
-  }
-  refresh();
+  return runChange(() => api(path, { ...request, response: profileResponseSchema }));
 }
 
 export async function saveImage(businessId: string, kind: ImageKind, form: FormData) {

@@ -20,8 +20,8 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { leaveBusiness, switchBusiness } from '@/app/app/actions';
-import { BusinessLogo } from '@/components/business-logo';
+import { leaveBusiness, switchBusiness } from '../_lib/actions';
+import { BusinessLogo } from '@/components/business/business-logo';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import {

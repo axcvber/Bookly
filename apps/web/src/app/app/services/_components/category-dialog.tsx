@@ -6,7 +6,7 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Modal, ModalForm, ModalHeader, type ModalControl } from '@/components/ui/modal';
 import { useSaveAction } from '@/lib/use-save-action';
-import { saveCategory } from './actions';
+import { saveCategory } from '../_lib/actions';
 
 interface FormProps {
   businessId: string;
@@ -52,7 +52,6 @@ function CategoryForm({ onSaved, ...props }: FormProps) {
               autoComplete="off"
               maxLength={100}
               defaultValue={category?.name}
-              className="bg-surface-container"
               required
             />
           )}

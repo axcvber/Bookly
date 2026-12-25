@@ -11,9 +11,9 @@ import { currencies, timezones } from '@/lib/business-options';
 import { formatDate } from '@/lib/format';
 import { getEnv } from '@/lib/server-env';
 import { api, requireBusiness } from '@/lib/session';
-import { teamActions } from '@/lib/team';
-import { ProfileForm } from './profile-form';
-import { Team } from './team';
+import { teamActions } from './_lib/team';
+import { ProfileForm } from './_components/profile-form';
+import { Team } from './_components/team';
 
 export const metadata: Metadata = { title: 'Settings' };
 

@@ -121,10 +121,10 @@ Staff limits are enforced by API guards and tested; RLS enforces the tenant boun
 ### Time rules
 
 - Appointments are stored as UTC timestamps.
-- Working hours are stored as minutes after midnight on the local clock (540 is 09:00, 1440 is midnight at the end of the day) and interpreted in the business time zone (IANA name). They cannot go past midnight. Breaks are the gaps between the rows of a day.
+- Working hours are stored as minutes after midnight on the local clock (540 is 09:00, 1440 is midnight at the end of the day) and interpreted in the business time zone (IANA name). They cannot go past midnight. Breaks are the gaps between the rows of a day. Someone who works until midnight and again from midnight works through it, so an appointment may cross it.
 - Time off and holidays are local dates, optionally with hours on a single day, so they stay the same when the time zone changes.
 - Slots are shown in the business time zone, with a note when the visitor's zone differs.
-- On daylight saving days, local times that do not exist are skipped. Local times that occur twice use the first occurrence.
+- On daylight saving days, local times that do not exist are skipped. Local times that occur twice use the first occurrence. Hours that start or end at a time that does not exist do so at the moment the clocks change.
 
 ### Availability
 

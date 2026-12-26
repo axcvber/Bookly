@@ -16,5 +16,18 @@ export default defineConfig([
     },
     rules: { '@typescript-eslint/switch-exhaustiveness-check': 'error' },
   },
+  {
+    files: ['packages/scheduling/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...[
+          "MemberExpression[object.name='Date'][property.name='now']",
+          "NewExpression[callee.name='Date'][arguments.length=0]",
+          "CallExpression[callee.name='Date']",
+        ].map((selector) => ({ selector, message: 'Never read the clock here. Pass `now` in.' })),
+      ],
+    },
+  },
   prettier,
 ]);

@@ -52,6 +52,7 @@ export function Endpoint({
   const fromGuard: DomainErrorCode[] = roles ? ['BUSINESS_NOT_FOUND', 'ROLE_NOT_ALLOWED'] : [];
   for (const code of [...fromGuard, ...errors]) add(domainErrorStatus[code], code);
   add(HttpStatus.INTERNAL_SERVER_ERROR, 'INTERNAL_ERROR');
+  add(HttpStatus.SERVICE_UNAVAILABLE, 'BUSY');
 
   return applyDecorators(
     ...(response

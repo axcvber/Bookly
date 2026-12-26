@@ -1,3 +1,4 @@
+import { isBusy } from '@bookly/db';
 import { DomainError, type DomainErrorCode } from '@bookly/domain';
 import type { ErrorResponse } from '@bookly/shared';
 import {
@@ -41,6 +42,8 @@ export const domainErrorStatus: Record<DomainErrorCode, HttpStatus> = {
   IDEMPOTENCY_KEY_REUSED: HttpStatus.CONFLICT,
 };
 
+const busy = { code: 'BUSY', message: 'Too many requests right now. Try again in a moment.' };
+
 const httpErrors: Partial<Record<number, ErrorResponse>> = {
   400: { code: 'INVALID_INPUT', message: 'The request is not valid.' },
   401: { code: 'NOT_SIGNED_IN', message: 'Sign in to continue.' },
@@ -72,6 +75,12 @@ export class ErrorsFilter implements ExceptionFilter {
     if (error instanceof InvalidInputError) {
       const body = { code: 'INVALID_INPUT', message: 'The request is not valid.' };
       return { status: 400, body: { ...body, issues: error.issues } };
+    }
+
+    if (isBusy(error)) {
+      // Often means that the server or the number of connections is too small.
+      this.logger.warn('No free database connection in time');
+      return { status: 503, body: busy };
     }
 
     // Express reports broken JSON as an error with a status. Its message quotes

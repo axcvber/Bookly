@@ -15,6 +15,8 @@ export interface DatabaseOptions {
   url: string;
   /** Default: 10 */
   maxConnections?: number;
+  /** How long to wait for a free connection before giving up. Default: 5 seconds */
+  maxWaitMs?: number;
 }
 
 export interface UserMembership {
@@ -55,9 +57,18 @@ export interface Database {
 
 const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-export function createDatabase({ url, maxConnections = 10 }: DatabaseOptions): Database {
-  const adapter = new PrismaPg({ connectionString: url, max: maxConnections });
-  return databaseFrom(new PrismaClient({ adapter }));
+export function createDatabase({
+  url,
+  maxConnections = 10,
+  maxWaitMs = 5000,
+}: DatabaseOptions): Database {
+  const adapter = new PrismaPg({
+    ...{ connectionString: url, max: maxConnections, connectionTimeoutMillis: maxWaitMs },
+  });
+  // Prisma has its own limit for transactions. The one above is for everything else.
+  // The web app waits for ten seconds, so there is time left for an answer.
+  const transactionOptions = { maxWait: maxWaitMs, timeout: 5000 };
+  return databaseFrom(new PrismaClient({ adapter, transactionOptions }));
 }
 
 /** Not exported from the package. Tests use it to watch the connection itself. */
@@ -138,4 +149,14 @@ export function isOverlapViolation(error: unknown): boolean {
     driverAdapterError?: { cause?: { originalCode?: string } };
   };
   return driverAdapterError?.cause?.originalCode === '23P01';
+}
+
+/**
+ * There was no free connection for too long, or a transaction took too long. Nothing
+ * was saved, so the same request can be sent again.
+ */
+export function isBusy(error: unknown): boolean {
+  if (error instanceof Prisma.PrismaClientKnownRequestError) return error.code === 'P2028';
+  // From the driver, which has no code for it.
+  return error instanceof Error && error.message === 'timeout exceeded when trying to connect';
 }

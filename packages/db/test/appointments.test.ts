@@ -98,6 +98,16 @@ describe('appointments_no_overlap', () => {
     await book('10:00', '11:00', await person());
   });
 
+  it('keeps one of 100 that are written at the same moment, without any lock of ours', async () => {
+    const staff = await person();
+    const count = () => inTenant((tx) => tx.appointment.count({ where: staff }));
+    await Promise.allSettled(Array.from({ length: 100 }, () => book('10:00', '11:00', staff)));
+    // Without our locks, PostgreSQL may have to end deadlocks, in rare cases all of them.
+    expect(await count()).toBeLessThanOrEqual(1);
+    await book('10:00', '11:00', staff).catch(() => undefined);
+    expect(await count()).toBe(1);
+  }, 60_000);
+
   it.each(['cancelled', 'expired', 'completed', 'no_show'])(
     'ignores one that is %s, which cannot come back once the time is taken',
     async (status) => {

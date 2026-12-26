@@ -183,10 +183,13 @@ ALTER TABLE app.appointments
 - Every transition locks the appointment row and writes to `appointment_events`. Events never contain names or contact details.
 - The worker also completes appointments whose end time has passed, in the same run every minute.
 - Transactions lock in this order: the business, then staff by ID, then the appointment. A booking locks everyone it may be assigned to, so two bookings for one person wait for each other. An exclusion constraint alone could end in a deadlock. The constraint stays the real guarantee.
+- When there is no free database connection within 5 seconds, or a transaction takes longer than that, the API answers 503 `BUSY`. Nothing is saved then, and sending the same request again is safe.
 - A time that was never offered is refused with `SLOT_TAKEN`, too: in both cases the page loads the times again.
 - Rescheduling updates the times in one transaction. If the new slot is taken, the old booking stays as it was.
 - Create requests carry an idempotency key, so a double click cannot create two bookings. The same key with another service, person, time or email is refused.
 - A customer is found by email. Their saved name and phone stay, because nobody has checked that the email belongs to the person who books; only a missing phone is added.
+
+![Booking states](diagrams/booking-states.svg)
 
 ### Booking policies
 
@@ -395,7 +398,7 @@ The visual design is in `docs/design/`. Pages without a mock are built from the 
 
 **Booking with a deposit.** Choose service, staff and time → enter name and email → slot held with a visible countdown → pay → webhook confirms → confirmation page and email.
 
-**Two customers, one slot.** Both submit at once → PostgreSQL accepts one → the other sees "just taken" with the nearest free times.
+**Two customers, one slot.** Both submit at once → PostgreSQL accepts one → the other sees "just taken" with the nearest free times. See the [diagram](diagrams/two-customers-one-slot.svg).
 
 **Customer reschedules.** Open the manage link → choose a new time → the booking moves in one transaction → reminders are rescheduled → both sides are emailed.
 

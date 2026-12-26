@@ -26,13 +26,25 @@ export interface ModalControl {
 interface ModalProps extends ModalControl {
   /** Only exists while it is open, so its state starts fresh each time. */
   children: ReactNode;
+  /**
+   * Runs when it is completely gone. Open another page from here: Next.js keeps the
+   * old page as it is, and would play the rest of the closing on the way back.
+   */
+  onClosed?: () => void;
   className?: string;
 }
 
 /** The window itself. Starts with a `ModalHeader`. */
-function Modal({ open, onOpenChange, returnFocusTo, children, className }: ModalProps) {
+function Modal(props: ModalProps) {
+  const { open, onOpenChange, returnFocusTo, onClosed, children, className } = props;
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      onOpenChangeComplete={(isOpen) => {
+        if (!isOpen) onClosed?.();
+      }}
+    >
       <DialogContent className={className} {...(returnFocusTo && { finalFocus: returnFocusTo })}>
         {children}
       </DialogContent>

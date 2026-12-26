@@ -444,3 +444,17 @@ test.describe('without JavaScript', () => {
     expect(await forbidden.text()).not.toContain('No customers yet');
   });
 });
+
+test('the menu does not show up again after creating a business', async ({ page, accounts }) => {
+  const owner = await accounts.createUser();
+  await accounts.createBusiness(owner, 'Atelier Nord');
+  await page.goto('/login?next=/app/staff');
+  await signIn(page, owner);
+  await page.waitForLoadState('networkidle');
+  await clickUntil(page.getByRole('button', { name: 'Atelier Nord' }), page.getByRole('menu'));
+  await page.getByRole('menuitem', { name: 'Create a business' }).click();
+  await expect(page).toHaveURL(/\/onboarding$/);
+  await expect(page.getByRole('button', { name: 'Create business' })).toBeVisible();
+  // Also not in the page before, which stays in memory.
+  await expect(page.locator('[role=menu]')).toHaveCount(0);
+});

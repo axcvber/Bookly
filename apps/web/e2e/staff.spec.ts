@@ -51,7 +51,8 @@ test('someone can be added, with a photo, a login and services', async ({ page, 
 
   await expect(heading(page, 'Maren Lindholm')).toBeVisible();
   await expect(page).toHaveURL(/\/app\/staff\/[0-9a-f-]{36}$/);
-  await expect(dialog(page)).toHaveCount(0);
+  // Also not in the list, which stays in memory: it would show up again on the way back.
+  await expect(page.locator('[role=dialog]')).toHaveCount(0);
   const main = page.getByRole('main');
   await expect(main).toContainText('Senior stylist');
   const services = main.getByRole('list', { name: 'Assigned services' }).getByRole('listitem');

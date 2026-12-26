@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ImageUpload } from '@/components/business/image-upload';
 import { CheckboxGroup } from '@/components/ui/checkbox-group';
@@ -24,13 +24,22 @@ type StaffDialogProps = ModalControl & Omit<FormProps, 'onSaved'>;
 
 export function StaffDialog({ open, onOpenChange, returnFocusTo, ...form }: StaffDialogProps) {
   const router = useRouter();
+  const nextPage = useRef<string>(undefined);
+  const openNextPage = () => {
+    if (nextPage.current) router.push(nextPage.current);
+    nextPage.current = undefined;
+  };
   return (
-    <Modal {...{ open, onOpenChange, returnFocusTo }} className="sm:max-w-lg">
+    <Modal
+      {...{ open, onOpenChange, returnFocusTo }}
+      onClosed={openNextPage}
+      className="sm:max-w-lg"
+    >
       <StaffForm
         {...form}
         onSaved={({ goTo }) => {
+          nextPage.current = goTo;
           onOpenChange(false);
-          if (goTo) router.push(goTo);
         }}
       />
     </Modal>

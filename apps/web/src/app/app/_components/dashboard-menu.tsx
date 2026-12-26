@@ -132,11 +132,19 @@ function BusinessSwitcher({ email, businesses, current }: DashboardMenuProps) {
   const [goTo, setGoTo] = useState<string>();
   useFreshPage(goTo);
   const [isLeaving, setIsLeaving] = useState(false);
+  const isCreating = useRef(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const signOutForm = useRef<HTMLFormElement>(null);
   return (
     <>
-      <DropdownMenu>
+      <DropdownMenu
+        // Not before the menu is gone, or it would show up again on the way back.
+        onOpenChangeComplete={(isOpen) => {
+          if (isOpen || !isCreating.current) return;
+          isCreating.current = false;
+          router.push('/onboarding');
+        }}
+      >
         <form ref={signOutForm} action="/auth/signout" method="post" hidden />
         <DropdownMenuTrigger
           ref={trigger}
@@ -171,7 +179,7 @@ function BusinessSwitcher({ email, businesses, current }: DashboardMenuProps) {
               ))}
             </DropdownMenuRadioGroup>
           </DropdownMenuGroup>
-          <DropdownMenuItem onClick={() => router.push('/onboarding')}>
+          <DropdownMenuItem onClick={() => (isCreating.current = true)}>
             <PlusIcon aria-hidden /> Create a business
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => setIsLeaving(true)}>

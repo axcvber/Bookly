@@ -28,6 +28,8 @@ export const errorResponseSchema = z.object({
   message: z.string(),
   /** Which fields are wrong. Only for invalid input. */
   issues: z.array(z.string()).optional(),
+  /** When it is worth trying again, after too many requests. */
+  retryAfterSec: z.int().optional(),
   /** Which appointments a new schedule leaves outside. Only for owners and admins. */
   overlaps: overlapsSchema.optional(),
 });

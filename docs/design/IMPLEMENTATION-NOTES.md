@@ -26,6 +26,7 @@ Behaviour and corrections that the mocks do not show. Where a mock and this file
 - "Open until 20:00" from the mock is left out: a business has no opening hours, only its staff do.
 - Times are always those of the business. A line says so when the visitor's clock differs.
 - Categories are headings between the service tiles, and a tile also shows the description.
+- After too many attempts, the form says roughly how long to wait and keeps what was typed.
 - The confirmation shows the manage link and asks people to save it. Adjust the text when emails exist (4.5).
 - Show "Book by chat" and deposits only when the business's plan includes them. Show the "Powered by Bookly" badge on the Free plan.
 

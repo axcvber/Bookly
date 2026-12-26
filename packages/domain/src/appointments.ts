@@ -23,11 +23,14 @@ import {
   type BookingBusiness,
 } from './availability.js';
 import { DomainError } from './errors.js';
-import { lockStaff, shareBusiness } from './lock.js';
+import { lockCustomer, lockStaff, shareBusiness } from './lock.js';
 import { hashManageToken, manageToken } from './manage-token.js';
 
 const MINUTE = 60_000;
 export const HOLD_MINUTES = 10;
+/** For one customer of a business, so that nobody can fill its calendar. */
+export const MAX_HOLDS = 2;
+export const MAX_UPCOMING = 10;
 
 export interface BookingContext {
   tenantId: string;
@@ -92,6 +95,7 @@ async function book(
   const times = timesOf(startsAt, service);
   await expireStaleHolds(tx, { tenantId, staffId: chosen, ...times, now });
   const customerId = await findOrCreateCustomer(tx, tenantId, input.customer);
+  await assertNotTooMany(tx, { tenantId, customerId, now });
   const id = randomUUID();
   const appointment = await tx.appointment.create({
     data: {
@@ -153,6 +157,24 @@ async function findOrCreateCustomer(
     await tx.customer.updateMany({ where: { id: customer.id, phone: null }, data: { phone } });
   }
   return customer.id;
+}
+
+/** What the business booked by hand does not count. */
+async function assertNotTooMany(
+  tx: TenantTx,
+  { tenantId, customerId, now }: { tenantId: string; customerId: string; now: Date },
+): Promise<void> {
+  await lockCustomer(tx, customerId);
+  const own = { tenantId, customerId, source: { not: 'dashboard' as const } };
+  const holds = await tx.appointment.count({
+    where: { ...own, status: 'held', holdExpiresAt: { gt: now } },
+  });
+  const upcoming = await tx.appointment.count({
+    where: { ...own, status: 'confirmed', endsAt: { gt: now } },
+  });
+  if (holds >= MAX_HOLDS || holds + upcoming >= MAX_UPCOMING) {
+    throw new DomainError('TOO_MANY_BOOKINGS', 'This customer has too many open bookings.');
+  }
 }
 
 interface FreeAtQuery {

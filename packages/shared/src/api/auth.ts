@@ -14,3 +14,11 @@ export const signInSchema = z.object({ email: emailSchema, password: z.string().
  * so an email to them always bounces, which harms the address we send from.
  */
 export const DEMO_EMAIL_DOMAIN = 'demo.example';
+
+/** What the web app asks the API before it calls Supabase, which sees no visitors. */
+export const authAttemptSchema = z.object({
+  /** `email` is everything that sends one, such as signing up. */
+  kind: z.enum(['sign-in', 'email']),
+  email: emailSchema,
+});
+export type AuthAttemptInput = z.output<typeof authAttemptSchema>;

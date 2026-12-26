@@ -12,9 +12,11 @@ import { ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import type { z } from 'zod';
 import { Public } from '../auth/public.decorator.js';
 import { ROLES } from '../auth/tenant.guard.js';
+import { VisitorLimited } from '../limits/limits.guard.js';
+import type { VisitorLimit } from '../limits/limits.js';
 import { domainErrorStatus } from '../errors/errors.filter.js';
 
-interface EndpointOptions {
+interface CommonOptions {
   summary: string;
   /**
    * Checks the response, removes unknown fields and documents it. Leave it out
@@ -28,9 +30,19 @@ interface EndpointOptions {
   errors?: DomainErrorCode[];
   /** Whether it takes input that can be invalid. */
   hasInput?: boolean;
-  /** Opens the route to everyone. */
-  isPublic?: boolean;
 }
+
+/** Everyone can call a public route, so each has to say how often. */
+type EndpointOptions = CommonOptions &
+  (
+    | {
+        /** Opens the route to everyone. */
+        isPublic: true;
+        /** For one visitor. `by-kind`: the route counts itself, depending on its input. */
+        limit: VisitorLimit | 'by-kind' | 'none';
+      }
+    | { isPublic?: false; limit?: never }
+  );
 
 /** Everything a route needs, so that its behaviour and its docs cannot differ. */
 export function Endpoint({
@@ -41,6 +53,7 @@ export function Endpoint({
   errors = [],
   hasInput = false,
   isPublic = false,
+  limit = 'none',
 }: EndpointOptions) {
   const codes = new Map<number, Set<string>>();
   const add = (errorStatus: number, code: string) =>
@@ -51,6 +64,7 @@ export function Endpoint({
   // TenantGuard answers with these.
   const fromGuard: DomainErrorCode[] = roles ? ['BUSINESS_NOT_FOUND', 'ROLE_NOT_ALLOWED'] : [];
   for (const code of [...fromGuard, ...errors]) add(domainErrorStatus[code], code);
+  if (limit !== 'none') add(HttpStatus.TOO_MANY_REQUESTS, 'RATE_LIMITED');
   add(HttpStatus.INTERNAL_SERVER_ERROR, 'INTERNAL_ERROR');
   add(HttpStatus.SERVICE_UNAVAILABLE, 'BUSY');
 
@@ -67,6 +81,7 @@ export function Endpoint({
         ]),
     ApiOperation({ summary, ...(roles && { description: `For: ${roles.join(', ')}.` }) }),
     ...(roles ? [SetMetadata(ROLES, roles)] : []),
+    ...(limit === 'none' || limit === 'by-kind' ? [] : [VisitorLimited(limit)]),
     ...[...codes].map(([errorStatus, names]) =>
       ApiResponse({
         status: errorStatus,

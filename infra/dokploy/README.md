@@ -74,6 +74,12 @@ ssh -L 5433:localhost:5433 <user>@<server>
 
 Dokploy's own Docker cleanup, in the settings of the web server, deletes images that nothing uses. Older versions stay on GHCR.
 
+## Rate limits
+
+The limits count visitors by the address that Traefik passes on. After the first deployment, open a booking page and look into the log of `bookly-api`. The line _The address of a visitor is missing or private_ means that the limits per visitor do not work: Traefik does not see the real address either, for example because Docker replaces it.
+
+With Cloudflare's proxy instead of _DNS only_, Traefik sees Cloudflare as the visitor, and many people would share one limit. Then `apps/web/src/lib/visitor-address.ts` has to use `CF-Connecting-IP`, and the server must accept requests only from Cloudflare.
+
 ## Links to manage a booking
 
 `BOOKING_LINK_SECRET` makes these links. The API and the demos need it. An environment from before step 3.3 does not have it yet: create a value with `openssl rand -hex 32` and add it to the Environment tab before the next deployment, or Docker Compose refuses to start. Keep it in the password manager.

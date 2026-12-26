@@ -412,8 +412,12 @@ The visual design is in `docs/design/`. Pages without a mock are built from the 
 
 ## 13. Security
 
-- Rate limits on public endpoints and a bot check (Cloudflare Turnstile) before a hold is created.
-- Limit of active holds per email and IP, so nobody can block a calendar.
+- Every public API route has a rate limit per visitor, in `apps/api/src/limits`. A visitor is an IPv4 address or a /64 network of IPv6. Booking is limited to 5 in 10 minutes, which is also how many holds one visitor can have, because a hold lasts 10 minutes.
+- One customer email can have 2 active holds and 10 upcoming online bookings per business, so nobody can block a calendar. The booking service checks this, so it also applies to the assistant.
+- Before the web app calls Supabase to sign someone in or to send an email, it asks the API, which counts the attempt. Supabase cannot do it: it only sees our server. There is no limit for an email alone when signing in, because with it anyone could lock out an owner.
+- The visitor's address is the last entry of `X-Forwarded-For`, which our proxy adds. Earlier ones can be made up. If it is private, we do not see the real one: limits per visitor are skipped, with a warning in the log.
+- The counters are in Redis, with keyed hashes instead of addresses and emails. When Redis is down, nothing is limited and an error is logged, so that people can still book.
+- There is no bot check. Someone with many addresses can get around the limits per visitor. Cloudflare Turnstile can be added if that happens.
 - Public responses never include customer data or reasons for busy times. The public API routes are under `/public/businesses/:slug` and, for whoever has the link of an appointment, `/public/appointments/:token`. Like the rest of the API, they are not reachable from the internet: browsers only talk to the web app.
 - Export and erase for customer data. Erasing anonymises the customer and keeps financial records.
 - Realtime sends only a "calendar changed" signal on a private channel per tenant. The browser then reloads through the API, which applies role checks.

@@ -3,7 +3,7 @@
 import { bookedResponseSchema, bookingSchema, type BookedResponse } from '@bookly/shared';
 import { refresh } from 'next/cache';
 import { ApiError } from '@/lib/api/client';
-import { errorMessage } from '@/lib/api/error-messages';
+import { apiErrorMessage, errorMessage } from '@/lib/api/error-messages';
 import { publicApi } from '@/lib/api/public-api';
 import { fieldErrors, text, type FormState } from '@/lib/forms/form-state';
 
@@ -44,7 +44,7 @@ export async function bookAppointment(_state: BookingState, form: FormData): Pro
     if (!(error instanceof ApiError)) throw error;
     if (error.code === 'SLOT_TAKEN') return { taken: startsAt, values };
     // The page shows an old price or an old service.
-    if (!error.isUnexpected) refresh();
-    return { error: errorMessage(error.code), values };
+    if (!error.isUnexpected && error.code !== 'RATE_LIMITED') refresh();
+    return { error: apiErrorMessage(error), values };
   }
 }

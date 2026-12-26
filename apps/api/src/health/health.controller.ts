@@ -12,6 +12,7 @@ export class HealthController {
     summary: 'Tell whether the API is up',
     response: healthResponseSchema,
     isPublic: true,
+    limit: 'none',
   })
   check(): HealthResponse {
     return this.healthService.check();

@@ -170,3 +170,17 @@ it('never writes the token of a booking link', async () => {
   }
   expect(written).not.toContain(token);
 });
+
+it('never writes who was limited', async () => {
+  const body = { kind: 'email', email: 'limited@example.com' };
+  const address = '2001:db8:aaaa:bbbb::1';
+  for (let time = 0; time < 7; time++) {
+    const response = await api
+      .call('post', '/public/auth-attempts')
+      .set('x-visitor-address', address)
+      .send(body);
+    await linesOf(idOf(response));
+  }
+  expect(written).toContain('"status":429');
+  expect(written).not.toMatch(/2001:db8|limited@example/);
+});

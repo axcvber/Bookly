@@ -51,7 +51,7 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 - [x] **3.4 Concurrency tests.** 100 parallel requests for one slot create one booking; the same for reschedules and expiring holds. Diagrams: booking states; two customers and one slot.
 - [x] **3.5 Public booking page.** The API needs `BOOKING_LINK_SECRET` from here on. Repeat the test with 100 parallel requests over HTTP. Service, staff, date and time, details, confirmation. Mobile first, usable with a keyboard and screen reader. Design: `booking-mobile`, `booking-desktop`.
 - [x] **3.6 Manage booking.** Secure link to view, cancel and reschedule within the policy. Also warn in the schedule editor when changes overlap existing appointments.
-- [ ] **3.7 Abuse protection.** Rate limits, also for sign-in: those requests reach Supabase from our server, so it needs the visitor's address, bot check, limit on active holds.
+- [x] **3.7 Abuse protection.** Rate limits, also for sign-in: those requests reach Supabase from our server, so it needs the visitor's address. Limit on active holds. No bot check for now, see _Later_.
 - [ ] **3.8 Onboarding.** Guided manual setup that ends with a published booking link.
 
 **Gate:** concurrency and daylight saving tests pass in CI; a booking without payment works on the live URL; a new owner can reach a published page without help.
@@ -79,7 +79,7 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 
 - [ ] **5.1 Webhook base.** Separate endpoints for Connect and Billing, signature checks, `stripe_events`, idempotent jobs.
 - [ ] **5.2 Connect onboarding.** Connect a test account, show its status, block paid services until it is ready.
-- [ ] **5.3 Paid bookings.** Payment mode and deposit per service (new columns and form fields), and the deposit copied onto the appointment (`deposit_minor`). A booking policy for whether a late cancellation keeps the deposit. Deposit and full payment, hold countdown, confirmation by webhook only. Diagram: paid booking flow.
+- [ ] **5.3 Paid bookings.** Decide again about the bot check, because unpaid holds block a calendar. Payment mode and deposit per service (new columns and form fields), and the deposit copied onto the appointment (`deposit_minor`). A booking policy for whether a late cancellation keeps the deposit. Deposit and full payment, hold countdown, confirmation by webhook only. Diagram: paid booking flow.
 - [ ] **5.4 Failure cases.** Failed payment, abandoned payment, late payment, duplicate and out-of-order events.
 - [ ] **5.5 Refunds.** Policy-based and manual refunds, with emails.
 - [ ] **5.6 Subscriptions.** Free, Pro and Business. Checkout, Customer Portal, switching between paid plans, failed renewals, cancellation.
@@ -115,7 +115,7 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 - [ ] **7.2 Security review.** Headers, permissions, secrets, dependency audit, attempts to cross tenants and roles.
 - [ ] **7.3 Load test.** k6 on availability and booking; record p50 and p95 on the VPS.
 - [ ] **7.4 End-to-end tests.** Playwright for the flows in §12.
-- [ ] **7.5 Public demo.** An access code in front of the whole app, on top of the login, which the demo command from 2.6 issues and revokes with each demo; also codes without a demo. Decide whether the public booking page needs one. Stripe test card hint, no emails to unverified addresses.
+- [ ] **7.5 Public demo.** An access code in front of the whole app, on top of the login, which the demo command from 2.6 issues and revokes with each demo; also codes without a demo. Decide whether the public booking page needs one. Attempts to enter a code are limited like signing in: extend `POST /public/auth-attempts` from 3.7. Stripe test card hint, no emails to unverified addresses.
 - [ ] **7.6 Landing page.** Product summary, pricing, how to get a demo account.
 - [ ] **7.7 Diagrams.** Check that the Excalidraw diagrams from earlier steps still match the app. Sources (`.excalidraw`) and SVGs are in `docs/diagrams/`.
 - [ ] **7.8 README and video.** Problem, architecture, how double booking is prevented, test and eval results, trade-offs, known limits, short walkthrough video.
@@ -126,4 +126,4 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 
 ## Later
 
-Google Calendar sync, waitlist, SMS, several services per appointment.
+Google Calendar sync, waitlist, SMS, several services per appointment. A bot check (Cloudflare Turnstile) before booking and before emails, if the rate limits are not enough.

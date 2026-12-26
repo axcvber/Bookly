@@ -1,0 +1,39 @@
+interface Limit {
+  max: number;
+  seconds: number;
+}
+
+const MINUTE = 60;
+const HOUR = 60 * MINUTE;
+
+/** For one visitor each. What a route needs is in its `@Endpoint()`. */
+export const visitorLimits = {
+  page: [{ max: 60, seconds: MINUTE }],
+  times: [{ max: 120, seconds: MINUTE }],
+  // A hold lasts 10 minutes, so this is also how many someone can have at once.
+  book: [
+    { max: 5, seconds: 10 * MINUTE },
+    { max: 30, seconds: 24 * HOUR },
+  ],
+  change: [{ max: 20, seconds: 10 * MINUTE }],
+} satisfies Record<string, Limit[]>;
+export type VisitorLimit = keyof typeof visitorLimits;
+
+/**
+ * Before the web app calls Supabase. There is none for an email alone when signing
+ * in: with it, anyone could lock out an owner by typing wrong passwords.
+ */
+export const authLimits = {
+  signIn: {
+    visitorAndEmail: { max: 10, seconds: 15 * MINUTE },
+    visitor: { max: 50, seconds: 15 * MINUTE },
+  },
+  email: { email: { max: 3, seconds: HOUR }, visitor: { max: 5, seconds: HOUR } },
+} satisfies Record<string, Record<string, Limit>>;
+
+/** One counter: what it is about, for whom, and how many are fine. */
+export interface Counter extends Limit {
+  name: string;
+  /** An address or email. Redis only gets a keyed hash of it. */
+  who: string;
+}

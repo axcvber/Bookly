@@ -23,6 +23,7 @@ export class BookingController {
   @Endpoint({
     summary: 'What the booking page shows: the business, its services and who offers them',
     isPublic: true,
+    limit: 'page',
     response: bookingPageResponseSchema,
     errors: ['BUSINESS_NOT_FOUND'],
   })
@@ -34,6 +35,7 @@ export class BookingController {
   @Endpoint({
     summary: 'Free start times of up to 14 days, or the next date that has some',
     isPublic: true,
+    limit: 'times',
     response: availabilityResponseSchema,
     hasInput: true,
     errors: ['BUSINESS_NOT_FOUND', 'SERVICE_NOT_FOUND'],
@@ -49,12 +51,13 @@ export class BookingController {
   @Endpoint({
     summary: 'Book a free time',
     isPublic: true,
+    limit: 'book',
     status: HttpStatus.CREATED,
     response: bookedResponseSchema,
     hasInput: true,
     errors: [
       ...(['BUSINESS_NOT_FOUND', 'SERVICE_NOT_FOUND', 'SLOT_TAKEN'] as const),
-      ...(['PRICE_CHANGED', 'IDEMPOTENCY_KEY_REUSED'] as const),
+      ...(['PRICE_CHANGED', 'IDEMPOTENCY_KEY_REUSED', 'TOO_MANY_BOOKINGS'] as const),
     ],
   })
   book(

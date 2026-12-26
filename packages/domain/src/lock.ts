@@ -1,7 +1,7 @@
 import type { TenantTx } from '@bookly/db';
 
 // Always lock in this order, or two transactions can wait for each other forever:
-// the business, then staff by ID, then the appointment.
+// the business, then staff by ID, then the appointment, then the customer.
 
 /**
  * Makes changes within one business run one after another. Read everything the
@@ -30,4 +30,9 @@ export async function lockStaff(tx: TenantTx, staffIds: string[]): Promise<void>
 
 export async function lockAppointment(tx: TenantTx, id: string): Promise<void> {
   await tx.$queryRaw`select id from app.appointments where id = ${id}::uuid for update`;
+}
+
+/** So that bookings with the same email are counted one after another. */
+export async function lockCustomer(tx: TenantTx, id: string): Promise<void> {
+  await tx.$queryRaw`select id from app.customers where id = ${id}::uuid for no key update`;
 }

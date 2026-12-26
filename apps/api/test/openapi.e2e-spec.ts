@@ -3,6 +3,7 @@ import { startApi, type HttpMethod, type TestApi } from './api.js';
 
 /** Open to everyone. Add a route here only on purpose. */
 const publicRoutes = [
+  'POST /public/auth-attempts',
   'GET /health',
   'GET /public/businesses/{slug}',
   'GET /public/businesses/{slug}/availability',
@@ -108,6 +109,7 @@ describe('every route', () => {
       'POST /invitations/accept',
       'POST /public/appointments/{token}/cancel',
       'POST /public/appointments/{token}/move',
+      'POST /public/auth-attempts',
       'POST /public/businesses/{slug}/appointments',
       'PUT /businesses/{tenantId}/images/{kind}',
       'PUT /businesses/{tenantId}/policies',

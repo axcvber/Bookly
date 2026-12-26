@@ -1,6 +1,18 @@
 import 'server-only';
-import { errorResponseSchema, REQUEST_ID_HEADER, type Overlaps } from '@bookly/shared';
+import {
+  errorResponseSchema,
+  REQUEST_ID_HEADER,
+  VISITOR_ADDRESS_HEADER,
+  type Overlaps,
+} from '@bookly/shared';
 import type { z } from 'zod';
+
+interface ErrorDetails {
+  /** Has names of customers: only show it, never log it. */
+  overlaps?: Overlaps | undefined;
+  /** After too many requests. */
+  retryAfterSec?: number | undefined;
+}
 
 /** Its message contains no answer text, because that can be customer data. */
 export class ApiError extends Error {
@@ -8,8 +20,7 @@ export class ApiError extends Error {
   constructor(
     readonly code: string,
     readonly status?: number,
-    /** Has names of customers: only show it, never log it. */
-    readonly overlaps?: Overlaps,
+    readonly details: ErrorDetails = {},
   ) {
     super(code);
   }
@@ -26,6 +37,8 @@ interface ApiRequest<Schema extends z.ZodType> {
   token?: string;
   /** So that both logs can be matched. */
   requestId?: string | undefined;
+  /** For the limits of what is public. */
+  visitor?: string | undefined;
   /** What the answer looks like. For an answer without content: z.undefined(). */
   response: Schema;
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -38,6 +51,7 @@ export async function callApi<Schema extends z.ZodType>({
   url,
   token,
   requestId,
+  visitor,
   response: schema,
   method = 'GET',
   body,
@@ -51,6 +65,7 @@ export async function callApi<Schema extends z.ZodType>({
       headers: {
         ...(token && { authorization: `Bearer ${token}` }),
         ...(requestId && { [REQUEST_ID_HEADER]: requestId }),
+        ...(visitor && { [VISITOR_ADDRESS_HEADER]: visitor }),
         // For a form, fetch sets the type itself.
         ...(body !== undefined && !isForm && { 'content-type': 'application/json' }),
       },
@@ -64,8 +79,8 @@ export async function callApi<Schema extends z.ZodType>({
   }
   if (!response.ok) {
     const error = errorResponseSchema.safeParse(answer);
-    const { code = 'UNEXPECTED_ANSWER', overlaps } = error.data ?? {};
-    throw new ApiError(code, response.status, overlaps);
+    const { code = 'UNEXPECTED_ANSWER', overlaps, retryAfterSec } = error.data ?? {};
+    throw new ApiError(code, response.status, { overlaps, retryAfterSec });
   }
   const result = schema.safeParse(answer);
   if (!result.success) throw new ApiError('UNEXPECTED_ANSWER', response.status);

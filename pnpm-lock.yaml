@@ -220,6 +220,9 @@ importers:
       '@nestjs/swagger':
         specifier: 12.2.0
         version: 12.2.0(@nestjs/common@12.7.4(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.7.4)(reflect-metadata@0.2.2)(typescript@6.0.3)
+      ioredis:
+        specifier: 6.2.0
+        version: 6.2.0(supports-color@7.2.0)
       jose:
         specifier: 6.3.1
         version: 6.3.1

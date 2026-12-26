@@ -10,6 +10,7 @@ import {
   type ExceptionFilter,
 } from '@nestjs/common';
 import type { Response } from 'express';
+import { RateLimitedError } from '../limits/errors.js';
 
 /** The only place that turns domain errors into HTTP. */
 export const domainErrorStatus: Record<DomainErrorCode, HttpStatus> = {
@@ -42,6 +43,7 @@ export const domainErrorStatus: Record<DomainErrorCode, HttpStatus> = {
   IDEMPOTENCY_KEY_REUSED: HttpStatus.CONFLICT,
   PRICE_CHANGED: HttpStatus.CONFLICT,
   OVERLAPS_APPOINTMENTS: HttpStatus.CONFLICT,
+  TOO_MANY_BOOKINGS: HttpStatus.CONFLICT,
 };
 
 const busy = { code: 'BUSY', message: 'Too many requests right now. Try again in a moment.' };
@@ -66,7 +68,9 @@ export class ErrorsFilter implements ExceptionFilter {
 
   catch(error: unknown, host: ArgumentsHost): void {
     const { status, body } = this.describe(error);
-    host.switchToHttp().getResponse<Response>().status(status).json(body);
+    const response = host.switchToHttp().getResponse<Response>();
+    if (body.retryAfterSec) response.setHeader('retry-after', body.retryAfterSec);
+    response.status(status).json(body);
   }
 
   private describe(error: unknown): { status: number; body: ErrorResponse } {
@@ -74,6 +78,10 @@ export class ErrorsFilter implements ExceptionFilter {
       const { code, message } = error;
       const overlaps = error instanceof OverlapsError && { overlaps: error.overlaps };
       return { status: domainErrorStatus[code], body: { code, message, ...overlaps } };
+    }
+    if (error instanceof RateLimitedError) {
+      const body = { code: 'RATE_LIMITED', message: 'Too many requests. Try again later.' };
+      return { status: 429, body: { ...body, retryAfterSec: error.retryAfterSec } };
     }
     if (error instanceof InvalidInputError) {
       const body = { code: 'INVALID_INPUT', message: 'The request is not valid.' };

@@ -1,3 +1,5 @@
+import type { ApiError } from '@/lib/api/client';
+
 const messages: Record<string, string> = {
   // Supabase Auth
   invalid_credentials: 'The email address or password is not right.',
@@ -35,6 +37,8 @@ const messages: Record<string, string> = {
   APPOINTMENT_NOT_FOUND: 'This appointment does not exist any more.',
   APPOINTMENT_NOT_CHANGEABLE:
     'This is no longer possible. Look at what the page says now, or contact the business.',
+  TOO_MANY_BOOKINGS:
+    'There are already several open bookings with this email address. Contact the business to book more.',
   PRICE_CHANGED: 'The price has changed. Look at the new one and book again.',
   BUSY: 'There is a lot going on right now. Nothing was saved. Try again in a moment.',
   BUSINESS_NOT_FOUND: 'You no longer belong to this business.',
@@ -49,4 +53,21 @@ export function errorMessage(
   special: Record<string, string> = {},
 ): string {
   return (code && (special[code] ?? messages[code])) || GENERAL_ERROR;
+}
+
+/** The same for an error of our API, which also knows how long to wait. */
+export function apiErrorMessage(
+  { code, details }: Pick<ApiError, 'code' | 'details'>,
+  special?: Record<string, string>,
+): string {
+  if (code !== 'RATE_LIMITED') return errorMessage(code, special);
+  return `Too many attempts. Try again in ${waitText(details.retryAfterSec ?? 60)}.`;
+}
+
+/** Never less than it takes: 61 seconds are 2 minutes. */
+function waitText(seconds: number): string {
+  const minutes = Math.max(1, Math.ceil(seconds / 60));
+  if (minutes < 60) return minutes === 1 ? 'a minute' : `${minutes} minutes`;
+  const hours = Math.ceil(minutes / 60);
+  return hours === 1 ? 'an hour' : `${hours} hours`;
 }

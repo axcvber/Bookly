@@ -13,6 +13,7 @@ import { fieldErrors, NEW_PASSWORD_HINT, text, type FormState } from '@/lib/form
 import { pathOf, safeRedirect, START_PAGE } from '@/lib/auth/redirect';
 import { createClient } from '@/lib/auth/supabase/server';
 import { getEnv } from '@/lib/server-env';
+import { countAttempt } from './count-attempt';
 
 export interface EmailFormState extends FormState {
   /** An email went to this address, or would have if it has an account. */
@@ -33,6 +34,8 @@ export async function signIn(_state: EmailFormState, form: FormData): Promise<Em
   const input = signInSchema.safeParse({ ...values, password: text(form, 'password') });
   if (!input.success) return { fields: fieldErrors(input.error), values };
 
+  const refused = await countAttempt('sign-in', input.data.email);
+  if (refused) return { error: refused, values };
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(input.data);
   if (error) {
@@ -52,6 +55,8 @@ export async function signUp(_state: EmailFormState, form: FormData): Promise<Em
     return { fields: fieldErrors(input.error, { password: NEW_PASSWORD_HINT }), values };
   }
 
+  const refused = await countAttempt('email', input.data.email);
+  if (refused) return { error: refused, values };
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     ...input.data,
@@ -73,6 +78,8 @@ export async function resendConfirmation(
   const email = emailSchema.safeParse(text(form, 'email'));
   if (!email.success) return { error: errorMessage(undefined) };
 
+  const refused = await countAttempt('email', email.data);
+  if (refused) return { error: refused };
   const supabase = await createClient();
   const { error } = await supabase.auth.resend({
     type: 'signup',
@@ -93,6 +100,8 @@ export async function requestPasswordReset(
   // The same answer as for everyone, but nothing is sent.
   if (email.endsWith(`@${DEMO_EMAIL_DOMAIN}`)) return { sentTo: email };
 
+  const refused = await countAttempt('email', email);
+  if (refused) return { error: refused, values };
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(email);
   // This limit only exists for real accounts, so showing it would reveal one.

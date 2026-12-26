@@ -135,6 +135,7 @@ services:
     depends_on:
       bookly-migrate: { condition: service_completed_successfully }
       bookly-auth: { condition: service_healthy }
+      bookly-redis: { condition: service_healthy }
     environment:
       API_PORT: 3001
       WEB_URL: ${PUBLIC_URL}

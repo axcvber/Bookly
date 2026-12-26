@@ -4,8 +4,11 @@ import {
   canChange,
   cancelAppointment,
   confirmAppointment,
+  createAppointment,
   hashManageToken,
   manageToken,
+  MAX_HOLDS,
+  MAX_UPCOMING,
   rescheduleAppointment,
   setPolicies,
   setServiceActive,
@@ -453,6 +456,62 @@ describe('moving', () => {
       rescheduleAppointment(db, by(salon), id, { startsAt: at('11:00') }),
     );
     expect(await outcomes(moves)).toEqual(['SLOT_TAKEN', 'confirmed']);
+  });
+});
+
+describe('one customer', () => {
+  const customer = () => ({ name: 'Freja', email: `${randomUUID()}@bookly.test`, phone: null });
+  /** 09:00 on one of the next days, so that all of them are free. */
+  const onDay = (day: number) => ({ startsAt: iso('09:00', `2098-06-${10 + day}`) });
+  const range = (count: number) => Array.from({ length: count }, (_, index) => index);
+
+  it('has at most 2 holds at once, also with many requests together', async () => {
+    // Different people, whose bookings do not wait for each other.
+    const salon = await newSalon({ staff: 12 });
+    const same = customer();
+    const hold = (day: number, when = now) =>
+      salon.book({ ...onDay(day), customer: same }, { status: 'held', now: when });
+    const results = await outcomes(
+      salon.staffIds.map((staffId, day) =>
+        salon.book({ ...onDay(day), staffId, customer: same }, { status: 'held' }),
+      ),
+    );
+    expect(results.filter((result) => result === 'held')).toHaveLength(MAX_HOLDS);
+    expect(new Set(results)).toEqual(new Set(['held', 'TOO_MANY_BOOKINGS']));
+    // Others can still book, and so can this one after the holds ran out.
+    await salon.book({ ...onDay(15) }, { status: 'held' });
+    await hold(16, minutesLater(now, 10));
+  });
+
+  it('has at most 10 upcoming appointments, in each business', async () => {
+    const [salon, other] = [await newSalon(), await newSalon()];
+    const same = customer();
+    const results = await outcomes(
+      range(14).map((day) => salon.book({ ...onDay(day), customer: same })),
+    );
+    expect(results.filter((result) => result === 'confirmed')).toHaveLength(MAX_UPCOMING);
+    await other.book({ ...onDay(0), customer: same });
+    const [first] = await salon.all();
+    if (!first) throw new Error('Nothing was booked');
+    const again = () => salon.book({ ...onDay(18), customer: same });
+    await expect(again()).rejects.toMatchObject(code('TOO_MANY_BOOKINGS'));
+    // Cancelled ones do not count, and neither does what the business books by hand.
+    await cancelAppointment(db, by(salon), first.id);
+    await again();
+    await db.withTenant(salon.tenantId, (tx) =>
+      tx.appointment.updateMany({ where: { status: 'confirmed' }, data: { source: 'dashboard' } }),
+    );
+    await salon.book({ ...onDay(19), customer: same });
+  });
+
+  it('gets the same answer for the same request, also at the limit', async () => {
+    const salon = await newSalon();
+    const same = customer();
+    const request = salon.request({ ...onDay(0), customer: same });
+    const context = { ...salon.context, status: 'held' } as const;
+    const first = await createAppointment(db, context, request);
+    await salon.book({ ...onDay(1), customer: same }, { status: 'held' });
+    expect(await createAppointment(db, context, request)).toEqual(first);
   });
 });
 

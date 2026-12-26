@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
+import { AuthAttemptsModule } from './auth-attempts/auth-attempts.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BookingModule } from './booking/booking.module.js';
 import { BusinessesModule } from './businesses/businesses.module.js';
@@ -13,6 +14,7 @@ import { validateEnv } from './env.js';
 import { ErrorsFilter, InvalidInputError } from './errors/errors.filter.js';
 import { HealthModule } from './health/health.module.js';
 import { InvitationsModule } from './invitations/invitations.module.js';
+import { LimitsModule } from './limits/limits.module.js';
 import { ManageModule } from './manage/manage.module.js';
 import { MeModule } from './me/me.module.js';
 import { MembersModule } from './members/members.module.js';
@@ -34,7 +36,9 @@ const validationPipe = new StandardSchemaValidationPipe({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, envFilePath: '../../.env', validate: validateEnv }),
     DatabaseModule,
+    LimitsModule,
     AuthModule,
+    AuthAttemptsModule,
     HealthModule,
     MeModule,
     BusinessesModule,

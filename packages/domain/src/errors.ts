@@ -30,7 +30,8 @@ export type DomainErrorCode =
   | 'APPOINTMENT_NOT_CHANGEABLE'
   | 'IDEMPOTENCY_KEY_REUSED'
   | 'PRICE_CHANGED'
-  | 'OVERLAPS_APPOINTMENTS';
+  | 'OVERLAPS_APPOINTMENTS'
+  | 'TOO_MANY_BOOKINGS';
 
 /** A rule was broken. The message is safe to show to the user. */
 export class DomainError extends Error {

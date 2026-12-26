@@ -21,6 +21,7 @@ export class ManageController {
   @Endpoint({
     summary: 'What was booked, and what the customer can still change',
     isPublic: true,
+    limit: 'page',
     response: manageResponseSchema,
     errors: ['APPOINTMENT_NOT_FOUND'],
   })
@@ -32,6 +33,7 @@ export class ManageController {
   @Endpoint({
     summary: 'Free start times to move it to, of up to 14 days, or the next date that has some',
     isPublic: true,
+    limit: 'times',
     response: availabilityResponseSchema,
     hasInput: true,
     errors: ['APPOINTMENT_NOT_FOUND', 'APPOINTMENT_NOT_CHANGEABLE'],
@@ -47,6 +49,7 @@ export class ManageController {
   @Endpoint({
     summary: 'Cancel it, until it starts. Safe to repeat',
     isPublic: true,
+    limit: 'change',
     errors: ['APPOINTMENT_NOT_FOUND', 'APPOINTMENT_NOT_CHANGEABLE'],
   })
   cancel(@Param('token') token: string): Promise<void> {
@@ -57,6 +60,7 @@ export class ManageController {
   @Endpoint({
     summary: 'Move it to a free time, also of someone else. Safe to repeat',
     isPublic: true,
+    limit: 'change',
     hasInput: true,
     errors: ['APPOINTMENT_NOT_FOUND', 'APPOINTMENT_NOT_CHANGEABLE', 'SLOT_TAKEN'],
   })

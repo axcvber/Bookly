@@ -21,8 +21,8 @@ export async function changeSchedule(
     try {
       await run(acceptedKey ? `?${new URLSearchParams({ overlaps: acceptedKey }).toString()}` : '');
     } catch (problem) {
-      if (!(problem instanceof ApiError && problem.overlaps)) throw problem;
-      overlaps = describe(problem.overlaps);
+      if (!(problem instanceof ApiError && problem.details.overlaps)) throw problem;
+      overlaps = describe(problem.details.overlaps);
     }
   });
   return { ...(error && { error }), ...(overlaps && { overlaps }) };

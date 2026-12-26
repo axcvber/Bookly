@@ -4,7 +4,7 @@ import { moveAppointmentSchema, type MoveAppointmentInput } from '@bookly/shared
 import { refresh } from 'next/cache';
 import { z } from 'zod';
 import { ApiError } from '@/lib/api/client';
-import { errorMessage } from '@/lib/api/error-messages';
+import { apiErrorMessage } from '@/lib/api/error-messages';
 import { manageApi } from '@/lib/api/public-api';
 import { runChange } from '@/lib/api/run-change';
 
@@ -35,7 +35,7 @@ export async function moveAppointment(
     if (error.code === 'SLOT_TAKEN') return { isTaken: true };
     // The page can be old: it may be cancelled, or too late by now.
     if (!error.isUnexpected) refresh();
-    return { error: errorMessage(error.code) };
+    return { error: apiErrorMessage(error) };
   }
   refresh();
   return {};

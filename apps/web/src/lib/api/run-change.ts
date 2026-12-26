@@ -1,7 +1,7 @@
 import 'server-only';
 import { refresh } from 'next/cache';
 import { ApiError } from '@/lib/api/client';
-import { errorMessage } from '@/lib/api/error-messages';
+import { apiErrorMessage } from '@/lib/api/error-messages';
 
 /**
  * For Server Actions that change something: returns what went wrong, or nothing.
@@ -16,7 +16,7 @@ export async function runChange(
     await run();
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
-    return errorMessage(error.code, special);
+    return apiErrorMessage(error, special);
   } finally {
     refresh();
   }

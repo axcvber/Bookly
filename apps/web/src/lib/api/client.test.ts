@@ -87,6 +87,14 @@ it('passes on which appointments a schedule leaves outside, but not in its text'
   const overlaps = { count: 1, key: 'k', timezone: 'UTC', first };
   answer(409, JSON.stringify({ code: 'OVERLAPS_APPOINTMENTS', message: 'x', overlaps }));
   const error = await failure();
-  expect(error.overlaps).toEqual(overlaps);
+  expect(error.details.overlaps).toEqual(overlaps);
   expect(String(error) + error.stack).not.toContain('Freja');
+});
+
+it('passes on who is asking, and how long to wait', async () => {
+  answer(429, '{"code":"RATE_LIMITED","message":"x","retryAfterSec":90}');
+  const request = { url: 'http://api.test/x', response: schema, visitor: '203.0.113.7' };
+  await expect(callApi(request)).rejects.toMatchObject({ details: { retryAfterSec: 90 } });
+  const [, init] = vi.mocked(fetch).mock.calls[0] ?? [];
+  expect(init?.headers).toEqual({ 'x-visitor-address': '203.0.113.7' });
 });

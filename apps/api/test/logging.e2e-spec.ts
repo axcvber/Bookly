@@ -155,3 +155,18 @@ it('never wrote an email, a name, a login or an invitation link', async () => {
     expect(written.includes(String(text)), String(text).slice(0, 12)).toBe(false);
   }
 });
+
+it('never writes the token of a booking link', async () => {
+  const token = 'secret-token-of-a-booking';
+  for (const [method, path] of [
+    ['get', ''],
+    ['get', '/availability?staffId=x'],
+    ['post', '/cancel'],
+    ['post', '/move'],
+  ] as const) {
+    const response = await api.call(method, `/public/appointments/${token}${path}`);
+    const [line] = await linesOf(idOf(response));
+    expect(line?.['route']).toMatch(/^\/public\/appointments\/:token/);
+  }
+  expect(written).not.toContain(token);
+});

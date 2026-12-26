@@ -15,6 +15,7 @@ import { Panel } from '@/components/ui/panel';
 import { SaveBar } from '@/components/ui/save-bar';
 import { formatDuration } from '@/lib/format';
 import { saveHours } from '../../_lib/schedule-actions';
+import { useOverlapCheck } from '../../_components/use-overlap-check';
 import { dayNames } from '../../_lib/day-names';
 
 interface WeeklyHoursProps {
@@ -37,6 +38,7 @@ export function WeeklyHours({ businessId, staffId, hours, children }: WeeklyHour
   const [error, setError] = useState<string>();
   const [message, setMessage] = useState('');
   const [isPending, startTransition] = useTransition();
+  const { dialog, check } = useOverlapCheck();
 
   const hasChanges = asText(week) !== asText(toWeek(hours));
   const isWrong = week.some(findProblem);
@@ -65,9 +67,11 @@ export function WeeklyHours({ businessId, staffId, hours, children }: WeeklyHour
       const next = weekdays.flatMap((weekday, index) =>
         toShifts(week[index] ?? toDayHours([])).map((shift) => ({ weekday, ...shift })),
       );
-      const problem = await saveHours(businessId, staffId, next);
+      const { error: problem, overlaps } = await check((acceptedKey) =>
+        saveHours(businessId, staffId, next, acceptedKey),
+      );
       setError(problem);
-      if (problem) return;
+      if (problem ?? overlaps) return;
       setMessage('Weekly hours saved');
       heading.current?.focus();
     });
@@ -106,6 +110,7 @@ export function WeeklyHours({ businessId, staffId, hours, children }: WeeklyHour
       {hasChanges && (
         <SaveBar isDisabled={isWrong} {...{ isPending, error }} onSave={save} onDiscard={discard} />
       )}
+      {dialog}
     </div>
   );
 }

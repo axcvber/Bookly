@@ -79,3 +79,14 @@ it('tells a refusal from an API that is broken', () => {
   expect(new ApiError('UNEXPECTED_ANSWER', 200).isUnexpected).toBe(true);
   expect(new ApiError('API_UNAVAILABLE').isUnexpected).toBe(true);
 });
+
+it('passes on which appointments a schedule leaves outside, but not in its text', async () => {
+  const first = [
+    ...[{ startsAt: 'a', endsAt: 'b', service: 'Haircut', customer: 'Freja', staff: 'Maren' }],
+  ];
+  const overlaps = { count: 1, key: 'k', timezone: 'UTC', first };
+  answer(409, JSON.stringify({ code: 'OVERLAPS_APPOINTMENTS', message: 'x', overlaps }));
+  const error = await failure();
+  expect(error.overlaps).toEqual(overlaps);
+  expect(String(error) + error.stack).not.toContain('Freja');
+});

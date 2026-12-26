@@ -6,9 +6,10 @@ interface BookingSummaryProps {
   time?: string | undefined;
   day?: string | undefined;
   service: string;
-  /** Left out for "anyone available". */
-  staff?: { name: string; photo?: string | undefined } | undefined;
-  total: { label: string; amount: string };
+  /** Left out for "anyone available". Null while someone still has to be chosen. */
+  staff?: { name: string; photo?: string | undefined } | null | undefined;
+  /** Left out for what was cancelled. */
+  total?: { label: string; amount: string };
   /** What is paid now and later. */
   lines?: { label: string; amount: string }[];
   /** For example the cancellation rule */
@@ -36,25 +37,27 @@ export function BookingSummary(props: BookingSummaryProps) {
             <p className="text-body-strong wrap-anywhere">{staff.name}</p>
           </div>
         ) : (
-          <p className="text-body-strong">With anyone available</p>
+          staff === undefined && <p className="text-body-strong">With anyone available</p>
         )}
       </div>
       <div className="flex flex-col gap-gutter-lg p-panel-pad">
-        <dl className="flex flex-col gap-1.5 tabular-nums">
-          <div className="flex justify-between gap-gutter-lg text-title-md">
-            <dt>{total.label}</dt>
-            <dd>{total.amount}</dd>
-          </div>
-          {lines.map(({ label, amount }) => (
-            <div
-              key={label}
-              className="flex justify-between gap-gutter-lg text-body-md text-on-surface-variant"
-            >
-              <dt>{label}</dt>
-              <dd>{amount}</dd>
+        {total && (
+          <dl className="flex flex-col gap-1.5 tabular-nums">
+            <div className="flex justify-between gap-gutter-lg text-title-md">
+              <dt>{total.label}</dt>
+              <dd>{total.amount}</dd>
             </div>
-          ))}
-        </dl>
+            {lines.map(({ label, amount }) => (
+              <div
+                key={label}
+                className="flex justify-between gap-gutter-lg text-body-md text-on-surface-variant"
+              >
+                <dt>{label}</dt>
+                <dd>{amount}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
         {note && <p className="text-label-md text-on-surface-variant">{note}</p>}
         {children}
       </div>

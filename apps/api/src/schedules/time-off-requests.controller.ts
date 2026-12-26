@@ -1,9 +1,11 @@
 import {
   idSchema,
+  scheduleChangeQuerySchema,
   timeOffRequestListResponseSchema,
+  type ScheduleChangeQuery,
   type TimeOffRequestListResponse,
 } from '@bookly/shared';
-import { Controller, Get, Param, Post } from '@nestjs/common';
+import { Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { CurrentUser, type AuthenticatedUser } from '../auth/current-user.js';
 import { Endpoint } from '../openapi/endpoint.decorator.js';
 import { SchedulesService } from './schedules.service.js';
@@ -31,14 +33,19 @@ export class TimeOffRequestsController {
     summary: 'Approve requested time off',
     roles: ['owner', 'admin'],
     hasInput: true,
-    errors: ['TIME_OFF_NOT_FOUND', 'TIME_OFF_DECIDED'],
+    errors: ['OVERLAPS_APPOINTMENTS', 'TIME_OFF_NOT_FOUND', 'TIME_OFF_DECIDED'],
   })
   approve(
     @CurrentUser() user: AuthenticatedUser,
     @Param('tenantId') tenantId: string,
     @Param('timeOffId', { schema: idSchema }) timeOffId: string,
+    @Query({ schema: scheduleChangeQuerySchema }) { overlaps }: ScheduleChangeQuery,
   ): Promise<void> {
-    return this.schedules.decide({ tenantId, userId: user.id }, timeOffId, 'approved');
+    return this.schedules.decide(
+      { tenantId, userId: user.id, acceptedOverlaps: overlaps },
+      timeOffId,
+      'approved',
+    );
   }
 
   @Post(':timeOffId/decline')

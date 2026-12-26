@@ -11,8 +11,9 @@ import {
   type BookingPageResponse,
 } from '@bookly/shared';
 import { createAppointment } from './appointments.js';
-import { findAvailability, findBusiness } from './availability.js';
+import { findAvailability, findBusiness, type BookingBusiness } from './availability.js';
 import { DomainError } from './errors.js';
+import { manageToken } from './manage-token.js';
 
 // What people without a login can see and do. Only the address of the page says
 // which business it is.
@@ -77,8 +78,6 @@ export async function getBookingPage(db: Database, slug: string, now: Date): Pro
   });
 }
 
-const SEARCH_DAYS = 14;
-
 export async function findTimes(
   db: Database,
   slug: string,
@@ -87,14 +86,33 @@ export async function findTimes(
 ): Promise<AvailabilityResponse> {
   const tenantId = await findBusinessBySlug(db, slug);
   const query = { tenantId, serviceId, staffId: staffId ?? null, now };
-  const slots = await findAvailability(db, { ...query, from, to });
-  if (slots.length > 0) {
-    return { times: slots.map(({ startsAt }) => startsAt.toISOString()), nextDate: null };
-  }
-
-  const { timezone, maxDaysAhead } = await db.withTenant(tenantId, (tx) =>
-    findBusiness(tx, tenantId),
+  return findTimesOrNext(
+    async (days) =>
+      (await findAvailability(db, { ...query, ...days })).map(({ startsAt }) => startsAt),
+    {
+      ...{ from, to, now },
+      getBusiness: () => db.withTenant(tenantId, (tx) => findBusiness(tx, tenantId)),
+    },
   );
+}
+
+const SEARCH_DAYS = 14;
+
+interface Days {
+  from: string;
+  to: string;
+}
+
+/** The free times of these days. If there are none, the next date that has some. */
+export async function findTimesOrNext(
+  find: (days: Days) => Promise<Date[]>,
+  { getBusiness, from, to, now }: Days & { getBusiness: () => Promise<BookingBusiness>; now: Date },
+): Promise<AvailabilityResponse> {
+  const times = await find({ from, to });
+  if (times.length > 0) {
+    return { times: times.map((time) => time.toISOString()), nextDate: null };
+  }
+  const { timezone, maxDaysAhead } = await getBusiness();
   const today = dateIn(timezone, now);
   const lastDay = addDays(today, maxDaysAhead);
   let start = addDays(to, 1);
@@ -102,8 +120,8 @@ export async function findTimes(
   // Most of the time the first step finds something.
   while (start <= lastDay) {
     const end = addDays(start, SEARCH_DAYS - 1);
-    const [next] = await findAvailability(db, { ...query, from: start, to: end });
-    if (next) return { times: [], nextDate: dateIn(timezone, next.startsAt) };
+    const [next] = await find({ from: start, to: end });
+    if (next) return { times: [], nextDate: dateIn(timezone, next) };
     start = addDays(end, 1);
   }
   return { times: [], nextDate: null };
@@ -131,6 +149,6 @@ export async function bookOnPage(
   const { startsAt, endsAt, priceMinor, currency } = appointment;
   return {
     ...{ startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(), priceMinor, currency },
-    ...{ service: service.name, staff },
+    ...{ service: service.name, staff, manageToken: manageToken(linkSecret, appointment.id) },
   };
 }

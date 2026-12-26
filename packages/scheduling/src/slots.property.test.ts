@@ -1,6 +1,7 @@
 import { addDays, areApart, countDays, dateIn, slotIntervals, weekdayOf } from '@bookly/shared';
 import * as fc from 'fast-check';
 import { expect, it } from 'vitest';
+import { findOutside } from './outside.js';
 import { findSlots, type SlotQuery } from './slots.js';
 
 const MINUTE = 60_000;
@@ -204,3 +205,31 @@ it('finds exactly the slots that a check of every minute finds, in order', async
   // Otherwise the random schedules would prove nothing.
   expect(found).toBeGreaterThan(300);
 }, 600_000);
+
+it('finds outside of the working time exactly what is not offered as a slot', async () => {
+  let [inside, outside] = [0, 0];
+  await fc.assert(
+    fc.property(queries, ({ query }) => {
+      const free = { ...query, busy: [] };
+      const allDay = [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({
+        ...{ weekday, startMin: 0, endMin: 1440 },
+      }));
+      const { bufferBeforeMin, bufferAfterMin } = query.service;
+      const appointments = findSlots({ ...free, hours: allDay, overrides: [], timeOff: [] }).map(
+        ({ startsAt, endsAt }) => ({
+          startsAt,
+          blockedFrom: new Date(startsAt.getTime() - bufferBeforeMin * MINUTE),
+          blockedTo: new Date(endsAt.getTime() + bufferAfterMin * MINUTE),
+        }),
+      );
+      const found = new Set(findOutside({ ...free, appointments }));
+      const rest = appointments.filter((appointment) => !found.has(appointment));
+      outside += found.size;
+      inside += rest.length;
+      expect(rest.map(({ startsAt }) => startsAt.getTime())).toEqual(startsOf(free));
+    }),
+    { numRuns: 300 },
+  );
+  // Otherwise the random schedules would prove nothing.
+  expect(Math.min(inside, outside)).toBeGreaterThan(300);
+}, 60_000);

@@ -9,3 +9,14 @@ export const publicApi = <Schema extends z.ZodType>(
   request: OurApiRequest<Schema>,
 ): Promise<z.output<Schema>> =>
   callOurApi(`/public/businesses/${encodeURIComponent(slug)}${path}`, request);
+
+/** For the link of an appointment. Its token is a secret, so it is not logged. */
+export const manageApi = <Schema extends z.ZodType>(
+  token: string,
+  path: '' | `/${string}`,
+  request: OurApiRequest<Schema>,
+): Promise<z.output<Schema>> =>
+  callOurApi(`/public/appointments/${encodeURIComponent(token)}${path}`, {
+    ...request,
+    logPath: '/public/appointments/:token',
+  });

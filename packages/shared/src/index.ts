@@ -5,6 +5,7 @@ export * from './api/auth.js';
 export * from './api/booking-page.js';
 export * from './api/businesses.js';
 export * from './api/invitations.js';
+export * from './api/manage.js';
 export * from './api/members.js';
 export * from './api/policies.js';
 export * from './api/schedules.js';

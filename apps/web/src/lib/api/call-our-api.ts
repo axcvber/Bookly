@@ -15,7 +15,14 @@ export interface OurApiRequest<Schema extends z.ZodType> {
 /** What `api()` and `publicApi()` have in common. Pages and actions use those. */
 export async function callOurApi<Schema extends z.ZodType>(
   path: `/${string}`,
-  request: OurApiRequest<Schema> & { token?: string },
+  {
+    logPath = path,
+    ...request
+  }: OurApiRequest<Schema> & {
+    token?: string;
+    /** What to log instead, when the path contains a secret. */
+    logPath?: string;
+  },
 ): Promise<z.output<Schema>> {
   const { API_URL } = getEnv();
   const requestId = requestIdSchema.safeParse((await headers()).get(REQUEST_ID_HEADER)).data;
@@ -26,7 +33,7 @@ export async function callOurApi<Schema extends z.ZodType>(
     // The API itself logs what it refuses. This is about answers that nobody expects.
     if (error instanceof ApiError && error.isUnexpected) {
       const { code, status } = error;
-      log('error', 'A call to the API failed', { path, code, status, requestId });
+      log('error', 'A call to the API failed', { path: logPath, code, status, requestId });
     }
     throw error;
   }

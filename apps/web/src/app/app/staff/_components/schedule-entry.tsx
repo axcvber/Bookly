@@ -22,6 +22,8 @@ interface ScheduleEntryProps {
         /** What happens then. */
         text: string;
         run: () => Promise<string | undefined>;
+        /** Another dialog that it can open on top. */
+        nested?: ReactNode;
       }
     | undefined;
   /** Gets the focus when the entry is gone. */
@@ -82,6 +84,7 @@ export function ScheduleEntry(props: ScheduleEntryProps) {
           pendingLabel={removal.pendingLabel}
           onConfirm={removal.run}
           returnFocusTo={heading}
+          nested={removal.nested}
         >
           {removal.text}
         </ConfirmDialog>

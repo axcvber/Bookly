@@ -1,5 +1,25 @@
 import { z } from 'zod';
 
+const overlapsSchema = z.object({
+  count: z.int(),
+  /** Of exactly this list. Send it back to save anyway. */
+  key: z.string(),
+  /** Of the business, to show the times. */
+  timezone: z.string(),
+  /** The first ones, in order. */
+  first: z.array(
+    z.object({
+      startsAt: z.string(),
+      endsAt: z.string(),
+      service: z.string(),
+      customer: z.string(),
+      staff: z.string(),
+    }),
+  ),
+});
+/** Appointments that a change of the schedule would leave outside the working time. */
+export type Overlaps = z.output<typeof overlapsSchema>;
+
 /** Every error response of the API has this shape. */
 export const errorResponseSchema = z.object({
   /** Stable, for code to switch on. */
@@ -8,6 +28,8 @@ export const errorResponseSchema = z.object({
   message: z.string(),
   /** Which fields are wrong. Only for invalid input. */
   issues: z.array(z.string()).optional(),
+  /** Which appointments a new schedule leaves outside. Only for owners and admins. */
+  overlaps: overlapsSchema.optional(),
 });
 export type ErrorResponse = z.output<typeof errorResponseSchema>;
 

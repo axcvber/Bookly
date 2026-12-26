@@ -240,3 +240,17 @@ export const busyStaff: CalendarStaff[] = [
     ],
   },
 ];
+
+export const overlaps = {
+  ...{ count: 14, key: 'example' },
+  first: [
+    {
+      ...{ day: 'Tue 22 December', time: '16:30–17:15', service: 'Architectural haircut' },
+      ...{ customer: 'Signe Hald', staff: 'Maren' },
+    },
+    {
+      ...{ day: 'Wed 23 December', time: '17:00–18:00', service: 'Scalp therapy' },
+      ...{ customer: 'Clara Nørgaard', staff: 'Soren' },
+    },
+  ],
+};

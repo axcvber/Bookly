@@ -129,7 +129,7 @@ export async function createSampleBusiness(
     membershipId: string | null = null,
   ) => {
     const staff = await createStaff(db, actor, { name, title, serviceIds, membershipId });
-    await setWeeklyHours(db, actor, staff.id, hours);
+    await setWeeklyHours(db, moment, staff.id, hours);
     await saveImage(photo, 'staff', (key) => setStaffPhoto(db, actor, staff.id, key));
     return staff.id;
   };
@@ -181,7 +181,7 @@ export async function createSampleBusiness(
   const approved = await addTimeOff(db, byMaren, maren, {
     ...{ startsOn: course, endsOn: course, ...wholeDays, reason: 'Course' },
   });
-  await decideTimeOff(db, actor, approved.id, 'approved');
+  await decideTimeOff(db, moment, approved.id, 'approved');
   const visit = next(3, 5);
   await addTimeOff(db, byMaren, maren, {
     ...{ startsOn: visit, endsOn: visit, startMin: at(14), endMin: at(16) },

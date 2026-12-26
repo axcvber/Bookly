@@ -96,6 +96,13 @@ export const saveTimeOffSchema = z
   });
 export type SaveTimeOffInput = z.output<typeof saveTimeOffSchema>;
 
+/** For everything that changes when people work. */
+export const scheduleChangeQuerySchema = z.object({
+  /** The key of the appointments that may stay outside, from the refused request. */
+  overlaps: z.string().max(100).optional(),
+});
+export type ScheduleChangeQuery = z.output<typeof scheduleChangeQuerySchema>;
+
 const timeOffFields = {
   id: z.uuid(),
   startsOn: z.string(),

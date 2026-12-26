@@ -26,8 +26,16 @@ Behaviour and corrections that the mocks do not show. Where a mock and this file
 - "Open until 20:00" from the mock is left out: a business has no opening hours, only its staff do.
 - Times are always those of the business. A line says so when the visitor's clock differs.
 - Categories are headings between the service tiles, and a tile also shows the description.
-- Until the emails (4.5) and the manage link (3.6) exist, the confirmation asks people to write the appointment down.
+- The confirmation shows the manage link and asks people to save it. Adjust the text when emails exist (4.5).
 - Show "Book by chat" and deposits only when the business's plan includes them. Show the "Powered by Bookly" badge on the Free plan.
+
+## Manage booking
+
+There is no mock for this page. It uses the parts of the booking page.
+
+- The summary has "Cancel appointment" and "Move appointment". What is no longer possible has no button, and the text says why and how to reach the business.
+- Moving opens in the week of the appointment with its current person chosen. The summary shows the new time, and the old one below it. On phones "Continue" of the floating bar only goes to the summary, so that people see both times first.
+- After cancelling there is no price, only "Book again".
 
 ## Calendar
 
@@ -51,7 +59,7 @@ Behaviour and corrections that the mocks do not show. Where a mock and this file
 - The bars have an hour scale above them, and each block says how long it is. This replaces the thin bars of the mock.
 - The page behind the save bar is dimmed, so that it is not missed.
 - Save is disabled while any error exists. The save bar sticks to the bottom of the window.
-- If new hours or time off overlap existing appointments, list them before saving. Never cancel them automatically.
+- If new hours or time off leave existing appointments outside, list them before saving, with "Go back" and "Save anyway". Going back keeps what was typed. Never cancel them automatically.
 - Add a link back to the staff list.
 
 ## Analytics

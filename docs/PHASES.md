@@ -50,7 +50,7 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 - [x] **3.3 Booking service.** State machine, holds, expiry, idempotency keys, `SLOT_TAKEN` handling, "any available" assignment. Bookings in the demos, made with it.
 - [x] **3.4 Concurrency tests.** 100 parallel requests for one slot create one booking; the same for reschedules and expiring holds. Diagrams: booking states; two customers and one slot.
 - [x] **3.5 Public booking page.** The API needs `BOOKING_LINK_SECRET` from here on. Repeat the test with 100 parallel requests over HTTP. Service, staff, date and time, details, confirmation. Mobile first, usable with a keyboard and screen reader. Design: `booking-mobile`, `booking-desktop`.
-- [ ] **3.6 Manage booking.** Secure link to view, cancel and reschedule within the policy. Also warn in the schedule editor when changes overlap existing appointments.
+- [x] **3.6 Manage booking.** Secure link to view, cancel and reschedule within the policy. Also warn in the schedule editor when changes overlap existing appointments.
 - [ ] **3.7 Abuse protection.** Rate limits, also for sign-in: those requests reach Supabase from our server, so it needs the visitor's address, bot check, limit on active holds.
 - [ ] **3.8 Onboarding.** Guided manual setup that ends with a published booking link.
 

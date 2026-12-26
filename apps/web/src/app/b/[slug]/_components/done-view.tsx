@@ -1,10 +1,12 @@
 import type { RefObject } from 'react';
 import { dateIn, type BookedResponse, type BookingPageResponse } from '@bookly/shared';
 import { CircleCheckIcon } from 'lucide-react';
+import Link from 'next/link';
 import { BookingSummary } from '@/components/booking/booking-summary';
 import { ContactDetails } from '@/components/booking/contact-details';
 import { cancellationText } from '@/components/booking/policy-text';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { CopyField } from '@/components/ui/copy-field';
 import { formatDay, formatPrice, formatTime } from '@/lib/format';
 
 const LOCALE = 'en-GB';
@@ -18,10 +20,11 @@ interface DoneViewProps {
 }
 
 export function DoneView({ business, booked, heading, onAgain }: DoneViewProps) {
-  const { timezone, today, name, policies } = business;
+  const { timezone, today, policies } = business;
   const clock = (time: string) => formatTime(new Date(time), timezone, LOCALE);
   const day = dateIn(timezone, new Date(booked.startsAt));
   const { address, phone, contactEmail } = business;
+  const managePath = `/manage/${booked.manageToken}`;
   return (
     <div data-view className="mx-auto flex w-full max-w-xl scroll-mt-section flex-col gap-section">
       <div className="flex flex-col items-center gap-gutter-sm text-center">
@@ -30,7 +33,7 @@ export function DoneView({ business, booked, heading, onAgain }: DoneViewProps) 
           Your appointment is booked
         </h2>
         <p className="text-body-md text-on-surface-variant">
-          Please write it down or take a screenshot. To change or cancel it, contact {name}.
+          Save the link below. With it you can see, move or cancel your appointment.
         </p>
       </div>
       <BookingSummary
@@ -44,11 +47,21 @@ export function DoneView({ business, booked, heading, onAgain }: DoneViewProps) 
         }}
         note={cancellationText(policies)}
       >
+        <CopyField
+          label="Your link"
+          copyLabel="Copy link"
+          value={new URL(managePath, window.location.origin).toString()}
+        />
         <ContactDetails {...{ address, phone, contactEmail }} />
       </BookingSummary>
-      <Button variant="surface" className="self-center" onClick={onAgain}>
-        Book another appointment
-      </Button>
+      <div className="flex flex-wrap justify-center gap-gutter-md">
+        <Link href={managePath} prefetch={false} className={buttonVariants({ variant: 'surface' })}>
+          Manage appointment
+        </Link>
+        <Button variant="surface" onClick={onAgain}>
+          Book another appointment
+        </Button>
+      </div>
     </div>
   );
 }

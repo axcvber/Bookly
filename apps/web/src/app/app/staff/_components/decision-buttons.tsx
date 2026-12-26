@@ -4,7 +4,8 @@ import { useState, useTransition, type RefObject } from 'react';
 import { CheckIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
-import { decideTimeOff } from '../_lib/schedule-actions';
+import { approveTimeOff, declineTimeOff } from '../_lib/schedule-actions';
+import { useOverlapCheck } from './use-overlap-check';
 
 interface DecisionButtonsProps {
   businessId: string;
@@ -21,12 +22,15 @@ export function DecisionButtons(props: DecisionButtonsProps) {
   const [error, setError] = useState<string>();
   const [running, setRunning] = useState<'approve' | 'decline'>();
   const [isPending, startTransition] = useTransition();
+  const { dialog, check } = useOverlapCheck();
   const decide = (decision: 'approve' | 'decline') => {
     setRunning(decision);
     startTransition(async () => {
-      const problem = await decideTimeOff(businessId, timeOffId, decision === 'approve');
+      const { error: problem, overlaps } = await (decision === 'approve'
+        ? check((acceptedKey) => approveTimeOff(businessId, timeOffId, acceptedKey))
+        : declineTimeOff(businessId, timeOffId));
       setError(problem);
-      if (!problem) heading.current?.focus();
+      if (!problem && !overlaps) heading.current?.focus();
     });
   };
   const isBusy = (decision: string) => isPending && running === decision;
@@ -54,6 +58,7 @@ export function DecisionButtons(props: DecisionButtonsProps) {
           Decline
         </Button>
       </div>
+      {dialog}
     </div>
   );
 }

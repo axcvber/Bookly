@@ -14,6 +14,7 @@ import { useSaveAction } from '@/hooks/use-save-action';
 import type { FormState } from '@/lib/forms/form-state';
 import { saveOverride } from '../_lib/schedule-actions';
 import type { OverrideItem } from '../_lib/types';
+import { useOverlapCheck } from './use-overlap-check';
 
 interface FormProps {
   businessId: string;
@@ -46,6 +47,7 @@ function OverrideForm(props: FormProps & { onSaved: () => void }) {
     item ? toDayHours(item.shifts) : { ...toDayHours([]), isOpen: true },
   );
   const problem = findProblem(day);
+  const { dialog, check } = useOverlapCheck();
   const replaced = item ? undefined : items.find((other) => other.date === date);
 
   const save = async (): Promise<FormState> => {
@@ -54,8 +56,10 @@ function OverrideForm(props: FormProps & { onSaved: () => void }) {
     }
     // Already explained next to the times. This moves the focus there.
     if (problem) return { fields: { day: problem.message } };
-    const error = await saveOverride(businessId, staffId, { date, shifts: toShifts(day) });
-    return error ? { error } : { isSaved: true };
+    const { error, overlaps } = await check((acceptedKey) =>
+      saveOverride(businessId, staffId, { date, shifts: toShifts(day) }, acceptedKey),
+    );
+    return error ? { error } : { isSaved: !overlaps };
   };
   const [state, action, isPending] = useSaveAction(save, onSaved);
 
@@ -117,6 +121,7 @@ function OverrideForm(props: FormProps & { onSaved: () => void }) {
           </div>
         )}
       </ModalForm>
+      {dialog}
     </>
   );
 }

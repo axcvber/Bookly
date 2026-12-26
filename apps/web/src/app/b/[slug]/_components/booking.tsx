@@ -8,6 +8,7 @@ import { useSearchParams } from 'next/navigation';
 import { BusinessHeader } from '@/components/booking/business-header';
 import { ContactDetails } from '@/components/booking/contact-details';
 import { EmptyState } from '@/components/ui/empty-state';
+import { timesKey } from '@/hooks/use-times';
 import { ChooseView } from './choose-view';
 import { DetailsView } from './details-view';
 import { DoneView } from './done-view';
@@ -104,13 +105,13 @@ function Steps({ business }: { business: BookingPageResponse }) {
         onBooked={(result) => {
           setBooked(result);
           leaveDetails();
-          void queries.invalidateQueries({ queryKey: ['times'] });
+          void queries.invalidateQueries({ queryKey: [timesKey] });
         }}
         onTaken={(startsAt) => {
           setTaken(startsAt);
           setChoice({ ...choice, startsAt: null });
           leaveDetails();
-          void queries.invalidateQueries({ queryKey: ['times'] });
+          void queries.invalidateQueries({ queryKey: [timesKey] });
         }}
       />
     );

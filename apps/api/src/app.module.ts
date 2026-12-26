@@ -13,6 +13,7 @@ import { validateEnv } from './env.js';
 import { ErrorsFilter, InvalidInputError } from './errors/errors.filter.js';
 import { HealthModule } from './health/health.module.js';
 import { InvitationsModule } from './invitations/invitations.module.js';
+import { ManageModule } from './manage/manage.module.js';
 import { MeModule } from './me/me.module.js';
 import { MembersModule } from './members/members.module.js';
 import { SchedulesModule } from './schedules/schedules.module.js';
@@ -43,6 +44,7 @@ const validationPipe = new StandardSchemaValidationPipe({
     StaffModule,
     SchedulesModule,
     BookingModule,
+    ManageModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: ErrorsFilter },

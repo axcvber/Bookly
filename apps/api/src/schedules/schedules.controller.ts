@@ -4,15 +4,28 @@ import {
   saveHoursSchema,
   saveOverrideSchema,
   saveTimeOffSchema,
+  scheduleChangeQuerySchema,
   scheduleResponseSchema,
   timeOffResponseSchema,
   type SaveHoursInput,
   type SaveOverrideInput,
   type SaveTimeOffInput,
+  type ScheduleChangeQuery,
   type ScheduleResponse,
   type TimeOffResponse,
 } from '@bookly/shared';
-import { Body, Controller, Delete, Get, HttpStatus, Param, Patch, Post, Put } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+  Put,
+  Query,
+} from '@nestjs/common';
 import { CurrentUser, type AuthenticatedUser } from '../auth/current-user.js';
 import { Endpoint } from '../openapi/endpoint.decorator.js';
 import { SchedulesService } from './schedules.service.js';
@@ -43,15 +56,20 @@ export class SchedulesController {
     summary: 'Replace the weekly hours. Breaks are the gaps between the times of a day',
     roles: ['owner', 'admin'],
     hasInput: true,
-    errors: ['STAFF_NOT_FOUND'],
+    errors: ['OVERLAPS_APPOINTMENTS', 'STAFF_NOT_FOUND'],
   })
   setHours(
     @CurrentUser() user: AuthenticatedUser,
     @Param('tenantId') tenantId: string,
     @Param('staffId', { schema: idSchema }) staffId: string,
     @Body({ schema: saveHoursSchema }) { hours }: SaveHoursInput,
+    @Query({ schema: scheduleChangeQuerySchema }) { overlaps }: ScheduleChangeQuery,
   ): Promise<void> {
-    return this.schedules.setHours({ tenantId, userId: user.id }, staffId, hours);
+    return this.schedules.setHours(
+      { tenantId, userId: user.id, acceptedOverlaps: overlaps },
+      staffId,
+      hours,
+    );
   }
 
   @Put('overrides/:date')
@@ -59,7 +77,7 @@ export class SchedulesController {
     summary: 'Set other hours for one date, or none for a free day',
     roles: ['owner', 'admin'],
     hasInput: true,
-    errors: ['STAFF_NOT_FOUND', 'DATE_IN_PAST'],
+    errors: ['OVERLAPS_APPOINTMENTS', 'STAFF_NOT_FOUND', 'DATE_IN_PAST'],
   })
   setOverride(
     @CurrentUser() user: AuthenticatedUser,
@@ -67,8 +85,14 @@ export class SchedulesController {
     @Param('staffId', { schema: idSchema }) staffId: string,
     @Param('date', { schema: dateSchema }) date: string,
     @Body({ schema: saveOverrideSchema }) { shifts }: SaveOverrideInput,
+    @Query({ schema: scheduleChangeQuerySchema }) { overlaps }: ScheduleChangeQuery,
   ): Promise<void> {
-    return this.schedules.setOverride({ tenantId, userId: user.id }, staffId, date, shifts);
+    return this.schedules.setOverride(
+      { tenantId, userId: user.id, acceptedOverlaps: overlaps },
+      staffId,
+      date,
+      shifts,
+    );
   }
 
   @Delete('overrides/:date')
@@ -76,15 +100,20 @@ export class SchedulesController {
     summary: 'Go back to the weekly hours on one date',
     roles: ['owner', 'admin'],
     hasInput: true,
-    errors: ['STAFF_NOT_FOUND'],
+    errors: ['OVERLAPS_APPOINTMENTS', 'STAFF_NOT_FOUND'],
   })
   removeOverride(
     @CurrentUser() user: AuthenticatedUser,
     @Param('tenantId') tenantId: string,
     @Param('staffId', { schema: idSchema }) staffId: string,
     @Param('date', { schema: dateSchema }) date: string,
+    @Query({ schema: scheduleChangeQuerySchema }) { overlaps }: ScheduleChangeQuery,
   ): Promise<void> {
-    return this.schedules.removeOverride({ tenantId, userId: user.id }, staffId, date);
+    return this.schedules.removeOverride(
+      { tenantId, userId: user.id, acceptedOverlaps: overlaps },
+      staffId,
+      date,
+    );
   }
 
   @Post('time-off')
@@ -94,15 +123,20 @@ export class SchedulesController {
     status: HttpStatus.CREATED,
     response: timeOffResponseSchema,
     hasInput: true,
-    errors: ['STAFF_NOT_FOUND', 'DATE_IN_PAST'],
+    errors: ['OVERLAPS_APPOINTMENTS', 'STAFF_NOT_FOUND', 'DATE_IN_PAST'],
   })
   addTimeOff(
     @CurrentUser() user: AuthenticatedUser,
     @Param('tenantId') tenantId: string,
     @Param('staffId', { schema: idSchema }) staffId: string,
     @Body({ schema: saveTimeOffSchema }) input: SaveTimeOffInput,
+    @Query({ schema: scheduleChangeQuerySchema }) { overlaps }: ScheduleChangeQuery,
   ): Promise<TimeOffResponse> {
-    return this.schedules.addTimeOff({ tenantId, userId: user.id }, staffId, input);
+    return this.schedules.addTimeOff(
+      { tenantId, userId: user.id, acceptedOverlaps: overlaps },
+      staffId,
+      input,
+    );
   }
 
   @Patch('time-off/:timeOffId')
@@ -111,7 +145,7 @@ export class SchedulesController {
     roles: ['owner', 'admin'],
     response: timeOffResponseSchema,
     hasInput: true,
-    errors: ['TIME_OFF_NOT_FOUND', 'DATE_IN_PAST'],
+    errors: ['OVERLAPS_APPOINTMENTS', 'TIME_OFF_NOT_FOUND', 'DATE_IN_PAST'],
   })
   updateTimeOff(
     @CurrentUser() user: AuthenticatedUser,
@@ -119,8 +153,9 @@ export class SchedulesController {
     @Param('staffId', { schema: idSchema }) staffId: string,
     @Param('timeOffId', { schema: idSchema }) timeOffId: string,
     @Body({ schema: saveTimeOffSchema }) input: SaveTimeOffInput,
+    @Query({ schema: scheduleChangeQuerySchema }) { overlaps }: ScheduleChangeQuery,
   ): Promise<TimeOffResponse> {
-    const actor = { tenantId, userId: user.id };
+    const actor = { tenantId, userId: user.id, acceptedOverlaps: overlaps };
     return this.schedules.updateTimeOff(actor, { staffId, timeOffId }, input);
   }
 

@@ -32,6 +32,7 @@ import { DayTimeline, HourScale } from '@/components/schedule/day-timeline';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { OverlapDialog } from '@/components/schedule/overlap-dialog';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { CopyField } from '@/components/ui/copy-field';
 import {
@@ -69,7 +70,7 @@ import { ImageField } from '@/components/ui/image-field';
 import { accentPresets } from '@/lib/theme/accent-presets';
 import { cn } from '@/lib/cn';
 import { formatMoney } from '@/lib/format';
-import { busyStaff, photos, staff } from '../_lib/data';
+import { busyStaff, photos, staff, overlaps } from '../_lib/data';
 
 const accents = [
   { value: 'default', label: 'Deep Jade' },
@@ -295,7 +296,7 @@ function BookingExamples() {
         {isBarOpen && (
           <BookingBar
             time="Tue 22 December, 13:15"
-            price="€85"
+            detail="€85"
             onContinue={() => setIsBarOpen(false)}
           />
         )}
@@ -685,7 +686,7 @@ function FeedbackExamples() {
 function OverlayExamples() {
   const [business, setBusiness] = useState('nord');
   const [isAsking, setIsAsking] = useState(false);
-  const [open, setOpen] = useState<'cancel' | 'form'>();
+  const [open, setOpen] = useState<'cancel' | 'form' | 'overlaps'>();
   return (
     <Section title="Dialogs and menus">
       <div className={row}>
@@ -753,6 +754,14 @@ function OverlayExamples() {
         <Button variant="surface" onClick={() => setIsAsking(true)}>
           Ask first, then fail
         </Button>
+        <Button variant="surface" onClick={() => setOpen('overlaps')}>
+          Appointments outside
+        </Button>
+        <OverlapDialog
+          overlaps={open === 'overlaps' ? overlaps : undefined}
+          isSaving={false}
+          onAnswer={() => setOpen(undefined)}
+        />
         <ConfirmDialog
           open={isAsking}
           onOpenChange={setIsAsking}

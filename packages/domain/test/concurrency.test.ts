@@ -12,6 +12,7 @@ import {
   setPolicies,
   setStaffActive,
   setStaffBookable,
+  OverlapsError,
   setWeeklyHours,
   settleAppointment,
   type BookingContext,
@@ -293,7 +294,13 @@ it.each([1, 2, 3])('everything at once keeps the calendar right (seed %i)', asyn
         ...{ weekday, startMin: isOn ? 540 : 570, endMin: 720 },
       }));
       return async () => {
-        await setWeeklyHours(server, actor, staffId, hours);
+        const change = (acceptedOverlaps?: string) =>
+          setWeeklyHours(server, { ...actor, now, acceptedOverlaps }, staffId, hours);
+        // Like someone who saves anyway. It can change again in between.
+        await change().catch((error: unknown) => {
+          if (error instanceof OverlapsError) return change(error.overlaps.key);
+          throw error;
+        });
         await setPolicies(server, actor, { ...salon.policies, customersCanReschedule: isOn });
       };
     });
@@ -303,7 +310,7 @@ it.each([1, 2, 3])('everything at once keeps the calendar right (seed %i)', asyn
   }
 
   // Only our own answers: no deadlock, no timeout, no unknown error.
-  const known = ['SLOT_TAKEN', 'APPOINTMENT_NOT_CHANGEABLE'];
+  const known = ['SLOT_TAKEN', 'APPOINTMENT_NOT_CHANGEABLE', 'OVERLAPS_APPOINTMENTS'];
   expect([...problems].filter((code) => !known.includes(code))).toEqual([]);
   expect(await overlaps(salon)).toEqual([]);
   // Otherwise the test would prove nothing. How many it is depends on the timing.

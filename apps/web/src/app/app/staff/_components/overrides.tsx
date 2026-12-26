@@ -9,6 +9,7 @@ import { removeOverride } from '../_lib/schedule-actions';
 import type { OverrideItem } from '../_lib/types';
 import { OverrideDialog } from './override-dialog';
 import { ScheduleEntry } from './schedule-entry';
+import { useOverlapCheck } from './use-overlap-check';
 
 interface OverridesProps {
   businessId: string;
@@ -24,6 +25,7 @@ export function Overrides({ canEdit, items, ...owner }: OverridesProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const addButton = useRef<HTMLButtonElement>(null);
   const [isAdding, setIsAdding] = useState(false);
+  const { dialog, check } = useOverlapCheck();
   return (
     <Panel
       title="Date overrides"
@@ -61,7 +63,13 @@ export function Overrides({ canEdit, items, ...owner }: OverridesProps) {
                 removal: {
                   ...{ label: 'Remove', pendingLabel: 'Removing…' },
                   text: 'The weekly hours apply again on this day.',
-                  run: () => removeOverride(businessId, staffId, item.date),
+                  nested: dialog,
+                  run: async () => {
+                    const { error } = await check((acceptedKey) =>
+                      removeOverride(businessId, staffId, item.date, acceptedKey),
+                    );
+                    return error;
+                  },
                 },
               })}
             />

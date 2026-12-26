@@ -13,10 +13,13 @@ import {
   setWeeklyHours,
   updateTimeOff,
   type Actor,
+  type ScheduleChanger,
 } from '@bookly/domain';
 import type { SaveTimeOffInput, Shift, WeeklyShift } from '@bookly/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { DATABASE } from '../database/database.constants.js';
+
+type Changer = Omit<ScheduleChanger, 'now'>;
 
 /** Which time off, and whose the address says it is. */
 interface TimeOffRef {
@@ -32,23 +35,23 @@ export class SchedulesService {
     return getSchedule(this.db, this.atThisMoment(actor), staffId);
   }
 
-  setHours(actor: Actor, staffId: string, hours: WeeklyShift[]) {
-    return setWeeklyHours(this.db, actor, staffId, hours);
+  setHours(actor: Changer, staffId: string, hours: WeeklyShift[]) {
+    return setWeeklyHours(this.db, this.atThisMoment(actor), staffId, hours);
   }
 
-  setOverride(actor: Actor, staffId: string, date: string, shifts: Shift[]) {
+  setOverride(actor: Changer, staffId: string, date: string, shifts: Shift[]) {
     return setOverride(this.db, this.atThisMoment(actor), staffId, { date, shifts });
   }
 
-  removeOverride(actor: Actor, staffId: string, date: string) {
-    return removeOverride(this.db, actor, staffId, date);
+  removeOverride(actor: Changer, staffId: string, date: string) {
+    return removeOverride(this.db, this.atThisMoment(actor), staffId, date);
   }
 
-  addTimeOff(actor: Actor, staffId: string, input: SaveTimeOffInput) {
+  addTimeOff(actor: Changer, staffId: string, input: SaveTimeOffInput) {
     return addTimeOff(this.db, this.atThisMoment(actor), staffId, input);
   }
 
-  updateTimeOff(actor: Actor, ref: TimeOffRef, input: SaveTimeOffInput) {
+  updateTimeOff(actor: Changer, ref: TimeOffRef, input: SaveTimeOffInput) {
     return updateTimeOff(this.db, this.atThisMoment(actor), ref, input);
   }
 
@@ -60,15 +63,15 @@ export class SchedulesService {
     return listTimeOffRequests(this.db, this.atThisMoment(actor));
   }
 
-  decide(actor: Actor, timeOffId: string, status: 'approved' | 'declined') {
-    return decideTimeOff(this.db, actor, timeOffId, status);
+  decide(actor: Changer, timeOffId: string, status: 'approved' | 'declined') {
+    return decideTimeOff(this.db, this.atThisMoment(actor), timeOffId, status);
   }
 
   listHolidays(actor: Actor) {
     return listHolidays(this.db, this.atThisMoment(actor));
   }
 
-  saveHoliday(actor: Actor, id: string | null, input: SaveTimeOffInput) {
+  saveHoliday(actor: Changer, id: string | null, input: SaveTimeOffInput) {
     return saveHoliday(this.db, this.atThisMoment(actor), id, input);
   }
 
@@ -76,7 +79,7 @@ export class SchedulesService {
     return removeHoliday(this.db, actor, id);
   }
 
-  private atThisMoment(actor: Actor) {
+  private atThisMoment(actor: Changer) {
     return { ...actor, now: new Date() };
   }
 }

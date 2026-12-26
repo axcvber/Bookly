@@ -201,6 +201,7 @@ describe('booking', () => {
       endsAt: new Date(Date.parse(booking.startsAt) + 45 * 60_000).toISOString(),
       ...{ service: 'Haircut', staff: { name: 'Maren', photoUrl: null } },
       ...{ priceMinor: 8500, currency: 'EUR' },
+      manageToken: expect.stringMatching(/^[\w-]{43}$/) as string,
     } satisfies BookedResponse);
     expect(await stored()).toMatchObject([
       {

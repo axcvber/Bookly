@@ -1,16 +1,7 @@
-import {
-  addDays,
-  countDays,
-  dateIn,
-  END_OF_DAY,
-  weekdayOf,
-  type OverrideResponse,
-  type Policies,
-  type TimeOffResponse,
-  type WeeklyShift,
-} from '@bookly/shared';
+import { addDays, dateIn, END_OF_DAY, type Policies } from '@bookly/shared';
 import { clockOf, MINUTE } from './local-time.js';
-import { merge, subtract, type Range } from './ranges.js';
+import { subtract } from './ranges.js';
+import { datesBetween, workingTime, type WorkingTime } from './working-time.js';
 
 export interface ServiceLength {
   durationMin: number;
@@ -18,17 +9,10 @@ export interface ServiceLength {
   bufferAfterMin: number;
 }
 
-export interface SlotQuery {
-  /** Of the business. All dates and minutes below are on its clock. */
-  timeZone: string;
+export interface SlotQuery extends WorkingTime {
   /** The first and the last date to look at. */
   from: string;
   to: string;
-  hours: WeeklyShift[];
-  /** Each replaces the weekly hours of its date. */
-  overrides: OverrideResponse[];
-  /** Of this person and the business. Only what is approved: the status is not checked here. */
-  timeOff: Pick<TimeOffResponse, 'startsOn' | 'endsOn' | 'startMin' | 'endMin'>[];
   /** Confirmed appointments and holds that have not run out, with their buffers. */
   busy: { from: Date; to: Date }[];
   service: ServiceLength;
@@ -91,36 +75,12 @@ function bookableDates({ timeZone, from, to, policies, now }: SlotQuery): string
   return datesBetween(from > today ? from : today, to < lastDay ? to : lastDay);
 }
 
-/** Working hours without everything that takes time away from them. */
-function freeRanges(query: SlotQuery, dates: string[]): Range[] {
+/** Working time without what is taken. */
+function freeRanges(query: SlotQuery, dates: string[]) {
   const [first, last] = [dates[0], dates.at(-1)];
   if (first === undefined || last === undefined) return [];
   // With a day on each side, for appointments and buffers that go past midnight.
-  const [start, end] = [addDays(first, -1), addDays(last, 1)];
-
-  const overrides = new Map(query.overrides.map(({ date, shifts }) => [date, shifts]));
-  const working = datesBetween(start, end).flatMap((date) => {
-    const weekday = weekdayOf(date);
-    const shifts = overrides.get(date) ?? query.hours.filter((shift) => shift.weekday === weekday);
-    return shifts.map(({ startMin, endMin }) =>
-      localRange(query.timeZone, [date, startMin], [date, endMin]),
-    );
-  });
-  const timeOff = query.timeOff
-    .filter(({ startsOn, endsOn }) => startsOn <= end && endsOn >= start)
-    .map(({ startsOn, endsOn, startMin, endMin }) =>
-      localRange(query.timeZone, [startsOn, startMin ?? 0], [endsOn, endMin ?? END_OF_DAY]),
-    );
+  const around = datesBetween(addDays(first, -1), addDays(last, 1));
   const busy = query.busy.map(({ from, to }) => ({ from: from.getTime(), to: to.getTime() }));
-  return subtract(merge(working), [...timeOff, ...busy]);
+  return subtract(workingTime(query, around), busy);
 }
-
-type LocalTime = [date: string, minute: number];
-
-const localRange = (timeZone: string, from: LocalTime, to: LocalTime): Range => ({
-  from: clockOf(timeZone, from[0])(from[1]).at,
-  to: clockOf(timeZone, to[0])(to[1]).at,
-});
-
-const datesBetween = (first: string, last: string): string[] =>
-  Array.from({ length: Math.max(0, countDays(first, last)) }, (_, day) => addDays(first, day));

@@ -53,7 +53,7 @@ export async function newSalon({
     const person = { name: 'Maren', title: null, membershipId: null, serviceIds };
     const { id } = await createStaff(db, actor, person);
     const hours = weekdays.map((weekday) => ({ weekday, startMin: 540, endMin: 720 }));
-    await setWeeklyHours(db, actor, id, hours);
+    await setWeeklyHours(db, { ...actor, now }, id, hours);
     return id;
   };
   const staffIds: string[] = [];

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import {
   dateIn,
   type BusinessResponse,
+  type ErrorResponse,
   type HolidayResponse,
   type InvitationResponse,
   type MemberListResponse,
@@ -12,6 +13,7 @@ import {
   type TimeOffRequestListResponse,
   type TimeOffResponse,
 } from '@bookly/shared';
+import { addTestAppointment } from '@bookly/db/testing';
 import { startApi, type HttpMethod, type TestApi, type TestUser } from './api.js';
 
 let api: TestApi;
@@ -341,6 +343,62 @@ describe('holidays', () => {
     const { id } = await request(business);
     expect((await business.send('patch', `/holidays/${id}`, off)).status).toBe(404);
     expect((await business.send('delete', `/holidays/${id}`)).status).toBe(404);
+  });
+});
+
+describe('appointments that would be outside', () => {
+  const booked = { startsAt: new Date('2099-12-28T09:00Z'), endsAt: new Date('2099-12-28T10:00Z') };
+  const day = { startsOn: '2099-12-28', endsOn: '2099-12-28' };
+
+  it('are listed by every change, which saves nothing until they are accepted', async () => {
+    const business = await newBusiness();
+    const { id: tenantId, send, marenId, schedule } = business;
+    await addTestAppointment(api.db, { tenantId, staffId: marenId, ...booked });
+    const asked = await request(business, day);
+    const free = { shifts: [shift(600, 660)] };
+    const staff = `/staff/${marenId}`;
+    const late = { ...off, ...day, ...shift(900, 960) };
+    const added = await send('post', `${staff}/time-off`, late);
+    const holiday = await send('post', '/holidays', late);
+    const idOf = (response: { body: unknown }) => (response.body as { id: string }).id;
+    const before = await schedule();
+    const changes: [HttpMethod, string, object?][] = [
+      ['put', `${staff}/hours`, { hours: [] }],
+      ['put', `${staff}/overrides/2099-12-28`, { shifts: [] }],
+      ['post', `${staff}/time-off`, { ...off, ...day }],
+      ['patch', `${staff}/time-off/${idOf(added)}`, { ...off, ...day }],
+      ['post', `/time-off/${asked.id}/approve`],
+      ['post', '/holidays', { ...off, ...day }],
+      ['patch', `/holidays/${idOf(holiday)}`, { ...off, ...day }],
+    ];
+    const keys = new Set<string>();
+    for (const [method, path, body] of changes) {
+      const response = await send(method, path, body);
+      expect(response.status).toBe(409);
+      const { overlaps, code } = response.body as ErrorResponse;
+      expect(code).toBe('OVERLAPS_APPOINTMENTS');
+      expect(overlaps).toMatchObject({ count: 1, first: [{ customer: 'Freja', staff: 'Maren' }] });
+      keys.add(overlaps?.key ?? '');
+    }
+    expect(await schedule()).toEqual(before);
+
+    // Going back to the weekly hours, which are shorter that day.
+    const longer = await send('put', `${staff}/overrides/2099-12-28`, free);
+    expect(longer.status).toBe(204);
+    const [key = ''] = keys;
+    expect(keys.size).toBe(1);
+    const saved = await send('put', `${staff}/hours?overlaps=${key}`, { hours: [] });
+    expect(saved.status).toBe(204);
+    const removal = `${staff}/overrides/2099-12-28`;
+    expect((await send('delete', removal)).status).toBe(409);
+    expect((await send('delete', `${removal}?overlaps=${key}`)).status).toBe(204);
+  });
+
+  it('are not shown to people who ask for time off', async () => {
+    const business = await newBusiness();
+    const { id: tenantId, marenId } = business;
+    await addTestAppointment(api.db, { tenantId, staffId: marenId, ...booked });
+    expect(await request(business, day)).toMatchObject({ status: 'pending' });
   });
 });
 

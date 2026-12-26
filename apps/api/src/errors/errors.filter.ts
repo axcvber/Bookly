@@ -1,5 +1,5 @@
 import { isBusy } from '@bookly/db';
-import { DomainError, type DomainErrorCode } from '@bookly/domain';
+import { DomainError, OverlapsError, type DomainErrorCode } from '@bookly/domain';
 import type { ErrorResponse } from '@bookly/shared';
 import {
   Catch,
@@ -41,6 +41,7 @@ export const domainErrorStatus: Record<DomainErrorCode, HttpStatus> = {
   APPOINTMENT_NOT_CHANGEABLE: HttpStatus.CONFLICT,
   IDEMPOTENCY_KEY_REUSED: HttpStatus.CONFLICT,
   PRICE_CHANGED: HttpStatus.CONFLICT,
+  OVERLAPS_APPOINTMENTS: HttpStatus.CONFLICT,
 };
 
 const busy = { code: 'BUSY', message: 'Too many requests right now. Try again in a moment.' };
@@ -71,7 +72,8 @@ export class ErrorsFilter implements ExceptionFilter {
   private describe(error: unknown): { status: number; body: ErrorResponse } {
     if (error instanceof DomainError) {
       const { code, message } = error;
-      return { status: domainErrorStatus[code], body: { code, message } };
+      const overlaps = error instanceof OverlapsError && { overlaps: error.overlaps };
+      return { status: domainErrorStatus[code], body: { code, message, ...overlaps } };
     }
     if (error instanceof InvalidInputError) {
       const body = { code: 'INVALID_INPUT', message: 'The request is not valid.' };

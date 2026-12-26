@@ -65,6 +65,7 @@ async function openPerson(page: Page, accounts: Accounts) {
   await signIn(page, owner);
   await expect(page.getByRole('heading', { name: 'Maren' })).toBeVisible();
   await page.waitForLoadState('networkidle');
+  return { businessId: business.id, staffId: id };
 }
 
 test('weekly hours can be changed, with breaks', async ({ page, accounts }) => {
@@ -340,4 +341,110 @@ test('staff without a profile are told what to do', async ({ browser, accounts }
   await expect(page.getByText('No schedule yet')).toBeVisible();
   await expect(page.getByText('Ask an owner or admin')).toBeVisible();
   await close();
+});
+
+test('a change that leaves appointments outside asks first', async ({ page, accounts }) => {
+  const { businessId: tenantId, staffId } = await openPerson(page, accounts);
+  // The first Wednesday of the month, from 10:00 to 11:00 in Copenhagen in winter or summer.
+  const day = [1, 2, 3, 4, 5, 6, 7].map(dayOfMonth).find((date) => date.getDay() === 3)!;
+  const at = (hour: number) =>
+    new Date(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate(), hour));
+  await accounts.createAppointment({ tenantId, staffId, startsAt: at(9), endsAt: at(10) });
+
+  const warning = page.getByRole('dialog', {
+    name: '1 appointment is outside the new working time',
+  });
+  const goBack = async () => {
+    await expect(warning).toContainText('Freja');
+    await expect(warning).toContainText('Haircut with Maren');
+    await warning.getByRole('button', { name: 'Go back' }).click();
+    await expect(warning).toHaveCount(0);
+  };
+  const saveAnyway = () => warning.getByRole('button', { name: 'Save anyway' }).click();
+
+  // Weekly hours: what was changed stays after going back.
+  await time(page, 'Wednesday, start').fill('13:00');
+  await button(page, 'Save').click();
+  await expect(warning).toBeVisible();
+  await expectAccessible(page);
+  await page.keyboard.press('Escape');
+  await expect(warning).toHaveCount(0);
+  await expect(time(page, 'Wednesday, start')).toHaveValue('13:00');
+  await expect(saveBar(page)).toBeVisible();
+  await button(page, 'Discard').click();
+
+  // Time off: the form stays open, with everything in it.
+  const timeOff = panel(page, 'Time off');
+  const form = page.getByRole('dialog', { name: 'Add time off' });
+  await clickUntil(button(page, 'Add time off').first(), form);
+  await pick(page, 'First day', day);
+  await field(page, 'Reason').fill('Dentist');
+  await form.getByRole('button', { name: 'Add time off' }).click();
+  await goBack();
+  await expect(field(page, 'Reason')).toHaveValue('Dentist');
+  await form.getByRole('button', { name: 'Add time off' }).click();
+  await saveAnyway();
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(timeOff).toContainText('Dentist');
+
+  // It is outside already, so nothing asks again.
+  await time(page, 'Wednesday, start').fill('13:00');
+  await button(page, 'Save').click();
+  await expect(saveBar(page)).toHaveCount(0);
+  await expect(warning).toHaveCount(0);
+});
+
+test('one day and a request for time off ask as well', async ({ page, accounts }) => {
+  const { owner, business } = await setUp(accounts);
+  const maren = await accounts.createUser();
+  const invitation = await accounts.invite(owner, business.id, maren.email, 'staff');
+  await accounts.acceptInvitation(maren, invitation);
+  const { id: staffId } = await accounts.createStaff(owner, business.id, 'Maren', {
+    email: maren.email,
+  });
+  const day = dayOfMonth(10);
+  const date = [day.getFullYear(), day.getMonth() + 1, day.getDate()]
+    .map((part) => String(part).padStart(2, '0'))
+    .join('-');
+  const change = (method: string, path: string, body: object) =>
+    accounts.change(owner, business.id, method, path, body);
+  await change('PUT', `/staff/${staffId}/overrides/${date}`, {
+    shifts: [{ startMin: 0, endMin: 1440 }],
+  });
+  // At 20:00 or 21:00, which only fits into that one day.
+  await accounts.createAppointment({
+    ...{ tenantId: business.id, staffId },
+    ...{ startsAt: new Date(`${date}T19:00Z`), endsAt: new Date(`${date}T20:00Z`) },
+  });
+  await accounts.change(maren, business.id, 'POST', `/staff/${staffId}/time-off`, {
+    ...{ startsOn: date, endsOn: date, startMin: null, endMin: null, reason: 'Wedding' },
+  });
+
+  await page.goto(`/login?next=/app/staff/${staffId}`);
+  await signIn(page, owner);
+  await expect(page.getByRole('heading', { name: 'Maren' })).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  const warning = page.getByRole('dialog', {
+    name: '1 appointment is outside the new working time',
+  });
+
+  await panel(page, 'Date overrides')
+    .getByRole('button', { name: /^Remove/ })
+    .click();
+  await button(page, 'Remove').click();
+  await expect(warning).toBeVisible();
+  await expectAccessible(page);
+  await warning.getByRole('button', { name: 'Go back' }).click();
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(panel(page, 'Date overrides')).toContainText('Other hours');
+
+  const timeOff = panel(page, 'Time off');
+  await timeOff.getByRole('button', { name: /^Approve/ }).click();
+  await warning.getByRole('button', { name: 'Go back' }).click();
+  await expect(warning).toHaveCount(0);
+  await timeOff.getByRole('button', { name: /^Approve/ }).click();
+  await warning.getByRole('button', { name: 'Save anyway' }).click();
+  await expect(warning).toHaveCount(0);
+  await expect(timeOff.getByText('Waiting')).toHaveCount(0);
+  await expect(timeOff).toContainText('Wedding');
 });

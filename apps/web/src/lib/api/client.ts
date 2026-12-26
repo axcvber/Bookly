@@ -1,13 +1,15 @@
 import 'server-only';
-import { errorResponseSchema, REQUEST_ID_HEADER } from '@bookly/shared';
+import { errorResponseSchema, REQUEST_ID_HEADER, type Overlaps } from '@bookly/shared';
 import type { z } from 'zod';
 
-/** Contains no answer text, because that can be customer data. */
+/** Its message contains no answer text, because that can be customer data. */
 export class ApiError extends Error {
   override name = 'ApiError';
   constructor(
     readonly code: string,
     readonly status?: number,
+    /** Has names of customers: only show it, never log it. */
+    readonly overlaps?: Overlaps,
   ) {
     super(code);
   }
@@ -62,7 +64,8 @@ export async function callApi<Schema extends z.ZodType>({
   }
   if (!response.ok) {
     const error = errorResponseSchema.safeParse(answer);
-    throw new ApiError(error.data?.code ?? 'UNEXPECTED_ANSWER', response.status);
+    const { code = 'UNEXPECTED_ANSWER', overlaps } = error.data ?? {};
+    throw new ApiError(code, response.status, overlaps);
   }
   const result = schema.safeParse(answer);
   if (!result.success) throw new ApiError('UNEXPECTED_ANSWER', response.status);

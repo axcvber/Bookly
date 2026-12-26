@@ -262,10 +262,7 @@ export async function rescheduleAppointment(
     const to = { staffId: target ?? before.staffId, startsAt: startsAt.toISOString() };
     if (before.status !== 'confirmed') throw notChangeable();
     if (to.staffId === from.staffId && to.startsAt === from.startsAt) return before;
-    if (actor === 'customer') {
-      const { customersCanReschedule } = policySnapshotSchema.parse(before.policySnapshot);
-      if (!customersCanReschedule || !isWithinFreeTime(before, now)) throw notChangeable();
-    }
+    if (actor === 'customer' && !customerCanMove(before, now)) throw notChangeable();
 
     const business = await findBusiness(tx, tenantId);
     const service = lengthOf(before);
@@ -306,13 +303,26 @@ async function settle(tx: TenantTx, id: string, now: Date): Promise<void> {
 }
 
 /** By the policy at the time of booking. The last moment still counts. */
-function isWithinFreeTime({ startsAt, policySnapshot }: Appointment, now: Date): boolean {
+export function freeUntil({ startsAt, policySnapshot }: Appointment): Date {
   const { freeCancellationMin } = policySnapshotSchema.parse(policySnapshot);
-  return now.getTime() <= startsAt.getTime() - freeCancellationMin * MINUTE;
+  return new Date(startsAt.getTime() - freeCancellationMin * MINUTE);
 }
 
+const isWithinFreeTime = (appointment: Appointment, now: Date) => now <= freeUntil(appointment);
+
+/** Whether the customer can still do this, without the business. */
+export const customerCanCancel = ({ status, startsAt }: Appointment, now: Date): boolean =>
+  status === 'confirmed' && now < startsAt;
+
+export const customerCanMove = (appointment: Appointment, now: Date): boolean =>
+  appointment.status === 'confirmed' &&
+  // Without a limit it is free until the start, and then it is over.
+  now < appointment.startsAt &&
+  policySnapshotSchema.parse(appointment.policySnapshot).customersCanReschedule &&
+  isWithinFreeTime(appointment, now);
+
 /** As it was booked, even if the service is different by now. */
-function lengthOf({ startsAt, endsAt, blockedFrom, blockedTo }: Appointment): ServiceLength {
+export function lengthOf({ startsAt, endsAt, blockedFrom, blockedTo }: Appointment): ServiceLength {
   const minutes = (from: Date, to: Date) => (to.getTime() - from.getTime()) / MINUTE;
   return {
     durationMin: minutes(startsAt, endsAt),

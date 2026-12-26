@@ -68,6 +68,26 @@ describe('lookups before the tenant is known', () => {
     expect(await db.findInvitationByTokenHash('0'.repeat(64))).toBeNull();
   });
 
+  it('finds an appointment by the hash of its link, in every state', async () => {
+    const { id: staffId } = await db.withTenant(joined, (tx) =>
+      tx.staff.create({ data: { tenantId: joined, name: 'Soren', position: 2 } }),
+    );
+    const times = { startsAt: new Date(0), endsAt: new Date(60_000) };
+    const cancelled = { tenantId: joined, staffId, status: 'cancelled', ...times } as const;
+    const { id } = await addTestAppointment(db, cancelled);
+    // Without a link. Nothing may find it, also not an empty hash.
+    await addTestAppointment(db, cancelled);
+    const manageTokenHash = randomBytes(32).toString('hex');
+    await db.withTenant(joined, (tx) =>
+      tx.appointment.update({ where: { id }, data: { manageTokenHash } }),
+    );
+    const find = (hash: string) => db.findAppointmentByManageTokenHash(hash);
+    expect(await find(manageTokenHash)).toEqual({ appointmentId: id, tenantId: joined });
+    for (const wrong of ['', '%', manageTokenHash.slice(0, -1), manageTokenHash.toUpperCase()]) {
+      expect(await find(wrong)).toBeNull();
+    }
+  });
+
   it('finds due appointments of every business, exactly from the moment on', async () => {
     // Before all others, so that only these are due.
     const time = (minute: number) => new Date(Date.UTC(1990, 0, 1, 9, minute));

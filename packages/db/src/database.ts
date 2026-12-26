@@ -49,6 +49,9 @@ export interface Database {
   /** Also finds expired and used invitations: check both before accepting. */
   findInvitationByTokenHash(tokenHash: string): Promise<InvitationRef | null>;
 
+  /** In every state, also cancelled ones. */
+  findAppointmentByManageTokenHash(tokenHash: string): Promise<AppointmentRef | null>;
+
   /** Holds that ran out and confirmed appointments that ended, of every business. */
   findDueAppointments(now: Date, limit: number): Promise<AppointmentRef[]>;
 
@@ -115,6 +118,13 @@ export function databaseFrom(prisma: PrismaClient): Database {
       const [row] = await prisma.$queryRaw<InvitationRef[]>`
         select invitation_id as "invitationId", tenant_id as "tenantId"
         from app.find_invitation_by_token_hash(${tokenHash})`;
+      return row ?? null;
+    },
+
+    async findAppointmentByManageTokenHash(tokenHash) {
+      const [row] = await prisma.$queryRaw<AppointmentRef[]>`
+        select appointment_id as "appointmentId", tenant_id as "tenantId"
+        from app.find_appointment_by_manage_token_hash(${tokenHash})`;
       return row ?? null;
     },
 

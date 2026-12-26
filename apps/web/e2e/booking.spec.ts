@@ -121,6 +121,10 @@ test('an appointment can be booked from start to end', async ({ page, accounts }
   await expect(summary(page)).toContainText('13:15–14:00');
   await expect(summary(page)).toContainText('Soren');
   await expect(page).toHaveURL(path);
+  await expect(page.getByLabel('Your link')).toHaveValue(
+    /^http:\/\/localhost:3100\/manage\/[\w-]{43}$/,
+  );
+  await expect(page.getByRole('link', { name: 'Manage appointment' })).toBeVisible();
   await expectAccessible(page);
 
   // Now this time is gone, for the same person.

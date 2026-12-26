@@ -47,24 +47,33 @@ export type BookingPageResponse = z.output<typeof bookingPageResponseSchema>;
 
 const MAX_DAYS = 14;
 
+const rangeFields = {
+  /** Left out for "any available". */
+  staffId: z.uuid().optional(),
+  from: dateSchema,
+  /** The last day, not the day after. */
+  to: dateSchema,
+};
+const isShort = ({ from, to }: { from: string; to: string }) => {
+  const days = countDays(from, to);
+  return days >= 1 && days <= MAX_DAYS;
+};
+const tooLong = {
+  path: ['to'],
+  message: `has to be from the first day to ${MAX_DAYS - 1} days later`,
+};
+
 /** From the address, so everything is text. */
 export const availabilityQuerySchema = z
-  .object({
-    serviceId: z.uuid(),
-    /** Left out for "any available". */
-    staffId: z.uuid().optional(),
-    from: dateSchema,
-    /** The last day, not the day after. */
-    to: dateSchema,
-  })
-  .refine(
-    ({ from, to }) => {
-      const days = countDays(from, to);
-      return days >= 1 && days <= MAX_DAYS;
-    },
-    { path: ['to'], message: `has to be from the first day to ${MAX_DAYS - 1} days later` },
-  );
+  .object({ serviceId: z.uuid(), ...rangeFields })
+  .refine(isShort, tooLong);
 export type AvailabilityInput = z.output<typeof availabilityQuerySchema>;
+
+/** For an appointment that moves: its service is known. */
+export const moveAvailabilityQuerySchema = z
+  .object({ ...rangeFields, staffId: z.uuid() })
+  .refine(isShort, tooLong);
+export type MoveAvailabilityInput = z.output<typeof moveAvailabilityQuerySchema>;
 
 export const availabilityResponseSchema = z.object({
   /** Start times in UTC, in order. */
@@ -82,5 +91,7 @@ export const bookedResponseSchema = z.object({
   staff: z.object({ name: z.string(), photoUrl: z.string().nullable() }),
   priceMinor: z.int(),
   currency: z.string(),
+  /** For the link with which the customer manages it. A secret: never log it. */
+  manageToken: z.string(),
 });
 export type BookedResponse = z.output<typeof bookedResponseSchema>;

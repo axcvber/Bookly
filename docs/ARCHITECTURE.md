@@ -143,7 +143,10 @@ Time off that an owner or admin adds counts at once. People with the role Staff 
 
 New staff start with Monday to Friday, 09:00 to 17:00.
 
-When new hours, a holiday or time off overlap existing appointments, the dashboard lists them before saving. They are never cancelled automatically.
+When new hours, an override, a holiday or time off leave existing appointments outside the working time, buffers included, the dashboard lists them before saving. They are never cancelled automatically.
+
+- The API saves the change and compares in the same transaction. If more appointments are outside than before, it undoes the change and answers 409 `OVERLAPS_APPOINTMENTS` with the list and a key. Sending the key as `?overlaps=` saves anyway, but only as long as the list is still the same.
+- What was already outside does not ask again. A request for time off never asks: it does not count yet, and people with the role Staff must not see who has booked. The list appears when it is approved.
 
 Availability is always calculated from current data and never stored. A slot shown on screen is a suggestion; only the insert decides who gets it.
 
@@ -198,7 +201,7 @@ Set per business: slot interval, minimum notice, maximum days ahead, free-cancel
 
 - Start times are counted from the full hour, not from the start of a shift: with 15 minutes, a shift from 09:10 offers 09:15 first.
 - Minimum notice and days ahead apply to customers and the assistant. People of the business can book any time by hand. Days ahead are calendar days in the time zone of the business; today is day 0.
-- Customers can move an appointment as long as cancelling is free. After that they can still cancel until it starts, but not for free. This also applies to someone who books after that limit.
+- Customers can move an appointment as long as cancelling is free, also to someone else who offers the service. It keeps its length and price. After that they can still cancel until it starts, but not for free. This also applies to someone who books after that limit.
 
 The policy is copied onto each appointment, so later changes do not affect existing bookings.
 
@@ -411,13 +414,14 @@ The visual design is in `docs/design/`. Pages without a mock are built from the 
 
 - Rate limits on public endpoints and a bot check (Cloudflare Turnstile) before a hold is created.
 - Limit of active holds per email and IP, so nobody can block a calendar.
-- Public responses never include customer data or reasons for busy times. The public API routes are under `/public/businesses/:slug`. Like the rest of the API, they are not reachable from the internet: browsers only talk to the web app.
+- Public responses never include customer data or reasons for busy times. The public API routes are under `/public/businesses/:slug` and, for whoever has the link of an appointment, `/public/appointments/:token`. Like the rest of the API, they are not reachable from the internet: browsers only talk to the web app.
 - Export and erase for customer data. Erasing anonymises the customer and keeps financial records.
 - Realtime sends only a "calendar changed" signal on a private channel per tenant. The browser then reloads through the API, which applies role checks.
 - Every API route needs a login unless it is marked public, and routes for one business only answer its members. The API documentation is switched off in production.
 - Links in sign-in emails open a page with a button, so mail scanners cannot use them up, and they work on any device. A new password needs such a link, signs out all other devices and is confirmed by email.
 - Signing in and resetting a password never tell whether an address has an account. Signing up does, on purpose: Supabase sends no email then, and people would wait for one. It does not say how the person signed up.
 - Images are made smaller and drawn again in the browser, which removes hidden data such as the place of a photo. The API accepts only PNG and JPEG, checks the content and stores each under a new random name. SVG is never stored, because it can contain scripts.
+- Whoever has the link of an appointment can see, move and cancel it. It never shows the name, email or phone of the customer: people can book with the email of someone else, and would see what is saved about that person. Opening the link changes nothing, so mail scanners cannot cancel anything. The token is not written to our logs.
 - Whoever has `BOOKING_LINK_SECRET` can open every manage link. If it leaks, replace it and also rewrite `manage_token_hash` of all appointments: links are found by their hash, so the old ones work until then. Links in emails that were already sent stop working.
 - An invitation works once, for 7 days, and only for the email address it was sent to.
 - The database and the Dokploy panel are not open to the public internet. Of Supabase, only `/auth/v1/authorize` and `/auth/v1/callback` are public, for signing in with Google.

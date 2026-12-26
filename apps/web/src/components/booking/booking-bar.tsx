@@ -4,7 +4,7 @@ interface BookingBarProps {
   /** For example "Tue 22 December, 13:15" */
   time: string;
   /** For example "€85" */
-  price: string;
+  detail: string;
   onContinue: () => void;
 }
 
@@ -12,7 +12,7 @@ interface BookingBarProps {
  * Floats at the bottom of a phone while the button of the summary is out of view.
  * Leave room for it at the end of the page.
  */
-export function BookingBar({ time, price, onContinue }: BookingBarProps) {
+export function BookingBar({ time, detail, onContinue }: BookingBarProps) {
   return (
     <div
       role="group"
@@ -21,7 +21,7 @@ export function BookingBar({ time, price, onContinue }: BookingBarProps) {
     >
       <div className="min-w-0 tabular-nums">
         <p className="text-body-strong">{time}</p>
-        <p className="text-label-md text-on-surface-variant">{price}</p>
+        <p className="text-label-md text-on-surface-variant">{detail}</p>
       </div>
       <Button onClick={onContinue}>Continue</Button>
     </div>

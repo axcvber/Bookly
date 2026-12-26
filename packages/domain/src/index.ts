@@ -6,6 +6,7 @@ export * from './businesses.js';
 export * from './errors.js';
 export * from './image.js';
 export * from './invitations.js';
+export * from './manage.js';
 export { hashManageToken, manageToken } from './manage-token.js';
 export * from './members.js';
 export * from './policies.js';

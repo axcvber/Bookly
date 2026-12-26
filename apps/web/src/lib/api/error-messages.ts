@@ -32,6 +32,9 @@ const messages: Record<string, string> = {
   CURRENCY_CHANGED:
     'The currency of the business has changed. Close this form, open it again and check the price.',
   SLOT_TAKEN: 'This time was just taken. Choose another one.',
+  APPOINTMENT_NOT_FOUND: 'This appointment does not exist any more.',
+  APPOINTMENT_NOT_CHANGEABLE:
+    'This is no longer possible. Look at what the page says now, or contact the business.',
   PRICE_CHANGED: 'The price has changed. Look at the new one and book again.',
   BUSY: 'There is a lot going on right now. Nothing was saved. Try again in a moment.',
   BUSINESS_NOT_FOUND: 'You no longer belong to this business.',

@@ -14,6 +14,8 @@ interface ConfirmDialogProps extends ModalControl {
   pendingLabel: string;
   cancelLabel?: string;
   variant?: 'default' | 'destructive';
+  /** Another dialog that `onConfirm` can open on top of this one. */
+  nested?: ReactNode;
   /** Returns an error to show, or nothing when it worked and the dialog can close. */
   onConfirm: () => Promise<string | undefined>;
 }
@@ -28,6 +30,7 @@ function ConfirmDialog({
   pendingLabel,
   cancelLabel = 'Cancel',
   variant = 'destructive',
+  nested,
   onConfirm,
 }: ConfirmDialogProps) {
   const [error, setError] = useState<string>();
@@ -54,6 +57,7 @@ function ConfirmDialog({
           {confirmLabel}
         </Button>
       </ModalFooter>
+      {nested}
     </Modal>
   );
 }

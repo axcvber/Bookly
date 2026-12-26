@@ -2,20 +2,27 @@ import type { Database, TenantTx } from '@bookly/db';
 import {
   dateIn,
   type HolidayResponse,
-  type OverrideResponse,
   type ScheduleResponse,
   type Shift,
   type TimeOffResponse,
   type WeeklyShift,
 } from '@bookly/shared';
+import { fromDay, groupByDate, toDay } from './days.js';
 import { DomainError } from './errors.js';
 import { lockBusiness } from './lock.js';
 import type { Actor } from './members.js';
+import { changeWorkingTime } from './overlaps.js';
 import { findStaff } from './staff.js';
 
 /** What everything around schedules needs to know. */
 export interface ScheduleActor extends Actor {
   now: Date;
+}
+
+/** Who changes when someone works. */
+export interface ScheduleChanger extends ScheduleActor {
+  /** The key of the appointments that may end up outside, see `changeWorkingTime`. */
+  acceptedOverlaps?: string | undefined;
 }
 
 /** Everything that decides when someone works, from today on. */
@@ -55,7 +62,7 @@ export async function getSchedule(
 
 export async function setWeeklyHours(
   db: Database,
-  actor: Actor,
+  actor: ScheduleChanger,
   staffId: string,
   hours: WeeklyShift[],
 ): Promise<void> {
@@ -63,11 +70,13 @@ export async function setWeeklyHours(
   await db.withTenant(tenantId, async (tx) => {
     await lockBusiness(tx, tenantId);
     await findStaff(tx, staffId);
-    await tx.workingHours.deleteMany({ where: { tenantId, staffId } });
-    await tx.workingHours.createMany({
-      data: hours.map(({ weekday, startMin, endMin }) => ({
-        ...{ tenantId, staffId, weekday, startMin, endMin },
-      })),
+    await changeWorkingTime(tx, actor, staffId, async () => {
+      await tx.workingHours.deleteMany({ where: { tenantId, staffId } });
+      await tx.workingHours.createMany({
+        data: hours.map(({ weekday, startMin, endMin }) => ({
+          ...{ tenantId, staffId, weekday, startMin, endMin },
+        })),
+      });
     });
     await auditSchedule(tx, actor, 'staff.hours_changed', `staff:${staffId}`);
   });
@@ -76,7 +85,7 @@ export async function setWeeklyHours(
 /** Replaces what the date had before. Without shifts it is a free day. */
 export async function setOverride(
   db: Database,
-  actor: ScheduleActor,
+  actor: ScheduleChanger,
   staffId: string,
   { date, shifts }: { date: string; shifts: Shift[] },
 ): Promise<void> {
@@ -86,12 +95,14 @@ export async function setOverride(
     await findStaff(tx, staffId);
     await assertNotOver(tx, actor, date);
     const row = { tenantId, staffId, date: toDay(date) };
-    await tx.scheduleOverride.deleteMany({ where: row });
-    await tx.scheduleOverride.createMany({
-      data:
-        shifts.length > 0
-          ? shifts.map(({ startMin, endMin }) => ({ ...row, startMin, endMin }))
-          : [{ ...row, closed: true }],
+    await changeWorkingTime(tx, actor, staffId, async () => {
+      await tx.scheduleOverride.deleteMany({ where: row });
+      await tx.scheduleOverride.createMany({
+        data:
+          shifts.length > 0
+            ? shifts.map(({ startMin, endMin }) => ({ ...row, startMin, endMin }))
+            : [{ ...row, closed: true }],
+      });
     });
     await auditSchedule(tx, actor, 'staff.override_saved', `staff:${staffId}`, { date });
   });
@@ -100,7 +111,7 @@ export async function setOverride(
 /** Safe to repeat. */
 export async function removeOverride(
   db: Database,
-  actor: Actor,
+  actor: ScheduleChanger,
   staffId: string,
   date: string,
 ): Promise<void> {
@@ -108,9 +119,9 @@ export async function removeOverride(
   await db.withTenant(tenantId, async (tx) => {
     await lockBusiness(tx, tenantId);
     await findStaff(tx, staffId);
-    const { count } = await tx.scheduleOverride.deleteMany({
-      where: { tenantId, staffId, date: toDay(date) },
-    });
+    const { count } = await changeWorkingTime(tx, actor, staffId, () =>
+      tx.scheduleOverride.deleteMany({ where: { tenantId, staffId, date: toDay(date) } }),
+    );
     if (count === 0) return;
     await auditSchedule(tx, actor, 'staff.override_removed', `staff:${staffId}`, { date });
   });
@@ -153,10 +164,6 @@ export async function todayOf(tx: TenantTx, { tenantId, now }: ScheduleActor): P
 
 export const byDate = [{ startsOn: 'asc' as const }, { startMin: 'asc' as const }];
 
-// Prisma has no type for a date without a time: it uses midnight in UTC.
-export const toDay = (date: string) => new Date(`${date}T00:00:00Z`);
-export const fromDay = (day: Date) => day.toISOString().slice(0, 10);
-
 type TimeOffRow = Omit<TimeOffResponse, 'startsOn' | 'endsOn'> & { startsOn: Date; endsOn: Date };
 
 export const toHoliday = (row: Omit<TimeOffRow, 'status'>): HolidayResponse => ({
@@ -172,19 +179,6 @@ export const toTimeOff = (row: TimeOffRow): TimeOffResponse => ({
   ...toHoliday(row),
   status: row.status,
 });
-
-/** The rows come in order. A closed day has one row without times. */
-export function groupByDate(
-  rows: { date: Date; startMin: number | null; endMin: number | null }[],
-): OverrideResponse[] {
-  const days = new Map<string, Shift[]>();
-  for (const { date, startMin, endMin } of rows) {
-    const shifts = days.get(fromDay(date)) ?? [];
-    if (startMin !== null && endMin !== null) shifts.push({ startMin, endMin });
-    days.set(fromDay(date), shifts);
-  }
-  return [...days].map(([date, shifts]) => ({ date, shifts }));
-}
 
 /** Never with a reason: it can say something about someone's health. */
 export async function auditSchedule(

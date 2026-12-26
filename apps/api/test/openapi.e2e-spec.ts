@@ -7,6 +7,10 @@ const publicRoutes = [
   'GET /public/businesses/{slug}',
   'GET /public/businesses/{slug}/availability',
   'POST /public/businesses/{slug}/appointments',
+  'GET /public/appointments/{token}',
+  'GET /public/appointments/{token}/availability',
+  'POST /public/appointments/{token}/cancel',
+  'POST /public/appointments/{token}/move',
 ];
 
 /** Changes something without needing a body. */
@@ -18,6 +22,7 @@ const withoutBody = [
   'POST /businesses/{tenantId}/staff/{staffId}/restore',
   'POST /businesses/{tenantId}/time-off/{timeOffId}/approve',
   'POST /businesses/{tenantId}/time-off/{timeOffId}/decline',
+  'POST /public/appointments/{token}/cancel',
 ];
 
 interface Operation {
@@ -72,6 +77,8 @@ describe('every route', () => {
       'GET /businesses/{tenantId}/time-off/requests',
       'GET /health',
       'GET /me',
+      'GET /public/appointments/{token}',
+      'GET /public/appointments/{token}/availability',
       'GET /public/businesses/{slug}',
       'GET /public/businesses/{slug}/availability',
       'PATCH /businesses/{tenantId}/holidays/{holidayId}',
@@ -99,6 +106,8 @@ describe('every route', () => {
       'POST /businesses/{tenantId}/time-off/{timeOffId}/approve',
       'POST /businesses/{tenantId}/time-off/{timeOffId}/decline',
       'POST /invitations/accept',
+      'POST /public/appointments/{token}/cancel',
+      'POST /public/appointments/{token}/move',
       'POST /public/businesses/{slug}/appointments',
       'PUT /businesses/{tenantId}/images/{kind}',
       'PUT /businesses/{tenantId}/policies',

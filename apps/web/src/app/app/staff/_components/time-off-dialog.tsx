@@ -11,6 +11,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { useSaveAction } from '@/hooks/use-save-action';
 import { saveTimeOff } from '../_lib/schedule-actions';
 import type { TimeOffItem } from '../_lib/types';
+import { useOverlapCheck } from './use-overlap-check';
 
 interface FormProps {
   businessId: string;
@@ -42,7 +43,15 @@ export function TimeOffDialog({
 function TimeOffForm(props: FormProps & { onSaved: () => void }) {
   const { businessId, staffId, today, item, onSaved } = props;
   const id = useId();
-  const [state, action, isPending] = useSaveAction(saveTimeOff, onSaved);
+  const { dialog, check } = useOverlapCheck();
+  const [state, action, isPending] = useSaveAction(
+    (before, form) =>
+      check((acceptedKey) => {
+        if (acceptedKey) form.set('acceptedKey', acceptedKey);
+        return saveTimeOff(before, form);
+      }),
+    onSaved,
+  );
   const [length, setLength] = useState(item && item.startMin !== null ? 'hours' : 'days');
   const [first, setFirst] = useState(item?.startsOn ?? '');
   const [last, setLast] = useState(item?.endsOn ?? '');
@@ -136,6 +145,7 @@ function TimeOffForm(props: FormProps & { onSaved: () => void }) {
           )}
         </Field>
       </ModalForm>
+      {dialog}
     </>
   );
 }

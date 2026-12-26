@@ -5,10 +5,11 @@ import {
   type ServiceLength,
   type SharedSlot,
   type Slot,
+  type WorkingTime,
 } from '@bookly/scheduling';
 import { addDays, dateIn, type Policies } from '@bookly/shared';
+import { fromDay, groupByDate, toDay } from './days.js';
 import { DomainError } from './errors.js';
-import { fromDay, groupByDate, toDay } from './schedules.js';
 
 export interface AvailabilityQuery {
   tenantId: string;
@@ -85,18 +86,8 @@ export async function findFree(
 ): Promise<{ staffId: string; slots: Slot[] }[]> {
   const staffId = { in: staffIds };
   // The engine also looks at the days before and after, for what crosses midnight.
-  const [first, last] = [toDay(addDays(from, -1)), toDay(addDays(to, 1))];
-  const hours = await tx.workingHours.findMany({ where: { tenantId, staffId } });
-  const overrides = await tx.scheduleOverride.findMany({
-    where: { tenantId, staffId, date: { gte: first, lte: last } },
-    orderBy: [{ date: 'asc' }, { startMin: 'asc' }],
-  });
-  const timeOff = await tx.timeOff.findMany({
-    where: {
-      ...{ tenantId, status: 'approved', startsOn: { lte: last }, endsOn: { gte: first } },
-      OR: [{ staffId }, { staffId: null }],
-    },
-  });
+  const days = { from: addDays(from, -1), to: addDays(to, 1) };
+  const workingTimeOf = await findWorkingTime(tx, { tenantId, timezone }, staffIds, days);
   const busy = await tx.appointment.findMany({
     where: {
       ...{ tenantId, staffId, ...takesTime(now) },
@@ -109,9 +100,40 @@ export async function findFree(
   });
 
   return staffIds.map((id) => {
-    const isOwn = (row: { staffId: string | null }) => row.staffId === id;
     const slots = findSlots({
-      ...{ timeZone: timezone, from, to, service, policies, now },
+      ...{ ...workingTimeOf(id), from, to, service, policies, now },
+      busy: busy
+        .filter((row) => row.staffId === id)
+        .map((row) => ({ from: row.blockedFrom, to: row.blockedTo })),
+    });
+    return { staffId: id, slots };
+  });
+}
+
+/** When people work on these days, with everything that decides it. */
+export async function findWorkingTime(
+  tx: TenantTx,
+  { tenantId, timezone }: { tenantId: string; timezone: string },
+  staffIds: string[],
+  { from, to }: { from: string; to: string },
+): Promise<(staffId: string) => WorkingTime> {
+  const staffId = { in: staffIds };
+  const [first, last] = [toDay(from), toDay(to)];
+  const hours = await tx.workingHours.findMany({ where: { tenantId, staffId } });
+  const overrides = await tx.scheduleOverride.findMany({
+    where: { tenantId, staffId, date: { gte: first, lte: last } },
+    orderBy: [{ date: 'asc' }, { startMin: 'asc' }],
+  });
+  const timeOff = await tx.timeOff.findMany({
+    where: {
+      ...{ tenantId, status: 'approved', startsOn: { lte: last }, endsOn: { gte: first } },
+      OR: [{ staffId }, { staffId: null }],
+    },
+  });
+  return (id) => {
+    const isOwn = (row: { staffId: string | null }) => row.staffId === id;
+    return {
+      timeZone: timezone,
       hours: hours.filter(isOwn),
       overrides: groupByDate(overrides.filter(isOwn)),
       timeOff: timeOff
@@ -119,14 +141,12 @@ export async function findFree(
         .map(({ startsOn, endsOn, startMin, endMin }) => ({
           ...{ startsOn: fromDay(startsOn), endsOn: fromDay(endsOn), startMin, endMin },
         })),
-      busy: busy.filter(isOwn).map((row) => ({ from: row.blockedFrom, to: row.blockedTo })),
-    });
-    return { staffId: id, slots };
-  });
+    };
+  };
 }
 
 /** Holds that ran out do not count, also before the worker has expired them. */
-const takesTime = (now: Date) => ({
+export const takesTime = (now: Date) => ({
   OR: [{ status: 'confirmed' as const }, { status: 'held' as const, holdExpiresAt: { gt: now } }],
 });
 

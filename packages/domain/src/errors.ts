@@ -1,3 +1,5 @@
+import type { Overlaps } from '@bookly/shared';
+
 /** The stable codes that clients can switch on. */
 export type DomainErrorCode =
   | 'BUSINESS_NOT_FOUND'
@@ -27,7 +29,8 @@ export type DomainErrorCode =
   | 'APPOINTMENT_NOT_FOUND'
   | 'APPOINTMENT_NOT_CHANGEABLE'
   | 'IDEMPOTENCY_KEY_REUSED'
-  | 'PRICE_CHANGED';
+  | 'PRICE_CHANGED'
+  | 'OVERLAPS_APPOINTMENTS';
 
 /** A rule was broken. The message is safe to show to the user. */
 export class DomainError extends Error {
@@ -38,5 +41,12 @@ export class DomainError extends Error {
     message: string,
   ) {
     super(message);
+  }
+}
+
+/** With the appointments, so that people can decide. Never log it: it has names. */
+export class OverlapsError extends DomainError {
+  constructor(readonly overlaps: Overlaps) {
+    super('OVERLAPS_APPOINTMENTS', 'Existing appointments would be outside the working time.');
   }
 }

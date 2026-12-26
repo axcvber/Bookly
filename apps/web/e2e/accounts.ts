@@ -49,6 +49,19 @@ function openAccounts() {
       return { email, password, token };
     },
 
+    /** Its login token stays valid for a while. */
+    async deleteUser(user: User) {
+      const me = await fetch(`${auth}/user`, {
+        headers: { apikey: testEnv('SUPABASE_PUBLISHABLE_KEY'), ...asUser(user) },
+      });
+      const { id } = (await me.json()) as { id: string };
+      const response = await fetch(`${auth}/admin/users/${id}`, {
+        method: 'DELETE',
+        headers: secret,
+      });
+      if (!response.ok) throw new Error(`${response.status} when deleting an account`);
+    },
+
     /** Like someone who signed up with Google: confirmed, but without a password. */
     async createUserWithoutPassword(): Promise<string> {
       const email = this.newEmail();

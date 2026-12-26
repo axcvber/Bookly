@@ -78,6 +78,34 @@ test('a mistake does not empty the form for a new business', async ({ page, acco
   await expect(field(page, 'Currency')).toHaveValue('JPY');
 });
 
+test('a deleted account is signed out, also with a form still open', async ({ page, accounts }) => {
+  const user = await accounts.createUser();
+  await page.goto('/login');
+  await signIn(page, user);
+  await expect(heading(page, 'Create your business')).toBeVisible();
+  await field(page, 'Business name').fill('Atelier Nord');
+  await field(page, 'Time zone').selectOption('Europe/Copenhagen');
+  await field(page, 'Currency').selectOption('DKK');
+  await accounts.deleteUser(user);
+  await page.getByRole('button', { name: 'Create business' }).click();
+  await expect(heading(page, 'Sign in')).toBeVisible();
+  await page.goto('/onboarding');
+  await expect(heading(page, 'Sign in')).toBeVisible();
+});
+
+test('a deleted account can open an invitation as someone new', async ({ page, accounts }) => {
+  const owner = await accounts.createUser();
+  const { id } = await accounts.createBusiness(owner, 'Atelier Nord');
+  const path = await accounts.invite(owner, id, accounts.newEmail(), 'staff');
+  const user = await accounts.createUser();
+  await page.goto('/login');
+  await signIn(page, user);
+  await expect(heading(page, 'Create your business')).toBeVisible();
+  await accounts.deleteUser(user);
+  await page.goto(path);
+  await expect(page.getByRole('link', { name: 'Create an account' })).toBeVisible();
+});
+
 test('the confirmation link works in another browser, and only the button uses it up', async ({
   page,
   browser,

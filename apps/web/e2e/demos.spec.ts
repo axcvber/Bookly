@@ -44,7 +44,10 @@ test('a demo can be issued, used and revoked', async ({ page, browser }) => {
     // The page is still open, but there is nothing left behind it.
     await page.reload();
     await expect(page.getByText('Maren Lindholm')).toHaveCount(0);
-    await expect(page).not.toHaveURL(/\/app\/staff$/);
+    await expect(page).toHaveURL(/\/login$/);
+    // The cookies are gone too, so the browser is not stuck with the old account.
+    await page.goto('/app/calendar');
+    await expect(page).toHaveURL(/\/login$/);
   } finally {
     await demo('revoke', name).catch(() => undefined);
   }

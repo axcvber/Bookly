@@ -1,7 +1,8 @@
 import 'server-only';
 import { createServerClient } from '@supabase/ssr';
+import { isAuthSessionMissingError } from '@supabase/supabase-js';
 import { NextResponse, type NextRequest } from 'next/server';
-import { withNext } from '@/lib/auth/redirect';
+import { START_PAGE, withNext } from '@/lib/auth/redirect';
 import { getEnv } from '@/lib/server-env';
 
 /** Keeps people signed in: renews an expired session and stores it again. */
@@ -26,10 +27,25 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   // This call does the renewal. Do not put other code between it and the client.
   const { data } = await supabase.auth.getClaims();
 
-  // Only a shortcut. The pages and the API check the login themselves.
   const { pathname, search } = request.nextUrl;
-  if (!data && request.method === 'GET' && /^\/(app|onboarding)(\/|$)/.test(pathname)) {
-    const login = NextResponse.redirect(new URL(withNext('/login', pathname + search), WEB_URL));
+
+  // A login token stays valid for up to an hour after its account was deleted.
+  // Without businesses, such a person ends up on these pages, where nothing can
+  // work. Only here, because it asks Supabase Auth on every request.
+  let isGone = false;
+  if (data && /^\/(onboarding|invite)(\/|$)/.test(pathname)) {
+    const { error } = await supabase.auth.getUser();
+    // Other errors, such as Auth being down, must not sign anyone out.
+    isGone = error?.code === 'user_not_found' || isAuthSessionMissingError(error);
+    if (isGone) await supabase.auth.signOut({ scope: 'local' });
+  }
+
+  // Only a shortcut. The pages and the API check the login themselves.
+  const isSignedIn = data && !isGone;
+  if (!isSignedIn && request.method === 'GET' && /^\/(app|onboarding)(\/|$)/.test(pathname)) {
+    // Whoever signs in after a deleted account may already have a business.
+    const next = isGone ? START_PAGE : pathname + search;
+    const login = NextResponse.redirect(new URL(withNext('/login', next), WEB_URL));
     // Without these, a session that ended would stay in the browser.
     for (const cookie of response.cookies.getAll()) login.cookies.set(cookie);
     login.headers.set('cache-control', 'private, no-store');

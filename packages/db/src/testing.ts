@@ -5,6 +5,7 @@ import { existsSync } from 'node:fs';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { createDatabase, type Database } from './database.js';
 import { PrismaClient } from './generated/client.js';
+import type { AppointmentStatus } from './generated/enums.js';
 
 /** Loads the local .env files. CI sets the variables itself. */
 export function loadTestEnv(): void {
@@ -55,4 +56,34 @@ export function openTestDatabase(): TestDatabase {
       await Promise.all([db.disconnect(), owner.$disconnect(), admin.$disconnect()]);
     },
   };
+}
+
+export interface TestAppointment {
+  tenantId: string;
+  staffId: string;
+  status?: AppointmentStatus;
+  startsAt: Date;
+  endsAt: Date;
+}
+
+/** An appointment for a new service and customer, past all rules except the database's. */
+export function addTestAppointment(
+  db: Database,
+  { tenantId, staffId, status = 'confirmed', startsAt, endsAt }: TestAppointment,
+): Promise<{ id: string }> {
+  return db.withTenant(tenantId, async (tx) => {
+    const service = await tx.service.create({
+      data: { tenantId, name: 'Haircut', durationMin: 45, priceMinor: 8500, position: 1 },
+    });
+    const customer = await tx.customer.create({ data: { tenantId, name: 'Freja' } });
+    return tx.appointment.create({
+      data: {
+        ...{ tenantId, staffId, serviceId: service.id, customerId: customer.id },
+        ...{ status, source: 'dashboard', startsAt, endsAt, blockedFrom: startsAt },
+        ...{ blockedTo: endsAt, holdExpiresAt: status === 'held' ? endsAt : null },
+        ...{ priceMinor: 8500, currency: 'EUR', policySnapshot: {}, idempotencyKey: randomUUID() },
+      },
+      select: { id: true },
+    });
+  });
 }

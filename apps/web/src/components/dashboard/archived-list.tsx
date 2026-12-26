@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, useTransition, type RefObject } from 'react';
-import { ArchiveRestoreIcon, ChevronDownIcon } from 'lucide-react';
+import { ArchiveRestoreIcon, ChevronDownIcon, Trash2Icon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ListRow } from '@/components/ui/list-row';
 import { cn, focusRing } from '@/lib/cn';
 
@@ -11,6 +12,7 @@ interface ArchivedItem {
   name: string;
   /** For example "45 min · €85" */
   detail?: string | null;
+  canDelete?: boolean;
 }
 
 interface ArchivedListProps {
@@ -19,6 +21,8 @@ interface ArchivedListProps {
   items: ArchivedItem[];
   /** Returns what went wrong, or nothing. */
   onRestore: (id: string) => Promise<string | undefined>;
+  /** For entries with `canDelete`. Also returns what went wrong. */
+  onDelete?: (id: string) => Promise<string | undefined>;
   /** Gets the focus when the row with the button is gone. */
   heading: RefObject<HTMLElement | null>;
   /** Tells screen readers what changed. */
@@ -52,8 +56,9 @@ interface ArchivedRowProps extends Omit<ArchivedListProps, 'title' | 'items'> {
   item: ArchivedItem;
 }
 
-function ArchivedRow({ item: { id, name, detail }, ...props }: ArchivedRowProps) {
-  const { onRestore, heading, announce } = props;
+function ArchivedRow({ item: { id, name, detail, canDelete }, ...props }: ArchivedRowProps) {
+  const { onRestore, onDelete, heading, announce } = props;
+  const [isAsking, setIsAsking] = useState(false);
   const [error, setError] = useState<string>();
   const [isPending, startTransition] = useTransition();
   const restore = () =>
@@ -74,6 +79,33 @@ function ArchivedRow({ item: { id, name, detail }, ...props }: ArchivedRowProps)
         <ArchiveRestoreIcon aria-hidden />
         Restore<span className="sr-only"> {name}</span>
       </Button>
+      {onDelete && canDelete && (
+        <>
+          <Button
+            variant="surface"
+            size="icon"
+            aria-label={`Delete ${name} permanently`}
+            onClick={() => setIsAsking(true)}
+          >
+            <Trash2Icon aria-hidden />
+          </Button>
+          <ConfirmDialog
+            open={isAsking}
+            onOpenChange={setIsAsking}
+            title={`Delete ${name} permanently?`}
+            confirmLabel="Delete"
+            pendingLabel="Deleting…"
+            onConfirm={async () => {
+              const problem = await onDelete(id);
+              if (!problem) announce(`${name} is deleted`);
+              return problem;
+            }}
+            returnFocusTo={heading}
+          >
+            Everything saved about them goes, too. This cannot be undone.
+          </ConfirmDialog>
+        </>
+      )}
     </ListRow>
   );
 }

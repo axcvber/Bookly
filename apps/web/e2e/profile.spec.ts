@@ -111,6 +111,21 @@ test('mistakes are explained and nothing typed is lost', async ({ page, accounts
   await expect(field(page, 'Web address')).toHaveValue(slug);
 });
 
+test('the time zone stays while there are upcoming appointments', async ({ page, accounts }) => {
+  const { owner, id: tenantId } = await openProfile(page, accounts);
+  const { id: staffId } = await accounts.createStaff(owner, tenantId, 'Maren');
+  const startsAt = new Date(Date.now() + 86_400_000);
+  const endsAt = new Date(startsAt.getTime() + 3_600_000);
+  await accounts.createAppointment({ tenantId, staffId, startsAt, endsAt });
+  await field(page, 'Time zone').selectOption('Europe/London');
+  await field(page, 'Address').fill('Bredgade 42');
+  await save(page);
+  await expect(page.getByText('You have upcoming appointments')).toBeVisible();
+  await expect(field(page, 'Time zone')).toBeFocused();
+  await expect(field(page, 'Time zone')).toHaveValue('Europe/London');
+  await expect(field(page, 'Address')).toHaveValue('Bredgade 42');
+});
+
 test('the colour changes the preview, but not the dashboard', async ({ page, accounts }) => {
   await openProfile(page, accounts);
   const color = (target: ReturnType<Page['locator']>) =>

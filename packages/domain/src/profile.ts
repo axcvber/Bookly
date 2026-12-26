@@ -29,7 +29,7 @@ export async function getProfile(db: Database, tenantId: string): Promise<Profil
 
 export async function updateProfile(
   db: Database,
-  actor: Actor,
+  actor: Actor & { now: Date },
   input: UpdateProfileInput,
 ): Promise<Profile> {
   const { tenantId } = actor;
@@ -39,6 +39,7 @@ export async function updateProfile(
       const names = Object.keys(input) as (keyof UpdateProfileInput)[];
       const changed = names.filter((name) => input[name] !== before[name]);
       if (changed.length === 0) return before;
+      if (changed.includes('timezone')) await assertNothingUpcoming(tx, actor);
       const after = await tx.tenant.update({ where: { id: tenantId }, data: input });
       await audit(tx, actor, 'business.profile_changed', { fields: changed });
       if (changed.includes('currency')) {
@@ -53,6 +54,22 @@ export async function updateProfile(
     if (!isUniqueViolation(error)) throw error;
     throw new DomainError('SLUG_TAKEN', 'Another business already uses this address.');
   }
+}
+
+/** In another time zone, the time that customers were told would no longer be right. */
+async function assertNothingUpcoming(
+  tx: TenantTx,
+  { tenantId, now }: { tenantId: string; now: Date },
+): Promise<void> {
+  const upcoming = await tx.appointment.findFirst({
+    where: { tenantId, status: { in: ['held', 'confirmed'] }, endsAt: { gt: now } },
+    select: { id: true },
+  });
+  if (!upcoming) return;
+  throw new DomainError(
+    'HAS_UPCOMING_APPOINTMENTS',
+    'The time zone cannot change while there are upcoming appointments.',
+  );
 }
 
 /** Refuses anything that is not a PNG or JPEG of a reasonable size. */

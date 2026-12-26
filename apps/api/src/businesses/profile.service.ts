@@ -25,7 +25,7 @@ export class ProfileService {
   }
 
   async update(actor: Actor, input: UpdateProfileInput): Promise<ProfileResponse> {
-    return this.toResponse(await updateProfile(this.db, actor, input));
+    return this.toResponse(await updateProfile(this.db, { ...actor, now: new Date() }, input));
   }
 
   async saveImage(actor: Actor, kind: ImageKind, body: Uint8Array): Promise<ProfileResponse> {

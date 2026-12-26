@@ -75,7 +75,7 @@ export async function createSampleBusiness(
     const { token } = await inviteMember(db, moment, { email: people[role].email, role });
     await acceptInvitation(db, { user: people[role], token, now });
   }
-  await updateProfile(db, actor, {
+  await updateProfile(db, moment, {
     ...{ name: business.name, slug: business.slug, timezone, currency, accentColor: null },
     ...{ address: 'Bredgade 42, København', phone: '+45 12 34 56 78', contactEmail: null },
   });

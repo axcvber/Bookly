@@ -200,4 +200,19 @@ export class StaffController {
   ): Promise<void> {
     return this.staff.restore({ tenantId, userId: user.id }, staffId);
   }
+
+  @Delete(':staffId')
+  @Endpoint({
+    summary: 'Delete someone for good: only archived people who never had an appointment',
+    roles: ['owner', 'admin'],
+    hasInput: true,
+    errors: ['STAFF_NOT_FOUND', 'STAFF_NOT_ARCHIVED', 'STAFF_HAS_APPOINTMENTS'],
+  })
+  delete(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('tenantId') tenantId: string,
+    @Param('staffId', { schema: idSchema }) staffId: string,
+  ): Promise<void> {
+    return this.staff.delete({ tenantId, userId: user.id }, staffId);
+  }
 }

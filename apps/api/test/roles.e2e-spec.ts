@@ -239,6 +239,15 @@ const access: Record<
     ...{ owner: 204, admin: 204, staff: 403 },
     path: added('staff', '/restore'),
   },
+  'DELETE /staff/{staffId}': {
+    ...{ owner: 204, admin: 204, staff: 403 },
+    path: async (team) => {
+      const path = await added('staff')(team);
+      const { id, users } = team;
+      await api.call('post', `/businesses/${id}${path}/archive`, users.owner.token);
+      return path;
+    },
+  },
   'GET /staff/me': { owner: 200, admin: 200, staff: 200 },
   'GET /staff/{staffId}/schedule': {
     ...{ owner: 200, admin: 200, staff: 200 },

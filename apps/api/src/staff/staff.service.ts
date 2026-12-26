@@ -2,6 +2,7 @@ import type { Database } from '@bookly/db';
 import {
   checkImage,
   createStaff,
+  deleteStaff,
   findOwnStaff,
   listStaff,
   moveStaff,
@@ -71,6 +72,11 @@ export class StaffService {
 
   restore(actor: Actor, id: string): Promise<void> {
     return setStaffActive(this.db, actor, id, true);
+  }
+
+  async delete(actor: Actor, id: string): Promise<void> {
+    const { unusedKey } = await deleteStaff(this.db, actor, id);
+    if (unusedKey) await this.files.remove(unusedKey);
   }
 
   private toResponse({ photoKey, ...staff }: Staff): StaffResponse {

@@ -31,6 +31,8 @@ export const staffResponseSchema = z.object({
   serviceIds: z.array(z.uuid()),
   /** Whether they have any weekly hours. */
   hasHours: z.boolean(),
+  /** Whether they ever had one, also cancelled. Then they cannot be deleted. */
+  hasAppointments: z.boolean(),
 });
 export type StaffResponse = z.output<typeof staffResponseSchema>;
 

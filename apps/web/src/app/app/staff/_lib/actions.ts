@@ -90,3 +90,9 @@ export async function restoreStaff(businessId: string, id: string) {
     api(`${pathOf(businessId, id)}/restore`, { method: 'POST', response: z.undefined() }),
   );
 }
+
+export async function deleteStaff(businessId: string, id: string) {
+  return runChange(() =>
+    api(pathOf(businessId, id), { method: 'DELETE', response: z.undefined() }),
+  );
+}

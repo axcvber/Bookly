@@ -25,6 +25,10 @@ const messages: Record<string, string> = {
   TIME_OFF_NOT_FOUND: 'This entry does not exist any more.',
   TIME_OFF_DECIDED: 'This request was already decided.',
   DATE_IN_PAST: 'This date is already over. Choose today or a later one.',
+  STAFF_NOT_ARCHIVED: 'Someone restored this person. Archive them again before deleting them.',
+  STAFF_HAS_APPOINTMENTS: 'This person has appointments now, so they can only stay archived.',
+  HAS_UPCOMING_APPOINTMENTS:
+    'You have upcoming appointments, so the time zone cannot change. Their times would be wrong.',
   CURRENCY_CHANGED:
     'The currency of the business has changed. Close this form, open it again and check the price.',
   BUSINESS_NOT_FOUND: 'You no longer belong to this business.',

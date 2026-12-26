@@ -32,6 +32,9 @@ export const domainErrorStatus: Record<DomainErrorCode, HttpStatus> = {
   TIME_OFF_NOT_FOUND: HttpStatus.NOT_FOUND,
   TIME_OFF_DECIDED: HttpStatus.CONFLICT,
   DATE_IN_PAST: HttpStatus.UNPROCESSABLE_ENTITY,
+  HAS_UPCOMING_APPOINTMENTS: HttpStatus.CONFLICT,
+  STAFF_NOT_ARCHIVED: HttpStatus.CONFLICT,
+  STAFF_HAS_APPOINTMENTS: HttpStatus.CONFLICT,
 };
 
 const httpErrors: Partial<Record<number, ErrorResponse>> = {

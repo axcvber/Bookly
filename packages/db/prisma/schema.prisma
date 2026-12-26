@@ -30,6 +30,29 @@ enum TimeOffStatus {
   @@schema("app")
 }
 
+/// Changes only through the state machine in packages/domain.
+enum AppointmentStatus {
+  held
+  confirmed
+  completed
+  cancelled
+  expired
+  no_show
+
+  @@map("appointment_status")
+  @@schema("app")
+}
+
+/// Where it was booked
+enum AppointmentSource {
+  page
+  assistant
+  dashboard
+
+  @@map("appointment_source")
+  @@schema("app")
+}
+
 model Tenant {
   id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -69,6 +92,9 @@ model Tenant {
   workingHours      WorkingHours[]
   scheduleOverrides ScheduleOverride[]
   timeOff           TimeOff[]
+  customers         Customer[]
+  appointments      Appointment[]
+  appointmentEvents AppointmentEvent[]
   auditLog          AuditLogEntry[]
 
   @@map("tenants")
@@ -150,9 +176,10 @@ model Service {
   /// False means archived.
   active          Boolean  @default(true)
 
-  tenant   Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  category ServiceCategory? @relation(fields: [tenantId, categoryId], references: [tenantId, id], onDelete: NoAction, onUpdate: NoAction)
-  staff    StaffService[]
+  tenant       Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  category     ServiceCategory? @relation(fields: [tenantId, categoryId], references: [tenantId, id], onDelete: NoAction, onUpdate: NoAction)
+  staff        StaffService[]
+  appointments Appointment[]
 
   @@unique([tenantId, id])
   @@index([tenantId, categoryId])
@@ -160,7 +187,8 @@ model Service {
   @@schema("app")
 }
 
-/// Someone customers can book. Archived, never deleted: old appointments refer to them.
+/// Someone customers can book. Archived, because old appointments refer to them.
+/// Only archived people who never had one can be deleted, see the migration.
 model Staff {
   id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -179,13 +207,14 @@ model Staff {
   /// False means archived.
   active       Boolean  @default(true)
 
-  tenant     Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenant       Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   /// The database clears only membership_id, see the migration.
-  membership Membership?        @relation(fields: [tenantId, membershipId], references: [tenantId, id], onDelete: SetNull, onUpdate: NoAction)
-  services   StaffService[]
-  hours      WorkingHours[]
-  overrides  ScheduleOverride[]
-  timeOff    TimeOff[]
+  membership   Membership?        @relation(fields: [tenantId, membershipId], references: [tenantId, id], onDelete: SetNull, onUpdate: NoAction)
+  services     StaffService[]
+  hours        WorkingHours[]
+  overrides    ScheduleOverride[]
+  timeOff      TimeOff[]
+  appointments Appointment[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, membershipId])
@@ -274,6 +303,90 @@ model TimeOff {
 
   @@index([tenantId, staffId, endsOn])
   @@map("time_off")
+  @@schema("app")
+}
+
+/// Created by their first booking. Erased by making them anonymous, never deleted.
+model Customer {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenantId  String   @map("tenant_id") @db.Uuid
+  name      String
+  /// In lower case. Empty for someone who walked in, or who was erased.
+  email     String?
+  phone     String?
+  /// Of the business. Never shown to the customer.
+  notes     String?
+
+  tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  appointments Appointment[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, email])
+  @@map("customers")
+  @@schema("app")
+}
+
+/// The constraint appointments_no_overlap prevents double bookings. Prisma cannot
+/// show it: it is in the migration.
+model Appointment {
+  id              String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenantId        String            @map("tenant_id") @db.Uuid
+  staffId         String            @map("staff_id") @db.Uuid
+  serviceId       String            @map("service_id") @db.Uuid
+  customerId      String            @map("customer_id") @db.Uuid
+  status          AppointmentStatus
+  source          AppointmentSource
+  /// What the customer sees
+  startsAt        DateTime          @map("starts_at") @db.Timestamptz(6)
+  endsAt          DateTime          @map("ends_at") @db.Timestamptz(6)
+  /// With the buffers. Nothing else may overlap this.
+  blockedFrom     DateTime          @map("blocked_from") @db.Timestamptz(6)
+  blockedTo       DateTime          @map("blocked_to") @db.Timestamptz(6)
+  /// Always there while it is held
+  holdExpiresAt   DateTime?         @map("hold_expires_at") @db.Timestamptz(6)
+  /// Copies from the time of booking, so later changes do not affect it
+  priceMinor      Int               @map("price_minor")
+  currency        String
+  policySnapshot  Json              @map("policy_snapshot")
+  /// SHA-256 of the token in the customer's link, in hex
+  manageTokenHash String?           @unique @map("manage_token_hash")
+  /// From the request that created it, so that repeating it creates nothing new
+  idempotencyKey  String            @map("idempotency_key") @db.Uuid
+
+  tenant   Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  staff    Staff              @relation(fields: [tenantId, staffId], references: [tenantId, id], onDelete: NoAction, onUpdate: NoAction)
+  service  Service            @relation(fields: [tenantId, serviceId], references: [tenantId, id], onDelete: NoAction, onUpdate: NoAction)
+  customer Customer           @relation(fields: [tenantId, customerId], references: [tenantId, id], onDelete: NoAction, onUpdate: NoAction)
+  events   AppointmentEvent[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, idempotencyKey])
+  @@index([tenantId, startsAt])
+  @@index([tenantId, staffId, startsAt])
+  @@index([tenantId, customerId, startsAt])
+  @@map("appointments")
+  @@schema("app")
+}
+
+/// What happened to an appointment. Append-only, like the audit log.
+model AppointmentEvent {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenantId      String   @map("tenant_id") @db.Uuid
+  appointmentId String   @map("appointment_id") @db.Uuid
+  type          String
+  /// Who did it, such as user:<id>, customer or system
+  actor         String
+  /// Never names or contact details: they could not be erased
+  data          Json     @default("{}")
+
+  tenant      Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  appointment Appointment @relation(fields: [tenantId, appointmentId], references: [tenantId, id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([tenantId, appointmentId, createdAt])
+  @@map("appointment_events")
   @@schema("app")
 }
 

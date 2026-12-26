@@ -7,6 +7,14 @@ export interface StaffMember extends StaffResponse {
   services: ServiceChoice[];
 }
 
+export interface ArchivedMember {
+  id: string;
+  name: string;
+  title: string | null;
+  /** Only who never had an appointment */
+  canDelete: boolean;
+}
+
 export interface ServiceChoice {
   id: string;
   name: string;

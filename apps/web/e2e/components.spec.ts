@@ -213,6 +213,22 @@ test('a dialog keeps the focus inside and gives it back', async ({ page }) => {
   await expect(trigger).toBeFocused();
 });
 
+test('an archived entry is deleted only after a question', async ({ page }) => {
+  await page.getByText('Archived staff (3)').click();
+  await expect(page.getByRole('button', { name: 'Restore Ida Holm' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Delete Ida Holm permanently' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Delete Signe Hald permanently' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Delete Signe Hald permanently?' });
+  await expect(dialog).toHaveCSS('opacity', '1');
+  expect(await violations(page)).toEqual([]);
+  await dialog.getByRole('button', { name: 'Delete' }).click();
+  await expect(dialog).toContainText('This person has appointments now');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await page.getByRole('button', { name: 'Delete Noa permanently' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+  await expect(page.getByText('Noa is deleted')).toBeFocused();
+});
+
 test('a form in a dialog shows its mistakes and can be closed', async ({ page }) => {
   const trigger = page.getByRole('button', { name: 'Form with a mistake' });
   await trigger.click();

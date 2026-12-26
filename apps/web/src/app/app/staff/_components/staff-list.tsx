@@ -17,14 +17,14 @@ import { Panel } from '@/components/ui/panel';
 import { TextLink } from '@/components/ui/text-link';
 import { cn } from '@/lib/cn';
 import { useMove } from '@/hooks/use-move';
-import { archiveStaff, moveStaff, restoreStaff } from '../_lib/actions';
-import type { StaffChoices, StaffMember, TimeOffRequest } from '../_lib/types';
+import { archiveStaff, deleteStaff, moveStaff, restoreStaff } from '../_lib/actions';
+import type { ArchivedMember, StaffChoices, StaffMember, TimeOffRequest } from '../_lib/types';
 import { StaffDialog } from './staff-dialog';
 import { TimeOffRequests } from './time-off-requests';
 
 interface StaffListProps {
   active: StaffMember[];
-  archived: { id: string; name: string; title: string | null }[];
+  archived: ArchivedMember[];
   choices: StaffChoices;
   /** What still needs a decision */
   requests: TimeOffRequest[];
@@ -78,6 +78,7 @@ export function StaffList(props: StaffListProps) {
         title="Archived staff"
         items={archived.map(({ title, ...item }) => ({ ...item, detail: title }))}
         onRestore={(id) => restoreStaff(choices.businessId, id)}
+        onDelete={(id) => deleteStaff(choices.businessId, id)}
         heading={heading}
         announce={setMessage}
       />

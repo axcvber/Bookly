@@ -19,7 +19,10 @@ export type DomainErrorCode =
   | 'LOGIN_TAKEN'
   | 'TIME_OFF_NOT_FOUND'
   | 'TIME_OFF_DECIDED'
-  | 'DATE_IN_PAST';
+  | 'DATE_IN_PAST'
+  | 'HAS_UPCOMING_APPOINTMENTS'
+  | 'STAFF_NOT_ARCHIVED'
+  | 'STAFF_HAS_APPOINTMENTS';
 
 /** A rule was broken. The message is safe to show to the user. */
 export class DomainError extends Error {

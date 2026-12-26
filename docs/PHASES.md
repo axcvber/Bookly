@@ -35,7 +35,7 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 - [x] **2.3 Staff.** Profiles, photo (R2), optional login, assigned services.
 - [x] **2.4 Schedules.** Weekly hours with breaks, date overrides, time off, business holidays. Design: `schedule-desktop`.
 - [x] **2.5 Policies.** Slot interval, minimum notice, maximum days ahead, cancellation and reschedule rules.
-- [x] **2.6 Demos.** A command, on the server and locally, that issues a sample business with staff, services and schedules and an account for each role, lists them and revokes them. Expired ones are deleted every hour. Every later step adds its own data, starting with bookings in 3.2.
+- [x] **2.6 Demos.** A command, on the server and locally, that issues a sample business with staff, services and schedules and an account for each role, lists them and revokes them. Expired ones are deleted every hour. Every later step adds its own data, starting with bookings in 3.3.
 
 **Gate:** an owner can enter everything needed to take bookings.
 
@@ -46,8 +46,8 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 **Goal:** correct availability and no double bookings.
 
 - [x] **3.1 Availability engine.** Pure `packages/scheduling` from §6. Unit tests for breaks, buffers, overrides, notice, midnight and daylight saving. Property tests: no returned slot overlaps a busy range.
-- [ ] **3.2 Appointments schema.** `customers`, `appointments`, `appointment_events`, exclusion constraint in a SQL migration, CI check that the constraint exists. Changing the time zone or currency of a business with bookings needs a rule. Also *Delete permanently* for archived staff who never had an appointment, for people added by mistake; the database refuses it for everyone else.
-- [ ] **3.3 Booking service.** State machine, holds, expiry, idempotency keys, `SLOT_TAKEN` handling, "any available" assignment.
+- [x] **3.2 Appointments schema.** `customers`, `appointments`, `appointment_events`, exclusion constraint in a SQL migration, CI check that the constraint exists. Changing the time zone or currency of a business with bookings needs a rule. Also *Delete permanently* for archived staff who never had an appointment, for people added by mistake; the database refuses it for everyone else.
+- [ ] **3.3 Booking service.** State machine, holds, expiry, idempotency keys, `SLOT_TAKEN` handling, "any available" assignment. Bookings in the demos, made with it.
 - [ ] **3.4 Concurrency tests.** 100 parallel requests for one slot create one booking; the same for reschedules and expiring holds. Diagrams: booking states; two customers and one slot.
 - [ ] **3.5 Public booking page.** Service, staff, date and time, details, confirmation. Mobile first, usable with a keyboard and screen reader. Design: `booking-mobile`, `booking-desktop`.
 - [ ] **3.6 Manage booking.** Secure link to view, cancel and reschedule within the policy. Also warn in the schedule editor when changes overlap existing appointments.
@@ -79,7 +79,7 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 
 - [ ] **5.1 Webhook base.** Separate endpoints for Connect and Billing, signature checks, `stripe_events`, idempotent jobs.
 - [ ] **5.2 Connect onboarding.** Connect a test account, show its status, block paid services until it is ready.
-- [ ] **5.3 Paid bookings.** Payment mode and deposit per service (new columns and form fields). A booking policy for whether a late cancellation keeps the deposit. Deposit and full payment, hold countdown, confirmation by webhook only. Diagram: paid booking flow.
+- [ ] **5.3 Paid bookings.** Payment mode and deposit per service (new columns and form fields), and the deposit copied onto the appointment (`deposit_minor`). A booking policy for whether a late cancellation keeps the deposit. Deposit and full payment, hold countdown, confirmation by webhook only. Diagram: paid booking flow.
 - [ ] **5.4 Failure cases.** Failed payment, abandoned payment, late payment, duplicate and out-of-order events.
 - [ ] **5.5 Refunds.** Policy-based and manual refunds, with emails.
 - [ ] **5.6 Subscriptions.** Free, Pro and Business. Checkout, Customer Portal, switching between paid plans, failed renewals, cancellation.

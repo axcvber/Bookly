@@ -123,6 +123,7 @@ Staff limits are enforced by API guards and tested; RLS enforces the tenant boun
 - Appointments are stored as UTC timestamps.
 - Working hours are stored as minutes after midnight on the local clock (540 is 09:00, 1440 is midnight at the end of the day) and interpreted in the business time zone (IANA name). They cannot go past midnight. Breaks are the gaps between the rows of a day. Someone who works until midnight and again from midnight works through it, so an appointment may cross it.
 - Time off and holidays are local dates, optionally with hours on a single day, so they stay the same when the time zone changes.
+- The time zone cannot change while a held or confirmed appointment has not ended yet, because customers were told a local time. The transaction that books takes a share lock on the business row (`FOR SHARE`), so that the time zone cannot change in between.
 - Slots are shown in the business time zone, with a note when the visitor's zone differs.
 - On daylight saving days, local times that do not exist are skipped. Local times that occur twice use the first occurrence. Hours that start or end at a time that does not exist do so at the moment the clocks change.
 
@@ -214,7 +215,7 @@ Bookly uses Stripe for two separate things. They have separate webhook endpoints
 Prices are stored as integer minor units with a currency. The price and deposit are copied onto the appointment.
 
 - The decimals of a currency come from a fixed ISO 4217 table in `packages/shared/src/money.ts`, never from `Intl`, whose answer depends on the version of Node or the browser.
-- Services use the currency of the business. When it changes, prices keep their numbers (€85 becomes ¥85) in the same transaction, after the owner has confirmed it. A service form says which currency its price was typed in, and is refused when that is no longer the current one.
+- Services use the currency of the business. When it changes, prices keep their numbers (€85 becomes ¥85) in the same transaction, after the owner has confirmed it. Appointments keep the price and currency they were booked with, so totals are always per currency. A service form says which currency its price was typed in, and is refused when that is no longer the current one.
 
 ### Webhooks
 
@@ -345,8 +346,8 @@ All tables have `id`, `created_at` and, except where noted, `tenant_id`.
 | `working_hours` | staff_id, weekday (1 is Monday), start_min, end_min |
 | `schedule_overrides` | staff_id, date, start_min, end_min, closed |
 | `time_off` | staff_id (empty for the whole business), starts_on, ends_on, start_min, end_min, reason, status (pending, approved or declined) |
-| `customers` | name, email, phone, notes; unique on tenant and email |
-| `appointments` | staff_id, service_id, customer_id, status, starts_at, ends_at, blocked_from, blocked_to, hold_expires_at, price_minor, deposit_minor, currency, policy_snapshot, source, manage_token_hash, idempotency_key |
+| `customers` | name, email (optional, for people who walk in or were erased), phone, notes; unique on tenant and email |
+| `appointments` | staff_id, service_id, customer_id, status, starts_at, ends_at, blocked_from, blocked_to, hold_expires_at, price_minor, deposit_minor (from step 5.3 on), currency, policy_snapshot, source, manage_token_hash, idempotency_key |
 | `appointment_events` | appointment_id, type, actor, data |
 | `payments` | appointment_id, stripe_payment_intent_id, amount_minor, status |
 | `refunds` | payment_id, stripe_refund_id, amount_minor, reason, status |
@@ -358,7 +359,7 @@ All tables have `id`, `created_at` and, except where noted, `tenant_id`.
 | `audit_log` | actor, action, target, data |
 | `demos` (operator only) | name, tenant_id, user_ids, expires_at |
 
-- Services and staff are archived, not deleted, because old appointments refer to them. The one exception, from step 3.2 on: archived staff who never had an appointment can be deleted. Categories can be deleted; their services stay without one. Who offers what is kept for archived services and staff, so it is back after restoring.
+- Services and staff are archived, not deleted, because old appointments refer to them. The one exception: archived staff who never had an appointment can be deleted, with their schedule. The database refuses it for everyone else. Categories can be deleted; their services stay without one. Who offers what is kept for archived services and staff, so it is back after restoring.
 - Emails are stored in lower case. Manage and invitation tokens are stored only as hashes.
 - Analytics are SQL queries over these tables. Add summary tables only if a measured query is too slow.
 

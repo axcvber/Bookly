@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Database } from '@bookly/db';
+import { addTestAppointment } from '@bookly/db/testing';
 import type { BusinessResponse, MeResponse, ProfileResponse } from '@bookly/shared';
 import { DATABASE } from '../src/database/database.constants.js';
 import { FilesService } from '../src/files/files.service.js';
@@ -211,5 +212,64 @@ describe('images', () => {
     const key = save.mock.calls[0]?.[0] ?? '';
     expect(remove).toHaveBeenCalledWith(key);
     expect(await exists(files.urlOf(key))).toBe(false);
+  });
+});
+
+describe('a business with appointments', () => {
+  const hour = 3_600_000;
+
+  /** With one that started this many hours ago and takes two. */
+  async function withAppointment(hoursAgo: number, status: 'held' | 'confirmed' | 'cancelled') {
+    const business = await newBusiness();
+    const { id: tenantId } = business;
+    const staff = await api.call('post', `/businesses/${tenantId}/staff`, owner.token).send({
+      ...{ name: 'Maren', title: null, membershipId: null, serviceIds: [] },
+    });
+    const { id: staffId } = staff.body as { id: string };
+    const startsAt = new Date(Date.now() - hoursAgo * hour);
+    const endsAt = new Date(startsAt.getTime() + 2 * hour);
+    const { id } = await addTestAppointment(api.db, {
+      ...{ tenantId, staffId, status, startsAt, endsAt },
+    });
+    const appointment = () =>
+      api.db.withTenant(tenantId, (tx) => tx.appointment.findUniqueOrThrow({ where: { id } }));
+    return { ...business, appointment };
+  }
+
+  it.each([
+    ['upcoming', -24, 'confirmed'],
+    ['running', 1, 'confirmed'],
+    ['held', -24, 'held'],
+  ] as const)('keeps its time zone while one is %s', async (_name, hoursAgo, status) => {
+    const { form, get, update } = await withAppointment(hoursAgo, status);
+    const response = await update({ ...form, name: 'New', timezone: 'Europe/London' });
+    expect(response.status).toBe(409);
+    expect(response.body).toMatchObject({ code: 'HAS_UPCOMING_APPOINTMENTS' });
+    expect(await get()).toMatchObject({ name: form.name, timezone: 'Europe/Copenhagen' });
+    // Everything else can still change.
+    expect((await update({ ...form, name: 'New' })).status).toBe(200);
+  });
+
+  it.each([
+    ['over', 3, 'confirmed'],
+    ['cancelled', -24, 'cancelled'],
+  ] as const)('can change its time zone when all are %s', async (_name, hoursAgo, status) => {
+    const { form, update } = await withAppointment(hoursAgo, status);
+    const response = await update({ ...form, timezone: 'Europe/London' });
+    expect(response.status).toBe(200);
+  });
+
+  it('is not held back by the appointments of others', async () => {
+    await withAppointment(-24, 'confirmed');
+    const { form, update } = await newBusiness();
+    expect((await update({ ...form, timezone: 'Europe/London' })).status).toBe(200);
+  });
+
+  it('can change its currency, and what is booked keeps its price', async () => {
+    const { form, update, appointment } = await withAppointment(-24, 'confirmed');
+    const before = await appointment();
+    expect((await update({ ...form, currency: 'JPY' })).status).toBe(200);
+    expect(await appointment()).toEqual(before);
+    expect(before).toMatchObject({ priceMinor: 8500, currency: 'EUR' });
   });
 });

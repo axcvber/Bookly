@@ -1,5 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { loadTestEnv, openTestDatabase, testEnv } from '@bookly/db/testing';
+import {
+  addTestAppointment,
+  loadTestEnv,
+  openTestDatabase,
+  testEnv,
+  type TestAppointment,
+} from '@bookly/db/testing';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test as base, type Locator, type Page } from '@playwright/test';
 
@@ -92,6 +98,15 @@ function openAccounts() {
         ...{ name, title: null, serviceIds: [] },
         membershipId: members.find((member) => member.email === email)?.id ?? null,
       });
+    },
+
+    async createAppointment(appointment: TestAppointment) {
+      const database = openTestDatabase();
+      try {
+        return await addTestAppointment(database.db, appointment);
+      } finally {
+        await database.cleanUp([]);
+      }
     },
 
     /** Returns the path of the invitation link. */

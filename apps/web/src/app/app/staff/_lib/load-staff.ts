@@ -6,12 +6,12 @@ import {
 } from '@bookly/shared';
 import { staffColor } from '@/components/calendar/staff-colors';
 import { api } from '@/lib/auth/session';
-import type { StaffChoices, StaffMember } from './types';
+import type { ArchivedMember, StaffChoices, StaffMember } from './types';
 
 interface LoadedStaff {
   /** In the order of the calendar */
   active: StaffMember[];
-  archived: { id: string; name: string; title: string | null }[];
+  archived: ArchivedMember[];
   choices: StaffChoices;
 }
 
@@ -34,7 +34,10 @@ export async function loadStaff(businessId: string): Promise<LoadedStaff> {
       })),
     archived: staff
       .filter((person) => !person.active)
-      .map(({ id, name, title }) => ({ id, name, title })),
+      .map(({ id, name, title, hasAppointments }) => ({
+        ...{ id, name, title },
+        canDelete: !hasAppointments,
+      })),
     choices: {
       businessId,
       services,

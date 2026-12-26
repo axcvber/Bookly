@@ -240,7 +240,7 @@ export function ProfileForm({
           <span className="block not-first:mt-gutter-md">
             Your prices keep their numbers: 85 {profile.currency} becomes 85 {question.currency}.
             This changes {prices === 1 ? '1 price' : `${prices} prices`}. Check them on the Services
-            page afterwards.
+            page afterwards. Appointments that are already booked keep their price and currency.
           </span>
         )}
       </ConfirmDialog>

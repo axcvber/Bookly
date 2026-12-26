@@ -47,6 +47,24 @@ const holiday = (tenantId: string) => ({
   ...{ tenantId, startsOn: day, endsOn: day, status: 'approved' as const },
 });
 
+const customer = (tenantId: string) => ({ tenantId, name: 'Freja', email });
+const nine = new Date('2026-12-28T09:00:00Z');
+const ten = new Date('2026-12-28T10:00:00Z');
+const appointment = (
+  tenantId: string,
+  ids: { staffId: string; serviceId: string; customerId: string } = {
+    ...{ staffId: randomUUID(), serviceId: randomUUID(), customerId: randomUUID() },
+  },
+) => ({
+  ...{ tenantId, ...ids, source: 'page' as const },
+  ...{ status: 'confirmed' as const, startsAt: nine, endsAt: ten },
+  ...{ blockedFrom: nine, blockedTo: ten, priceMinor: 8500, currency: 'EUR' },
+  ...{ policySnapshot: {}, idempotencyKey: randomUUID() },
+});
+const event = (tenantId: string, appointmentId: string = randomUUID()) => ({
+  ...{ tenantId, appointmentId, type: 'created', actor: 'customer' },
+});
+
 beforeAll(async () => {
   for (const { tenantId, userId } of [a, b]) {
     await auth.$executeRaw`insert into auth.users (id) values (${userId}::uuid)`;
@@ -62,6 +80,10 @@ beforeAll(async () => {
       await tx.workingHours.create({ data: { ...shift(tenantId, staffId), weekday: 1 } });
       await tx.scheduleOverride.create({ data: { ...shift(tenantId, staffId), date: day } });
       await tx.timeOff.create({ data: holiday(tenantId) });
+      const { id: customerId } = await tx.customer.create({ data: customer(tenantId) });
+      const data = appointment(tenantId, { staffId, serviceId, customerId });
+      const { id } = await tx.appointment.create({ data });
+      await tx.appointmentEvent.create({ data: event(tenantId, id) });
     });
   }
 });
@@ -157,6 +179,26 @@ const tables: Record<string, TableCase> = {
     update: (tx: TenantTx, tenantId: string) =>
       tx.timeOff.updateMany({ where: { tenantId }, data: { reason: 'x' } }),
   },
+  customers: {
+    tenantIds: async (tx: TenantTx) => (await tx.customer.findMany()).map((row) => row.tenantId),
+    insert: (tx: TenantTx, tenantId: string) =>
+      tx.customer.create({ data: { ...customer(tenantId), email: null } }),
+    update: (tx: TenantTx, tenantId: string) =>
+      tx.customer.updateMany({ where: { tenantId }, data: { notes: 'x' } }),
+  },
+  appointments: {
+    tenantIds: async (tx: TenantTx) => (await tx.appointment.findMany()).map((row) => row.tenantId),
+    insert: (tx: TenantTx, tenantId: string) =>
+      tx.appointment.create({ data: appointment(tenantId) }),
+    update: (tx: TenantTx, tenantId: string) =>
+      tx.appointment.updateMany({ where: { tenantId }, data: { status: 'cancelled' } }),
+  },
+  appointment_events: {
+    tenantIds: async (tx: TenantTx) =>
+      (await tx.appointmentEvent.findMany()).map((row) => row.tenantId),
+    insert: (tx: TenantTx, tenantId: string) =>
+      tx.appointmentEvent.create({ data: event(tenantId) }),
+  },
   audit_log: {
     tenantIds: async (tx: TenantTx) =>
       (await tx.auditLogEntry.findMany()).map((row) => row.tenantId),
@@ -204,6 +246,7 @@ it("cannot delete another tenant's rows", async () => {
     await tx.workingHours.deleteMany({ where: { tenantId: b.tenantId } }),
     await tx.scheduleOverride.deleteMany({ where: { tenantId: b.tenantId } }),
     await tx.timeOff.deleteMany({ where: { tenantId: b.tenantId } }),
+    await tx.staff.deleteMany({ where: { tenantId: b.tenantId } }),
   ]);
   expect(deleted).toEqual(deleted.map(() => ({ count: 0 })));
 });
@@ -470,11 +513,6 @@ describe('rules on the data', () => {
     }
   });
 
-  it('never deletes staff', async () => {
-    const remove = db.withTenant(a.tenantId, (tx) => tx.staff.deleteMany());
-    await expect(remove).rejects.toThrow(/permission denied/);
-  });
-
   it('never deletes services', async () => {
     const remove = db.withTenant(a.tenantId, (tx) => tx.service.deleteMany());
     await expect(remove).rejects.toThrow(/permission denied/);
@@ -498,6 +536,20 @@ describe('rules on the data', () => {
     expect(
       await db.withTenant(a.tenantId, (tx) => tx.membership.findMany({ where: { userId } })),
     ).toEqual([]);
+  });
+
+  it('never deletes customers and appointments, nor changes what happened to them', async () => {
+    const attempts = [
+      (tx: TenantTx) => tx.customer.deleteMany(),
+      (tx: TenantTx) => tx.appointment.deleteMany(),
+      (tx: TenantTx) => tx.appointmentEvent.deleteMany(),
+      (tx: TenantTx) => tx.appointmentEvent.updateMany({ data: { type: 'x' } }),
+    ];
+    for (const attempt of attempts) {
+      await expect(db.withTenant<unknown>(a.tenantId, attempt)).rejects.toThrow(
+        /permission denied/,
+      );
+    }
   });
 
   it('never changes or deletes audit entries', async () => {

@@ -1,4 +1,4 @@
-import type { Database, TenantTx } from '@bookly/db';
+import { isForeignKeyViolation, type Database, type TenantTx } from '@bookly/db';
 import type { MoveDirection, SaveStaffInput, StaffResponse } from '@bookly/shared';
 import { setServicesOfStaff } from './assignments.js';
 import { DomainError } from './errors.js';
@@ -11,6 +11,8 @@ export type Staff = Omit<StaffResponse, 'photoUrl'> & { photoKey: string | null 
 const withDetails = {
   services: { orderBy: { createdAt: 'asc' as const } },
   _count: { select: { hours: true } },
+  // One is enough to know whether there are any.
+  appointments: { select: { id: true }, take: 1 },
 };
 
 /** Monday to Friday, 09:00 to 17:00. */
@@ -160,6 +162,37 @@ export async function setStaffActive(
   });
 }
 
+/**
+ * For people added by mistake: only archived ones who never had an appointment. The
+ * database refuses everyone else, too. Returns the key of the photo, to delete its file.
+ */
+export async function deleteStaff(
+  db: Database,
+  actor: Actor,
+  staffId: string,
+): Promise<{ unusedKey: string | null }> {
+  const { tenantId } = actor;
+  const hasAppointments = () =>
+    new DomainError('STAFF_HAS_APPOINTMENTS', 'People with appointments can only be archived.');
+  try {
+    return await db.withTenant(tenantId, async (tx) => {
+      await lockBusiness(tx, tenantId);
+      const before = await findStaff(tx, staffId);
+      if (before.active) {
+        throw new DomainError('STAFF_NOT_ARCHIVED', 'Archive this person before deleting them.');
+      }
+      if (before.hasAppointments) throw hasAppointments();
+      await tx.staff.delete({ where: { id: staffId } });
+      await audit(tx, actor, 'staff.deleted', staffId);
+      return { unusedKey: before.photoKey };
+    });
+  } catch (error) {
+    // Someone was booked at the same moment.
+    if (isForeignKeyViolation(error)) throw hasAppointments();
+    throw error;
+  }
+}
+
 export async function findStaff(tx: TenantTx, id: string): Promise<Staff> {
   const staff = await tx.staff.findUnique({ where: { id }, include: withDetails });
   if (!staff) throw new DomainError('STAFF_NOT_FOUND', 'This person does not exist.');
@@ -202,13 +235,19 @@ function audit(
 function toStaff({
   services,
   _count,
+  appointments,
   ...staff
-}: Omit<Staff, 'serviceIds' | 'hasHours'> & {
+}: Omit<Staff, 'serviceIds' | 'hasHours' | 'hasAppointments'> & {
   services: { serviceId: string }[];
   _count: { hours: number };
+  appointments: unknown[];
 }): Staff {
   const { id, name, title, photoKey, membershipId, bookable, active } = staff;
   const serviceIds = services.map(({ serviceId }) => serviceId);
   const hasHours = _count.hours > 0;
-  return { id, name, title, photoKey, membershipId, bookable, active, serviceIds, hasHours };
+  const hasAppointments = appointments.length > 0;
+  return {
+    ...{ id, name, title, photoKey, membershipId, bookable, active },
+    ...{ serviceIds, hasHours, hasAppointments },
+  };
 }

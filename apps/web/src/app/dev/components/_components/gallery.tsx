@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import {
   CalendarPlusIcon,
   CalendarXIcon,
@@ -22,6 +22,7 @@ import { ServiceTile } from '@/components/booking/service-tile';
 import { StaffOption } from '@/components/booking/staff-option';
 import { TimeTile } from '@/components/booking/time-tile';
 import { CalendarGrid } from '@/components/calendar/calendar-grid';
+import { ArchivedList } from '@/components/dashboard/archived-list';
 import { toDayHours, type DayHours } from '@/components/schedule/day-hours';
 import { DayRow, DayRowScale } from '@/components/schedule/day-row';
 import { DayTimeline, HourScale } from '@/components/schedule/day-timeline';
@@ -575,6 +576,8 @@ function FormExamples() {
 }
 
 function FeedbackExamples() {
+  const heading = useRef<HTMLParagraphElement>(null);
+  const [message, setMessage] = useState('');
   return (
     <Section title="Feedback">
       <Panel
@@ -597,6 +600,27 @@ function FeedbackExamples() {
           </ListRow>
         </ul>
       </Panel>
+      <p ref={heading} tabIndex={-1} role="status" className="text-label-md">
+        {message || 'Archived entries can be restored, and some also deleted.'}
+      </p>
+      <ArchivedList
+        title="Archived staff"
+        items={[
+          { id: 'ida', name: 'Ida Holm', detail: 'Scalp therapist' },
+          { id: 'noa', name: 'Noa', canDelete: true },
+          { id: 'signe', name: 'Signe Hald', detail: 'Already booked again', canDelete: true },
+        ]}
+        onRestore={async (id) =>
+          id === 'ida' ? 'This staff member does not exist any more.' : undefined
+        }
+        onDelete={async (id) =>
+          id === 'signe'
+            ? 'This person has appointments now, so they can only stay archived.'
+            : undefined
+        }
+        heading={heading}
+        announce={setMessage}
+      />
       <div className={cn(row, 'rounded-panel bg-surface-container-lowest p-panel-pad')}>
         <Badge>
           <CheckIcon aria-hidden /> Confirmed

@@ -175,6 +175,7 @@ test('a new currency keeps the numbers, after a question', async ({ page, accoun
   await field(other, 'Currency').selectOption('JPY');
   await button(other, 'Save profile').click();
   await expect(dialog(other)).toContainText('85 EUR becomes 85 JPY. This changes 2 prices.');
+  await expect(dialog(other)).toContainText('already booked keep their price and currency');
   await expectAccessible(other);
   await button(other, 'Change currency').click();
   await expect(other.getByText('Saved', { exact: true })).toBeVisible();

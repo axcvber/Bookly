@@ -104,6 +104,22 @@ it('only the approved functions are SECURITY DEFINER, and each is locked down', 
   ]);
 });
 
+// Prisma does not know this constraint, so a migration could drop it unnoticed.
+it('appointments_no_overlap exists and is as strict as it was designed', async () => {
+  const rows = await auth.$queryRaw`
+    select conrelid::regclass::text as table, convalidated as validated,
+      condeferrable as deferrable, pg_get_constraintdef(oid) as definition
+    from pg_constraint where conname = 'appointments_no_overlap'`;
+  expect(rows).toEqual([
+    {
+      ...{ table: 'app.appointments', validated: true, deferrable: false },
+      definition:
+        "EXCLUDE USING gist (staff_id WITH =, tstzrange(blocked_from, blocked_to, '[)'::text) WITH &&) " +
+        "WHERE ((status = ANY (ARRAY['held'::app.appointment_status, 'confirmed'::app.appointment_status])))",
+    },
+  ]);
+});
+
 it('schema.prisma matches the migrations', async () => {
   const { stdout } = await promisify(execFile)(
     `${import.meta.dirname}/../node_modules/.bin/prisma`,

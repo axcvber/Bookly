@@ -134,6 +134,36 @@ test('staff can be ordered, archived and restored', async ({ page, accounts }) =
   await expect(heading(page)).toBeFocused();
 });
 
+test('someone added by mistake can be deleted, but nobody with appointments', async ({
+  page,
+  accounts,
+}) => {
+  const { owner, id: tenantId } = await openStaff(page, accounts);
+  const { id: staffId } = await accounts.createStaff(owner, tenantId, 'Soren');
+  await accounts.createAppointment({
+    ...{ tenantId, staffId, status: 'cancelled' },
+    ...{ startsAt: new Date('2027-01-04T09:00Z'), endsAt: new Date('2027-01-04T10:00Z') },
+  });
+  await addPerson(page, 'Maren');
+  for (const name of ['Soren', 'Maren']) {
+    await choose(page, name, 'Archive');
+    await button(page, 'Archive').click();
+    await expect(dialog(page)).toHaveCount(0);
+  }
+  await page.getByText('Archived staff (2)').click();
+  await expect(button(page, 'Restore Soren')).toBeVisible();
+  await expect(button(page, 'Delete Soren permanently')).toHaveCount(0);
+
+  await button(page, 'Delete Maren permanently').click();
+  await expect(dialog(page)).toContainText('This cannot be undone.');
+  await expectAccessible(page);
+  await button(page, 'Delete').click();
+  await expect(page.getByText('Archived staff (1)')).toBeVisible();
+  await expect(button(page, 'Restore Maren')).toHaveCount(0);
+  await expect(page.getByText('Maren is deleted')).toBeAttached();
+  await expect(heading(page)).toBeFocused();
+});
+
 test('mistakes are explained and nothing typed is lost', async ({ page, accounts }) => {
   await openStaff(page, accounts, ['Haircut', 'Colour']);
   await clickUntil(button(page, 'Add staff member'), dialog(page));

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { addTestAppointment } from '@bookly/db/testing';
 import type {
   BusinessResponse,
   InvitationResponse,
@@ -83,7 +84,7 @@ describe('staff', () => {
     const person = await business.add({ name: ' Maren ', title: ' ' });
     expect(person).toEqual({
       ...{ ...maren, id: person.id, photoUrl: null },
-      ...{ bookable: true, active: true, hasHours: true },
+      ...{ bookable: true, active: true, hasHours: true, hasAppointments: false },
     });
 
     const [login] = await business.members();
@@ -285,6 +286,80 @@ describe('who offers what', () => {
     expect(response.status).toBe(404);
     expect(response.body).toMatchObject({ code: 'SERVICE_NOT_FOUND' });
     expect(await business.list()).toEqual([]);
+  });
+});
+
+describe('deleting someone', () => {
+  const soon = {
+    startsAt: new Date('2099-12-28T09:00:00Z'),
+    endsAt: new Date('2099-12-28T10:00Z'),
+  };
+
+  it('removes an archived person with everything about them, but not the history', async () => {
+    const business = await newBusiness();
+    const haircut = await business.addService();
+    const { id } = await business.add({ serviceIds: [haircut] });
+    const other = await business.add({ name: 'Soren' });
+    const { photoUrl } = (await business.upload(id, png())).body as StaffResponse;
+    await business.send('post', `/staff/${id}/archive`);
+    const response = await business.send('delete', `/staff/${id}`);
+    expect(response.status).toBe(204);
+    expect((await fetch(`${photoUrl}?${randomUUID()}`)).status).not.toBe(200);
+    expect(await business.list()).toEqual([other]);
+    expect((await business.send('delete', `/staff/${id}`)).status).toBe(404);
+    const actions = await business.actions();
+    expect(actions.at(-1)).toEqual({ action: 'staff.deleted', data: {} });
+  });
+
+  it('refuses people who are not archived', async () => {
+    const business = await newBusiness();
+    const person = await business.add();
+    const response = await business.send('delete', `/staff/${person.id}`);
+    expect(response.status).toBe(409);
+    expect(response.body).toMatchObject({ code: 'STAFF_NOT_ARCHIVED' });
+    expect(await business.list()).toEqual([person]);
+  });
+
+  it.each(['confirmed', 'cancelled'] as const)(
+    'refuses people with a %s appointment',
+    async (status) => {
+      const business = await newBusiness();
+      const { id: staffId } = await business.add();
+      const { photoUrl } = (await business.upload(staffId, png())).body as StaffResponse;
+      await addTestAppointment(api.db, { tenantId: business.id, staffId, status, ...soon });
+      await business.send('post', `/staff/${staffId}/archive`);
+      const response = await business.send('delete', `/staff/${staffId}`);
+      expect(response.status).toBe(409);
+      expect(response.body).toMatchObject({ code: 'STAFF_HAS_APPOINTMENTS' });
+      expect(await business.list()).toMatchObject([{ id: staffId, hasAppointments: true }]);
+      expect((await fetch(photoUrl ?? '')).status).toBe(200);
+    },
+  );
+
+  it('leaves a person or an appointment without one, never half of it', async () => {
+    const business = await newBusiness();
+    const { id: staffId } = await business.add();
+    await business.send('post', `/staff/${staffId}/archive`);
+    const [response, booking] = await Promise.all([
+      business.send('delete', `/staff/${staffId}`),
+      addTestAppointment(api.db, { tenantId: business.id, staffId, ...soon }).then(
+        () => 'booked',
+        () => 'refused',
+      ),
+    ]);
+    expect([response.status, booking]).toEqual(
+      booking === 'booked' ? [409, 'booked'] : [204, 'refused'],
+    );
+    expect(await business.list()).toHaveLength(booking === 'booked' ? 1 : 0);
+  });
+
+  it('cannot find people of another business', async () => {
+    const [business, other] = [await newBusiness(), await newBusiness()];
+    const { id } = await other.add();
+    await other.send('post', `/staff/${id}/archive`);
+    expect((await business.send('delete', `/staff/${id}`)).status).toBe(404);
+    expect((await business.send('delete', '/staff/nobody')).status).toBe(400);
+    expect(await other.list()).toHaveLength(1);
   });
 });
 

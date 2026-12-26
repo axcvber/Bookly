@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { addTestAppointment } from '../src/testing.js';
 import { auth, db, disconnect, migrator } from './clients.js';
 
 const userId = randomUUID();
@@ -65,6 +66,26 @@ describe('lookups before the tenant is known', () => {
       tenantId: owned,
     });
     expect(await db.findInvitationByTokenHash('0'.repeat(64))).toBeNull();
+  });
+
+  it('finds due appointments of every business, exactly from the moment on', async () => {
+    // Before all others, so that only these are due.
+    const time = (minute: number) => new Date(Date.UTC(1990, 0, 1, 9, minute));
+    const add = async (tenantId: string, status: 'held' | 'confirmed' | 'cancelled') => {
+      const { id: staffId } = await db.withTenant(tenantId, (tx) =>
+        tx.staff.create({ data: { tenantId, name: 'Maren', position: 1 } }),
+      );
+      const times = { startsAt: time(0), endsAt: time(30) };
+      const { id } = await addTestAppointment(db, { tenantId, staffId, status, ...times });
+      return { appointmentId: id, tenantId };
+    };
+    const due = [await add(owned, 'held'), await add(joined, 'confirmed')];
+    await add(owned, 'cancelled');
+    expect(await db.findDueAppointments(new Date(time(30).getTime() - 1), 10)).toEqual([]);
+    const found = await db.findDueAppointments(time(30), 10);
+    expect(found).toHaveLength(2);
+    expect(found).toEqual(expect.arrayContaining(due));
+    expect(await db.findDueAppointments(time(30), 1)).toHaveLength(1);
   });
 
   it.each(['anon', 'authenticated'])('%s cannot call them', async (role) => {

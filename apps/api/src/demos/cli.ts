@@ -34,6 +34,7 @@ async function main(): Promise<void> {
     admin: openAdminDatabase(env.MIGRATION_DATABASE_URL),
     accounts: new Accounts(env),
     files: new FilesService(new ConfigService()),
+    linkSecret: env.BOOKING_LINK_SECRET,
   };
   try {
     if (command === 'watch') return await watch(services);

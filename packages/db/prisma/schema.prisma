@@ -366,6 +366,9 @@ model Appointment {
   @@index([tenantId, startsAt])
   @@index([tenantId, staffId, startsAt])
   @@index([tenantId, customerId, startsAt])
+  /// For find_due_appointments
+  @@index([status, holdExpiresAt])
+  @@index([status, endsAt])
   @@map("appointments")
   @@schema("app")
 }

@@ -166,6 +166,7 @@ services:
       WEB_URL: ${PUBLIC_URL}
       SUPABASE_URL: http://bookly-auth-proxy:8000
       JWT_SECRET: ${JWT_SECRET}
+      BOOKING_LINK_SECRET: ${BOOKING_LINK_SECRET:?}
       DATABASE_URL: postgresql://bookly_app:${BOOKLY_APP_PASSWORD}@bookly-db:5432/postgres
       MIGRATION_DATABASE_URL: postgresql://bookly_migrator:${BOOKLY_MIGRATOR_PASSWORD}@bookly-db:5432/postgres?schema=app
       S3_ENDPOINT: ${S3_ENDPOINT}

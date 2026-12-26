@@ -27,6 +27,11 @@ export interface InvitationRef {
   tenantId: string;
 }
 
+export interface AppointmentRef {
+  appointmentId: string;
+  tenantId: string;
+}
+
 export interface Database {
   /**
    * Runs `fn` in a transaction that sees and changes only this tenant's rows.
@@ -41,6 +46,9 @@ export interface Database {
 
   /** Also finds expired and used invitations: check both before accepting. */
   findInvitationByTokenHash(tokenHash: string): Promise<InvitationRef | null>;
+
+  /** Holds that ran out and confirmed appointments that ended, of every business. */
+  findDueAppointments(now: Date, limit: number): Promise<AppointmentRef[]>;
 
   disconnect(): Promise<void>;
 }
@@ -99,6 +107,13 @@ export function databaseFrom(prisma: PrismaClient): Database {
       return row ?? null;
     },
 
+    findDueAppointments(now, limit) {
+      // As text with its time zone, because the driver would leave that out.
+      return prisma.$queryRaw<AppointmentRef[]>`
+        select appointment_id as "appointmentId", tenant_id as "tenantId"
+        from app.find_due_appointments(${now.toISOString()}::timestamptz, ${limit}::int)`;
+    },
+
     disconnect: () => prisma.$disconnect(),
   };
 }
@@ -111,4 +126,16 @@ export function isUniqueViolation(error: unknown): boolean {
 /** Something points to a row that does not exist, or that was to be deleted. */
 export function isForeignKeyViolation(error: unknown): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003';
+}
+
+/**
+ * The constraint appointments_no_overlap refused a row. Prisma has no code of its
+ * own for it, so this looks at the one of PostgreSQL.
+ */
+export function isOverlapViolation(error: unknown): boolean {
+  if (!(error instanceof Prisma.PrismaClientKnownRequestError)) return false;
+  const { driverAdapterError } = (error.meta ?? {}) as {
+    driverAdapterError?: { cause?: { originalCode?: string } };
+  };
+  return driverAdapterError?.cause?.originalCode === '23P01';
 }

@@ -69,19 +69,19 @@ export const optional = <Schema extends z.ZodType>(schema: Schema) =>
     schema,
   ]);
 
+export const phoneSchema = z
+  .string()
+  .trim()
+  .max(30)
+  .regex(/^\+?[\d ()./-]*\d[\d ()./-]*$/, 'may only have digits, spaces and + ( ) . / -')
+  .refine((value) => value.replace(/\D/g, '').length >= 4, 'is too short');
+
 /** The whole profile, as its form sends it. */
 export const updateProfileSchema = createBusinessSchema.extend({
   slug: slugSchema,
   accentColor: optional(accentColorSchema),
   address: optional(z.string().trim().max(200)),
-  phone: optional(
-    z
-      .string()
-      .trim()
-      .max(30)
-      .regex(/^\+?[\d ()./-]*\d[\d ()./-]*$/, 'may only have digits, spaces and + ( ) . / -')
-      .refine((value) => value.replace(/\D/g, '').length >= 4, 'is too short'),
-  ),
+  phone: optional(phoneSchema),
   contactEmail: optional(emailSchema),
 });
 export type UpdateProfileInput = z.output<typeof updateProfileSchema>;

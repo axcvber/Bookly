@@ -25,6 +25,7 @@ beforeAll(async () => {
   admin = openAdminDatabase(testEnv('MIGRATION_DATABASE_URL'));
   services = {
     ...{ db: api.db, admin, files: api.app.get(FilesService) },
+    linkSecret: 'only-for-tests'.repeat(3),
     accounts: new Accounts({
       SUPABASE_URL: testEnv('SUPABASE_URL'),
       SUPABASE_PUBLISHABLE_KEY: testEnv('SUPABASE_PUBLISHABLE_KEY'),

@@ -25,7 +25,7 @@ it.each(['2098-12-28', '2098-12-31', '2099-01-04'])(
     const id = randomUUID();
     const files = api.app.get(FilesService);
     await createSampleBusiness(
-      { db: api.db, files },
+      { db: api.db, files, linkSecret: 'only-for-tests'.repeat(3) },
       { id, people: { owner, admin, staff }, now: new Date(`${date}T12:00:00Z`) },
     );
     const get = async <T>(path: string, user: TestUser = owner) => {
@@ -55,6 +55,20 @@ it.each(['2098-12-28', '2098-12-31', '2099-01-04'])(
     const own = await get<ScheduleResponse>(`/staff/${people[0]?.id}/schedule`, staff);
     expect(own.overrides).toHaveLength(1);
     expect(own.timeOff.map(({ status }) => status).toSorted()).toEqual(['approved', 'pending']);
+
+    const now = new Date(`${date}T12:00:00Z`);
+    const appointments = await api.db.withTenant(id, (tx) =>
+      tx.appointment.findMany({ include: { customer: true } }),
+    );
+    const count = (status: string) => appointments.filter((row) => row.status === status).length;
+    expect([count('completed'), count('confirmed'), count('cancelled')]).toEqual([5, 10, 2]);
+    expect(appointments).toHaveLength(17);
+    for (const { status, startsAt, endsAt } of appointments) {
+      if (status === 'completed') expect(endsAt.getTime()).toBeLessThan(now.getTime());
+      if (status === 'confirmed') expect(startsAt.getTime()).toBeGreaterThan(now.getTime());
+    }
+    // Most of them came more than once.
+    expect(new Set(appointments.map((row) => row.customerId)).size).toBe(9);
 
     // The test database forgets the business, but not the storage its files.
     for (const url of images)

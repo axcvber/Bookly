@@ -25,6 +25,7 @@
   },
   "dependencies": {
     "@bookly/db": "workspace:*",
+    "@bookly/scheduling": "workspace:*",
     "@bookly/shared": "workspace:*"
   }
 }

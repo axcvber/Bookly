@@ -73,3 +73,9 @@ ssh -L 5433:localhost:5433 <user>@<server>
 ## Old images
 
 Dokploy's own Docker cleanup, in the settings of the web server, deletes images that nothing uses. Older versions stay on GHCR.
+
+## Links to manage a booking
+
+`BOOKING_LINK_SECRET` makes these links. An environment from before step 3.3 does not have it yet: create a value with `openssl rand -hex 32` and add it to the Environment tab before the next deployment, or Docker Compose refuses to start. Keep it in the password manager.
+
+If it leaks, a new value is not enough, because the old links are found by their stored hash. See section 13 of `docs/ARCHITECTURE.md`.

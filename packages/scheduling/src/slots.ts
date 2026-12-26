@@ -12,6 +12,12 @@ import {
 import { clockOf, MINUTE } from './local-time.js';
 import { merge, subtract, type Range } from './ranges.js';
 
+export interface ServiceLength {
+  durationMin: number;
+  bufferBeforeMin: number;
+  bufferAfterMin: number;
+}
+
 export interface SlotQuery {
   /** Of the business. All dates and minutes below are on its clock. */
   timeZone: string;
@@ -25,7 +31,7 @@ export interface SlotQuery {
   timeOff: Pick<TimeOffResponse, 'startsOn' | 'endsOn' | 'startMin' | 'endMin'>[];
   /** Confirmed appointments and holds that have not run out, with their buffers. */
   busy: { from: Date; to: Date }[];
-  service: { durationMin: number; bufferBeforeMin: number; bufferAfterMin: number };
+  service: ServiceLength;
   policies: Pick<Policies, 'slotIntervalMin' | 'minNoticeMin' | 'maxDaysAhead'>;
   now: Date;
 }
@@ -34,6 +40,18 @@ export interface SlotQuery {
 export interface Slot {
   startsAt: Date;
   endsAt: Date;
+}
+
+/** The times of an appointment, as the database stores them: also with the buffers. */
+export function timesOf(startsAt: Date, service: ServiceLength) {
+  const start = startsAt.getTime();
+  const end = start + service.durationMin * MINUTE;
+  return {
+    startsAt: new Date(start),
+    endsAt: new Date(end),
+    blockedFrom: new Date(start - service.bufferBeforeMin * MINUTE),
+    blockedTo: new Date(end + service.bufferAfterMin * MINUTE),
+  };
 }
 
 /**
@@ -46,9 +64,6 @@ export function findSlots(query: SlotQuery): Slot[] {
   const free = freeRanges(query, dates);
 
   const earliest = query.now.getTime() + policies.minNoticeMin * MINUTE;
-  const duration = service.durationMin * MINUTE;
-  const before = service.bufferBeforeMin * MINUTE;
-  const after = service.bufferAfterMin * MINUTE;
 
   const slots: Slot[] = [];
   // Start times and free ranges are both in order, so this only moves forward.
@@ -58,12 +73,12 @@ export function findSlots(query: SlotQuery): Slot[] {
     for (let minute = 0; minute < END_OF_DAY; minute += policies.slotIntervalMin) {
       const { at, exists } = clock(minute);
       if (!exists || at < earliest) continue;
-      const needed = { from: at - before, to: at + duration + after };
-      while ((free[index]?.to ?? Infinity) < needed.to) index += 1;
+      const { startsAt, endsAt, blockedFrom, blockedTo } = timesOf(new Date(at), service);
+      while ((free[index]?.to ?? Infinity) < blockedTo.getTime()) index += 1;
       const range = free[index];
       if (!range) return slots;
-      if (range.from > needed.from) continue;
-      slots.push({ startsAt: new Date(at), endsAt: new Date(at + duration) });
+      if (range.from > blockedFrom.getTime()) continue;
+      slots.push({ startsAt, endsAt });
     }
   }
   return slots;

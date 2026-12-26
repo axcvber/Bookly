@@ -3,11 +3,14 @@
 export {
   createDatabase,
   isForeignKeyViolation,
+  isOverlapViolation,
   isUniqueViolation,
   type Database,
   type DatabaseOptions,
+  type AppointmentRef,
   type InvitationRef,
   type TenantTx,
   type UserMembership,
 } from './database.js';
-export type { MemberRole } from './generated/enums.js';
+export type { Appointment } from './generated/client.js';
+export type { AppointmentSource, AppointmentStatus, MemberRole } from './generated/enums.js';

@@ -33,6 +33,8 @@ allowBuilds:
   sharp: false
   unrs-resolver: false
   '@swc/core': false
+  # Only makes BullMQ's encoding a little faster.
+  msgpackr-extract: false
 # eslint-config-next adapts these plugins to ESLint 10 itself, but their
 # published peer ranges still stop at 9.
 peerDependencyRules:

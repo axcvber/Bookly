@@ -155,7 +155,7 @@ export const byDate = [{ startsOn: 'asc' as const }, { startMin: 'asc' as const 
 
 // Prisma has no type for a date without a time: it uses midnight in UTC.
 export const toDay = (date: string) => new Date(`${date}T00:00:00Z`);
-const fromDay = (day: Date) => day.toISOString().slice(0, 10);
+export const fromDay = (day: Date) => day.toISOString().slice(0, 10);
 
 type TimeOffRow = Omit<TimeOffResponse, 'startsOn' | 'endsOn'> & { startsOn: Date; endsOn: Date };
 
@@ -174,7 +174,7 @@ export const toTimeOff = (row: TimeOffRow): TimeOffResponse => ({
 });
 
 /** The rows come in order. A closed day has one row without times. */
-function groupByDate(
+export function groupByDate(
   rows: { date: Date; startMin: number | null; endMin: number | null }[],
 ): OverrideResponse[] {
   const days = new Map<string, Shift[]>();

@@ -6,6 +6,8 @@ const envSchema = z.object({
   // What the API itself must never have: these two can delete everything.
   MIGRATION_DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   JWT_SECRET: z.string(),
+  // The same as in the API, so that the links to manage a booking work.
+  BOOKING_LINK_SECRET: z.string().min(32),
   SUPABASE_URL: httpUrlSchema,
   // Only the local gateway asks for it.
   SUPABASE_PUBLISHABLE_KEY: z.string().optional(),

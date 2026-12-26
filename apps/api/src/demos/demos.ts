@@ -18,6 +18,8 @@ export interface DemoServices {
   admin: AdminDatabase;
   accounts: Accounts;
   files: FilesService;
+  /** BOOKING_LINK_SECRET */
+  linkSecret: string;
 }
 
 /** The message is for the person who typed the command. */

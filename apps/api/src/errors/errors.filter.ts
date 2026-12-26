@@ -35,6 +35,10 @@ export const domainErrorStatus: Record<DomainErrorCode, HttpStatus> = {
   HAS_UPCOMING_APPOINTMENTS: HttpStatus.CONFLICT,
   STAFF_NOT_ARCHIVED: HttpStatus.CONFLICT,
   STAFF_HAS_APPOINTMENTS: HttpStatus.CONFLICT,
+  SLOT_TAKEN: HttpStatus.CONFLICT,
+  APPOINTMENT_NOT_FOUND: HttpStatus.NOT_FOUND,
+  APPOINTMENT_NOT_CHANGEABLE: HttpStatus.CONFLICT,
+  IDEMPOTENCY_KEY_REUSED: HttpStatus.CONFLICT,
 };
 
 const httpErrors: Partial<Record<number, ErrorResponse>> = {

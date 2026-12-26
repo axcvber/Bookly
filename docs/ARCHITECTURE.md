@@ -101,7 +101,7 @@ packages/evals        assistant eval suite
 - Two database roles: `bookly_migrator` owns the tables and runs migrations. `bookly_app` runs the API and worker; it owns nothing and cannot bypass RLS.
 - `withTenant(tenantId, fn)` opens a transaction, calls `set_config('app.tenant_id', ..., true)` and passes the transaction client to `fn`. It is the only way to reach tenant tables, and it cannot be nested.
 - Foreign keys between tenant tables include `tenant_id`, because foreign key checks ignore RLS. For example, `(tenant_id, staff_id)` references `staff(tenant_id, id)`.
-- A few lookups happen before the tenant is known: slug to tenant, user to memberships, invitation token to invitation, manage token to appointment, Stripe account to tenant, due notifications and expired holds. Each is a narrow `SECURITY DEFINER` function with a fixed `search_path` that returns only IDs and routing data.
+- A few lookups happen before the tenant is known: slug to tenant, user to memberships, invitation token to invitation, manage token to appointment, Stripe account to tenant, due notifications, and due appointments (holds that ran out and confirmed appointments that ended). Each is a narrow `SECURITY DEFINER` function with a fixed `search_path` that returns only IDs and routing data.
 - Demos are the one thing that needs more: deleting businesses and accounts. Only the `bookly-demos` container has the password of `bookly_migrator` and the secret of Supabase Auth for that. It is not reachable from outside, and `bookly_app` cannot read the `demos` table.
 
 | Role | Can do |
@@ -180,9 +180,13 @@ ALTER TABLE app.appointments
 | `confirmed`, `completed` | `no_show` | Staff marks it |
 
 - Holds last 10 minutes. A worker expires old holds every minute. The booking transaction also expires any stale hold that overlaps the requested slot, so a slow worker never blocks a customer.
-- Every transition locks the appointment row and writes to `appointment_events`.
+- Every transition locks the appointment row and writes to `appointment_events`. Events never contain names or contact details.
+- The worker also completes appointments whose end time has passed, in the same run every minute.
+- Transactions lock in this order: the business, then staff by ID, then the appointment. A booking locks everyone it may be assigned to, so two bookings for one person wait for each other. An exclusion constraint alone could end in a deadlock. The constraint stays the real guarantee.
+- A time that was never offered is refused with `SLOT_TAKEN`, too: in both cases the page loads the times again.
 - Rescheduling updates the times in one transaction. If the new slot is taken, the old booking stays as it was.
-- Create requests carry an idempotency key, so a double click cannot create two bookings.
+- Create requests carry an idempotency key, so a double click cannot create two bookings. The same key with another service, person, time or email is refused.
+- A customer is found by email. Their saved name and phone stay, because nobody has checked that the email belongs to the person who books; only a missing phone is added.
 
 ### Booking policies
 
@@ -360,7 +364,7 @@ All tables have `id`, `created_at` and, except where noted, `tenant_id`.
 | `demos` (operator only) | name, tenant_id, user_ids, expires_at |
 
 - Services and staff are archived, not deleted, because old appointments refer to them. The one exception: archived staff who never had an appointment can be deleted, with their schedule. The database refuses it for everyone else. Categories can be deleted; their services stay without one. Who offers what is kept for archived services and staff, so it is back after restoring.
-- Emails are stored in lower case. Manage and invitation tokens are stored only as hashes.
+- Emails are stored in lower case. Manage and invitation tokens are stored only as hashes. A manage token is an HMAC of `BOOKING_LINK_SECRET` and the appointment ID, so that every email can contain the same link.
 - Analytics are SQL queries over these tables. Add summary tables only if a measured query is too slow.
 
 ## 11. Pages
@@ -410,6 +414,7 @@ The visual design is in `docs/design/`. Pages without a mock are built from the 
 - Links in sign-in emails open a page with a button, so mail scanners cannot use them up, and they work on any device. A new password needs such a link, signs out all other devices and is confirmed by email.
 - Signing in and resetting a password never tell whether an address has an account. Signing up does, on purpose: Supabase sends no email then, and people would wait for one. It does not say how the person signed up.
 - Images are made smaller and drawn again in the browser, which removes hidden data such as the place of a photo. The API accepts only PNG and JPEG, checks the content and stores each under a new random name. SVG is never stored, because it can contain scripts.
+- Whoever has `BOOKING_LINK_SECRET` can open every manage link. If it leaks, replace it and also rewrite `manage_token_hash` of all appointments: links are found by their hash, so the old ones work until then. Links in emails that were already sent stop working.
 - An invitation works once, for 7 days, and only for the email address it was sent to.
 - The database and the Dokploy panel are not open to the public internet. Of Supabase, only `/auth/v1/authorize` and `/auth/v1/callback` are public, for signing in with Google.
 - A Content Security Policy with a nonce per request: only our own scripts run. So every page is rendered per request.

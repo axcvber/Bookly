@@ -1,14 +1,18 @@
+import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import type { Database } from '@bookly/db';
 import {
   acceptInvitation,
   addTimeOff,
+  cancelAppointment,
   checkImage,
+  createAppointment,
   createBusiness,
   createService,
   createServiceCategory,
   createStaff,
   decideTimeOff,
+  findAvailability,
   inviteMember,
   listMembers,
   newImageKey,
@@ -18,10 +22,11 @@ import {
   setServiceActive,
   setStaffPhoto,
   setWeeklyHours,
+  settleAppointment,
   updateProfile,
   type VerifiedUser,
 } from '@bookly/domain';
-import { addDays, dateIn, weekdayOf, type WeeklyShift } from '@bookly/shared';
+import { addDays, dateIn, DEMO_EMAIL_DOMAIN, weekdayOf, type WeeklyShift } from '@bookly/shared';
 import type { FilesService } from '../files/files.service.js';
 
 export type DemoRole = 'owner' | 'admin' | 'staff';
@@ -46,7 +51,7 @@ const wholeDays = { startMin: null, endMin: null };
  * adds its own data here.
  */
 export async function createSampleBusiness(
-  { db, files }: { db: Database; files: FilesService },
+  { db, files, linkSecret }: { db: Database; files: FilesService; linkSecret: string },
   { id, people, now }: { id: string; people: Record<DemoRole, VerifiedUser>; now: Date },
 ): Promise<void> {
   const currency = 'EUR';
@@ -142,7 +147,7 @@ export async function createSampleBusiness(
     [haircut, scissorCut, trim, scalp],
     [2, 3, 4, 5, 6].flatMap((weekday) => split(weekday, at(10), at(13), at(13, 45), at(18))),
   );
-  await person(
+  const nadia = await person(
     { name: 'Nadia Rahimi', title: 'Colourist', photo: 'nadia' },
     [haircut, balayage],
     [1, 2, 3, 4, 5].flatMap((weekday) => split(weekday, at(9), at(12), at(12, 45), at(17))),
@@ -184,4 +189,61 @@ export async function createSampleBusiness(
   await saveHoliday(db, moment, null, {
     ...{ startsOn: teamDay, endsOn: teamDay, ...wholeDays, reason: 'Team day' },
   });
+
+  const DAY = 86_400_000;
+  /**
+   * Books like a customer, from this many days away on. Which of the free times it
+   * is depends on the weekday of the issue, so only its number is given.
+   */
+  const book = async (
+    guest: string,
+    [serviceId, staffId]: [string, string | null],
+    days: number,
+    choice: number,
+  ) => {
+    // What is in the past was booked before that.
+    const bookedAt = new Date(now.getTime() - (days < 0 ? 14 * DAY : 0));
+    const from = addDays(today, days);
+    const query = { tenantId: id, serviceId, staffId, from, to: addDays(from, 3), now: bookedAt };
+    const slots = await findAvailability(db, query);
+    const slot = slots[choice % slots.length];
+    if (!slot) throw new Error('The sample business has no free time to book');
+    const email = `${guest.toLowerCase().replaceAll(/[^a-z]+/g, '.')}@${DEMO_EMAIL_DOMAIN}`;
+    const appointment = await createAppointment(
+      db,
+      { tenantId: id, now: bookedAt, source: 'page', status: 'confirmed', linkSecret },
+      {
+        ...{ serviceId, staffId, startsAt: slot.startsAt.toISOString() },
+        customer: { name: guest, email, phone: '+45 20 30 40 50' },
+        idempotencyKey: randomUUID(),
+      },
+    );
+    return appointment.id;
+  };
+
+  const past = [
+    await book('Signe Hald', [haircut, maren], -8, 2),
+    await book('Emil Toft', [scissorCut, soren], -8, 7),
+    await book('Freja Lund', [balayage, nadia], -7, 4),
+    await book('Oskar Friis', [trim, null], -6, 9),
+    await book('Clara Winther', [scalp, null], -6, 3),
+  ];
+  const missed = await book('Noah Bech', [haircut, null], -7, 12);
+  await cancelAppointment(db, { ...moment, actor: `user:${people.owner.id}` }, missed);
+  for (const appointment of past) {
+    await settleAppointment(db, { tenantId: id, now }, appointment);
+  }
+
+  await book('Signe Hald', [balayage, maren], 1, 1);
+  await book('Alma Krogh', [haircut, maren], 1, 9);
+  await book('Emil Toft', [haircut, soren], 1, 5);
+  await book('Freja Lund', [haircut, nadia], 2, 3);
+  await book('Victor Dahl', [scalp, null], 2, 6);
+  await book('Clara Winther', [trim, null], 3, 8);
+  await book('Oskar Friis', [scissorCut, soren], 5, 4);
+  await book('Liv Hansen', [balayage, null], 7, 10);
+  await book('Alma Krogh', [scalp, maren], 9, 2);
+  await book('Noah Bech', [haircut, null], 12, 0);
+  const cancelled = await book('Liv Hansen', [haircut, nadia], 4, 6);
+  await cancelAppointment(db, { ...moment, actor: 'customer' }, cancelled);
 }

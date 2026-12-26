@@ -17,10 +17,13 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@bookly/db": "workspace:*",
+    "@bookly/domain": "workspace:*",
     "@bookly/shared": "workspace:*",
     "@nestjs/common": "12.7.4",
     "@nestjs/config": "12.1.1",
     "@nestjs/core": "12.7.4",
+    "bullmq": "6.9.2",
     "ioredis": "6.2.0",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",

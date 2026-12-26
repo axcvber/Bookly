@@ -22,7 +22,11 @@ export type DomainErrorCode =
   | 'DATE_IN_PAST'
   | 'HAS_UPCOMING_APPOINTMENTS'
   | 'STAFF_NOT_ARCHIVED'
-  | 'STAFF_HAS_APPOINTMENTS';
+  | 'STAFF_HAS_APPOINTMENTS'
+  | 'SLOT_TAKEN'
+  | 'APPOINTMENT_NOT_FOUND'
+  | 'APPOINTMENT_NOT_CHANGEABLE'
+  | 'IDEMPOTENCY_KEY_REUSED';
 
 /** A rule was broken. The message is safe to show to the user. */
 export class DomainError extends Error {

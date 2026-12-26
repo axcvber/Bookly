@@ -1,7 +1,11 @@
+export { canChange, type AppointmentActor } from './appointment-states.js';
+export * from './appointments.js';
+export { findAvailability, type AvailabilityQuery } from './availability.js';
 export * from './businesses.js';
 export * from './errors.js';
 export * from './image.js';
 export * from './invitations.js';
+export { hashManageToken, manageToken } from './manage-token.js';
 export * from './members.js';
 export * from './policies.js';
 export * from './profile.js';

@@ -61,6 +61,8 @@ const storageValues: Record<string, string> = {
   S3_ACCESS_KEY_ID: hex(16),
   S3_SECRET_ACCESS_KEY: hex(32),
 };
+// Only in the .env of the apps.
+const appValues: Record<string, string> = { BOOKING_LINK_SECRET: hex(32) };
 const publishableKey = opaqueKey('sb_publishable_');
 // Single quotes stop Docker Compose from interpreting the JSON.
 const jwtKeys = `'${JSON.stringify([privateJwk, legacyJwk])}'`;
@@ -99,6 +101,7 @@ if (process.argv.includes('--production')) {
     JWT_SECRET: jwtSecret,
     JWT_KEYS: jwtKeys,
     SUPABASE_PUBLISHABLE_KEY: publishableKey,
+    ...appValues,
   });
   create(target, content);
   console.log('Created infra/dokploy/.env. See infra/dokploy/README.md for the next steps.');
@@ -140,7 +143,7 @@ function addMissing(): void {
     }
 
     const lines = missing.map(({ name, value }) => {
-      const filled = migratorValues[name] ?? storageValues[name] ?? value;
+      const filled = migratorValues[name] ?? storageValues[name] ?? appValues[name] ?? value;
       if (filled === '' && !optional.has(name)) {
         throw new Error(`${name} is missing in ${target} and has to match other secrets there.`);
       }
@@ -158,6 +161,7 @@ const app = fill(`${targets.app}.example`, {
   DATABASE_URL: `postgresql://bookly_app:${appPassword}@localhost:5432/postgres`,
   SUPABASE_PUBLISHABLE_KEY: publishableKey,
   ...storageValues,
+  ...appValues,
 });
 const services = fill(`${targets.services}.example`, {
   POSTGRES_PASSWORD: hex(16),

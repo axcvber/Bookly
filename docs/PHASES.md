@@ -47,9 +47,9 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 
 - [x] **3.1 Availability engine.** Pure `packages/scheduling` from §6. Unit tests for breaks, buffers, overrides, notice, midnight and daylight saving. Property tests: no returned slot overlaps a busy range.
 - [x] **3.2 Appointments schema.** `customers`, `appointments`, `appointment_events`, exclusion constraint in a SQL migration, CI check that the constraint exists. Changing the time zone or currency of a business with bookings needs a rule. Also *Delete permanently* for archived staff who never had an appointment, for people added by mistake; the database refuses it for everyone else.
-- [ ] **3.3 Booking service.** State machine, holds, expiry, idempotency keys, `SLOT_TAKEN` handling, "any available" assignment. Bookings in the demos, made with it.
+- [x] **3.3 Booking service.** State machine, holds, expiry, idempotency keys, `SLOT_TAKEN` handling, "any available" assignment. Bookings in the demos, made with it.
 - [ ] **3.4 Concurrency tests.** 100 parallel requests for one slot create one booking; the same for reschedules and expiring holds. Diagrams: booking states; two customers and one slot.
-- [ ] **3.5 Public booking page.** Service, staff, date and time, details, confirmation. Mobile first, usable with a keyboard and screen reader. Design: `booking-mobile`, `booking-desktop`.
+- [ ] **3.5 Public booking page.** The API needs `BOOKING_LINK_SECRET` from here on. Service, staff, date and time, details, confirmation. Mobile first, usable with a keyboard and screen reader. Design: `booking-mobile`, `booking-desktop`.
 - [ ] **3.6 Manage booking.** Secure link to view, cancel and reschedule within the policy. Also warn in the schedule editor when changes overlap existing appointments.
 - [ ] **3.7 Abuse protection.** Rate limits, also for sign-in: those requests reach Supabase from our server, so it needs the visitor's address, bot check, limit on active holds.
 - [ ] **3.8 Onboarding.** Guided manual setup that ends with a published booking link.
@@ -66,7 +66,7 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 - [ ] **4.2 Manual bookings.** Create, move, cancel, mark no-show.
 - [ ] **4.3 Live updates.** Private Realtime channel per tenant that triggers a reload. Test that another tenant cannot subscribe.
 - [ ] **4.4 Notifications.** `notifications` table, worker, retries, failure list, reminder times per business.
-- [ ] **4.5 Emails.** Confirmation, reminder, reschedule and cancellation templates, `.ics` file, manage link. Also the team invitation email; until then the owner copies the invite link. Also emails about time off: to owners and admins when someone asks, and to that person about the decision.
+- [ ] **4.5 Emails.** Confirmation, reminder, reschedule and cancellation templates, `.ics` file, manage link (the worker needs `BOOKING_LINK_SECRET`). Also the team invitation email; until then the owner copies the invite link. Also emails about time off: to owners and admins when someone asks, and to that person about the decision.
 - [ ] **4.6 Customers.** List, detail, notes, history, no-show count, export and erase.
 
 **Gate:** rescheduling sends exactly one reminder at the new time; the calendar updates live in a second browser.

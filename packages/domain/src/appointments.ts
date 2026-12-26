@@ -71,6 +71,9 @@ async function book(
   const { serviceId, staffId, idempotencyKey } = input;
   const service = await findBookableService(tx, serviceId);
   const business = await findBusiness(tx, tenantId);
+  if (input.price.minor !== service.priceMinor || input.price.currency !== business.currency) {
+    throw new DomainError('PRICE_CHANGED', 'The price has changed. Check it and book again.');
+  }
   const candidates = await findCandidates(tx, { tenantId, serviceId, staffId });
   const query = { service, startsAt, now };
 

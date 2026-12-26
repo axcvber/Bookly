@@ -6,7 +6,7 @@ import {
   type StaffResponse,
 } from '@bookly/shared';
 import type { Metadata } from 'next';
-import { formatDuration, formatMoney } from '@/lib/format';
+import { formatDuration, formatPrice } from '@/lib/format';
 import { api, requireBusiness } from '@/lib/auth/session';
 import { ServiceList } from './_components/service-list';
 import type { Service } from './_lib/types';
@@ -58,7 +58,7 @@ function toItem(service: ServiceResponse, currency: string, staff: StaffResponse
     ]
       .filter(Boolean)
       .join(' · '),
-    price: priceMinor === 0 ? 'Free' : formatMoney(priceMinor, currency, 'en-GB'),
+    price: formatPrice(priceMinor, currency, 'en-GB'),
     typedPrice: priceText(priceMinor, currency),
   };
 }

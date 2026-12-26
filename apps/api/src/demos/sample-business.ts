@@ -53,7 +53,7 @@ const wholeDays = { startMin: null, endMin: null };
 export async function createSampleBusiness(
   { db, files, linkSecret }: { db: Database; files: FilesService; linkSecret: string },
   { id, people, now }: { id: string; people: Record<DemoRole, VerifiedUser>; now: Date },
-): Promise<void> {
+): Promise<{ slug: string }> {
   const currency = 'EUR';
   const timezone = 'Europe/Copenhagen';
   const business = await createBusiness(
@@ -88,6 +88,7 @@ export async function createSampleBusiness(
 
   const hair = await createServiceCategory(db, actor, 'Hair');
   const care = await createServiceCategory(db, actor, 'Treatments');
+  const prices = new Map<string, number>();
   const service = async (
     category: { id: string },
     name: string,
@@ -98,6 +99,7 @@ export async function createSampleBusiness(
       ...{ name, description, categoryId: category.id, durationMin: minutes },
       ...{ bufferBeforeMin: 0, bufferAfterMin: buffer, priceMinor: price * 100, currency },
     });
+    prices.set(created.id, created.priceMinor);
     return created.id;
   };
   const haircut = await service(hair, 'Architectural haircut', 'With a wash and a blow-dry.', {
@@ -206,6 +208,7 @@ export async function createSampleBusiness(
     const from = addDays(today, days);
     const query = { tenantId: id, serviceId, staffId, from, to: addDays(from, 3), now: bookedAt };
     const slots = await findAvailability(db, query);
+    const priceMinor = prices.get(serviceId) ?? 0;
     const slot = slots[choice % slots.length];
     if (!slot) throw new Error('The sample business has no free time to book');
     const email = `${guest.toLowerCase().replaceAll(/[^a-z]+/g, '.')}@${DEMO_EMAIL_DOMAIN}`;
@@ -215,6 +218,7 @@ export async function createSampleBusiness(
       {
         ...{ serviceId, staffId, startsAt: slot.startsAt.toISOString() },
         customer: { name: guest, email, phone: '+45 20 30 40 50' },
+        price: { minor: priceMinor, currency },
         idempotencyKey: randomUUID(),
       },
     );
@@ -246,4 +250,5 @@ export async function createSampleBusiness(
   await book('Noah Bech', [haircut, null], 12, 0);
   const cancelled = await book('Liv Hansen', [haircut, nadia], 4, 6);
   await cancelAppointment(db, { ...moment, actor: 'customer' }, cancelled);
+  return { slug: business.slug };
 }

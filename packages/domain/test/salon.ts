@@ -63,6 +63,7 @@ export async function newSalon({
   const request = (changes: Partial<BookingInput> = {}): BookingInput => ({
     ...{ serviceId, staffId, startsAt: at('09:00').toISOString() },
     customer: { name: 'Freja', email: `${randomUUID()}@bookly.test`, phone: null },
+    price: { minor: 8500, currency: 'EUR' },
     idempotencyKey: randomUUID(),
     ...changes,
   });

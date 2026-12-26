@@ -280,7 +280,7 @@ async function openAsStaff(browser: Browser, accounts: Accounts, isConnected = t
     maren,
     await accounts.invite(owner, business.id, maren.email, 'staff'),
   );
-  if (isConnected) await accounts.createStaff(owner, business.id, 'Maren', maren.email);
+  if (isConnected) await accounts.createStaff(owner, business.id, 'Maren', { email: maren.email });
   const context = await browser.newContext(test.info().project.use as BrowserContextOptions);
   const page = await context.newPage();
   await page.emulateMedia({ reducedMotion: 'reduce' });

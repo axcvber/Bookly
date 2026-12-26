@@ -2,6 +2,7 @@
 
 import { useId, useState } from 'react';
 import { CalendarIcon } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { controlClass } from '@/components/ui/control';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -16,6 +17,10 @@ interface DatePickerProps {
   today: string;
   /** The first day that can be chosen. */
   min?: string;
+  /** The last day that can be chosen. */
+  max?: string;
+  /** Shows a button with an icon and this name, instead of a field with the day. */
+  buttonLabel?: string;
   /** To send it with a form. */
   name?: string;
   /** Names the calendar. */
@@ -39,28 +44,35 @@ const toText = (date: Date) =>
     String(date.getDate()).padStart(2, '0'),
   ].join('-');
 
+/** Unless `buttonLabel` is set, put it in a Field. */
 function DatePicker(props: DatePickerProps) {
-  const { value, onChange, today, min, name, label, id, ...control } = props;
+  const { value, onChange, today, min, max, buttonLabel, name, label, id, ...control } = props;
   const [isOpen, setIsOpen] = useState(false);
   const valueId = useId();
   const day = value ? formatDay(value, today, 'en-GB') : 'Choose a day';
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
-      <PopoverTrigger
-        id={id}
-        {...control}
-        // The label of the field replaces the text of the button, so this adds it again.
-        aria-describedby={cn(valueId, control['aria-describedby'])}
-        className={cn(
-          controlClass,
-          'flex h-control-height cursor-pointer items-center justify-between gap-gutter-sm text-left hover:bg-accent',
-        )}
-      >
-        <span id={valueId} className={cn('truncate', !value && 'text-on-surface-variant')}>
-          {day}
-        </span>
-        <CalendarIcon className="size-5 shrink-0" aria-hidden />
-      </PopoverTrigger>
+      {buttonLabel ? (
+        <PopoverTrigger render={<Button variant="surface" size="icon" aria-label={buttonLabel} />}>
+          <CalendarIcon aria-hidden />
+        </PopoverTrigger>
+      ) : (
+        <PopoverTrigger
+          id={id}
+          {...control}
+          // The label of the field replaces the text of the button, so this adds it again.
+          aria-describedby={cn(valueId, control['aria-describedby'])}
+          className={cn(
+            controlClass,
+            'flex h-control-height cursor-pointer items-center justify-between gap-gutter-sm text-left hover:bg-accent',
+          )}
+        >
+          <span id={valueId} className={cn('truncate', !value && 'text-on-surface-variant')}>
+            {day}
+          </span>
+          <CalendarIcon className="size-5 shrink-0" aria-hidden />
+        </PopoverTrigger>
+      )}
       {name && <input type="hidden" name={name} value={value} />}
       {/* The calendar itself decides which day gets the focus. */}
       <PopoverContent aria-label={label} initialFocus={false}>
@@ -71,7 +83,10 @@ function DatePicker(props: DatePickerProps) {
           selected={value ? toDate(value) : undefined}
           defaultMonth={toDate(value || (min ?? today))}
           today={toDate(today)}
-          {...(min && { disabled: { before: toDate(min) } })}
+          disabled={[
+            ...(min ? [{ before: toDate(min) }] : []),
+            ...(max ? [{ after: toDate(max) }] : []),
+          ]}
           onSelect={(date) => {
             onChange(toText(date));
             setIsOpen(false);

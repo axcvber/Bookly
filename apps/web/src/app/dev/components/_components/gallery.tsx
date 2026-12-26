@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState, type ReactNode } from 'react';
+import { addDays, weekdayOf } from '@bookly/shared';
 import {
   CalendarPlusIcon,
   CalendarXIcon,
@@ -17,10 +18,12 @@ import { AccentStyle } from '@/components/accent-style';
 import { AuthCard } from '@/components/auth/auth-card';
 import { BookingSummary } from '@/components/booking/booking-summary';
 import { ChoiceGroup } from '@/components/booking/choice-group';
-import { DayOption } from '@/components/booking/day-option';
+import { BookingBar } from '@/components/booking/booking-bar';
+import { ContactDetails } from '@/components/booking/contact-details';
+import { DaySelector } from '@/components/booking/day-selector';
 import { ServiceTile } from '@/components/booking/service-tile';
 import { StaffOption } from '@/components/booking/staff-option';
-import { TimeTile } from '@/components/booking/time-tile';
+import { timeGrid, TimeTile } from '@/components/booking/time-tile';
 import { CalendarGrid } from '@/components/calendar/calendar-grid';
 import { ArchivedList } from '@/components/dashboard/archived-list';
 import { toDayHours, type DayHours } from '@/components/schedule/day-hours';
@@ -96,16 +99,6 @@ const services = [
   },
 ];
 
-const days = [
-  ['Mon', 'Monday', 21, true],
-  ['Tue', 'Tuesday', 22],
-  ['Wed', 'Wednesday', 23],
-  ['Thu', 'Thursday', 24],
-  ['Fri', 'Friday', 25],
-  ['Sat', 'Saturday', 26],
-  ['Sun', 'Sunday', 27, true],
-] as const;
-
 function Section({ title, children }: { title: string; children: ReactNode }) {
   const id = title.toLowerCase().replace(/\W+/g, '-');
   return (
@@ -172,7 +165,9 @@ export function Gallery() {
 function BookingExamples() {
   const [service, setService] = useState<string | null>('haircut');
   const [person, setPerson] = useState<string | null>('maren');
-  const [day, setDay] = useState<string | null>('22');
+  const [day, setDay] = useState<string | null>('2026-12-22');
+  const [week, setWeek] = useState('2026-12-21');
+  const [isBarOpen, setIsBarOpen] = useState(false);
   const [time, setTime] = useState<string | null>('13:15');
   const [other, setOther] = useState<string | null>('long');
   return (
@@ -204,24 +199,21 @@ function BookingExamples() {
           </ChoiceGroup>
         </Section>
         <Section title="Pick a time">
-          <ChoiceGroup
-            label="Day"
-            value={day}
-            onValueChange={setDay}
-            // Room for the focus ring, which the scroll area would cut off.
-            className="-m-1 flex gap-gutter-sm overflow-x-auto p-1 *:flex-1"
-          >
-            {days.map(([weekday, name, date, disabled]) => (
-              <DayOption
-                key={date}
-                value={String(date)}
-                weekday={weekday}
-                day={String(date)}
-                label={`${name} ${date} December`}
-                disabled={disabled ?? false}
-              />
-            ))}
-          </ChoiceGroup>
+          <DaySelector
+            week={week}
+            onWeekChange={setWeek}
+            day={day}
+            onDayChange={setDay}
+            onPick={(date) => {
+              setWeek(addDays(date, 1 - weekdayOf(date)));
+              setDay(date);
+            }}
+            today="2026-12-22"
+            lastDay="2027-02-20"
+            freeDays={
+              week === '2026-12-21' ? ['2026-12-22', '2026-12-23', '2026-12-26'] : undefined
+            }
+          />
           <ChoiceGroup
             label="Time"
             value={time}
@@ -234,7 +226,7 @@ function BookingExamples() {
               ['Evening', '18:30', '19:15'],
             ].map(([part, ...times]) => (
               <Example key={part} title={part ?? ''}>
-                <div className="grid grid-cols-2 gap-gutter-sm sm:grid-cols-3 sm:gap-gutter-md">
+                <div className={timeGrid}>
                   {times.map((value) => (
                     <TimeTile key={value} value={value} time={value} />
                   ))}
@@ -258,6 +250,7 @@ function BookingExamples() {
             />
             <ServiceTile
               value="other"
+              description="With a massage and a mask, also for sensitive skin."
               name="Behandling for følsom hovedbund"
               duration="60 min"
               price={formatMoney(124950, 'DKK', 'da-DK')}
@@ -273,10 +266,11 @@ function BookingExamples() {
       </div>
       <div className="lg:sticky lg:top-section">
         <BookingSummary
-          time="13:15–14:00"
-          day="Tue 22 December"
+          {...(time && {
+            ...{ time: '13:15–14:00', day: 'Tue 22 December' },
+            staff: { name: 'Maren', photo: photos.maren },
+          })}
           service="Architectural haircut"
-          staff={{ name: 'Maren', photo: photos.maren }}
           total={{ label: 'Total', amount: '€85' }}
           lines={[
             { label: 'Deposit today', amount: '€25' },
@@ -284,8 +278,27 @@ function BookingExamples() {
           ]}
           note="Free cancellation up to 24 hours before"
         >
-          <Button className="w-full">Continue</Button>
+          <Button className="w-full" onClick={() => setIsBarOpen(!isBarOpen)}>
+            Show the bar for phones
+          </Button>
         </BookingSummary>
+        <div className="mt-gutter-lg flex flex-col gap-gutter-lg">
+          <Button variant="surface" onClick={() => setTime(null)}>
+            Clear the time
+          </Button>
+          <ContactDetails
+            address="Bredgade 42, København"
+            phone="+45 12 34 56 78"
+            contactEmail="hello@example.com"
+          />
+        </div>
+        {isBarOpen && (
+          <BookingBar
+            time="Tue 22 December, 13:15"
+            price="€85"
+            onContinue={() => setIsBarOpen(false)}
+          />
+        )}
       </div>
     </div>
   );

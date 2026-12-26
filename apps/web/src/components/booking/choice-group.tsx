@@ -17,6 +17,10 @@ interface ChoiceGroupProps {
   value: string | null;
   onValueChange: (value: string) => void;
   className?: string;
+  /** For an area that scrolls, when nothing in it can be chosen. */
+  tabIndex?: number | undefined;
+  /** Still visible, but nothing can be chosen, for example while others load. */
+  isInert?: boolean;
   children: ReactNode;
 }
 
@@ -29,12 +33,20 @@ export function ChoiceGroup({
   value,
   onValueChange,
   className,
+  tabIndex,
+  isInert = false,
   children,
 }: ChoiceGroupProps) {
   const name = useId();
   return (
     <GroupContext value={{ name, value, onValueChange }}>
-      <div role="radiogroup" aria-label={label} className={className}>
+      <div
+        role="radiogroup"
+        aria-label={label}
+        className={className}
+        tabIndex={tabIndex}
+        inert={isInert}
+      >
         {children}
       </div>
     </GroupContext>

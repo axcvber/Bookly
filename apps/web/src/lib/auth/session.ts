@@ -1,20 +1,13 @@
 import 'server-only';
 import { cache } from 'react';
-import {
-  meResponseSchema,
-  REQUEST_ID_HEADER,
-  requestIdSchema,
-  type BusinessResponse,
-  type MeResponse,
-} from '@bookly/shared';
+import { meResponseSchema, type BusinessResponse, type MeResponse } from '@bookly/shared';
 import { io } from 'next/cache';
-import { cookies, headers } from 'next/headers';
+import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import type { z } from 'zod';
-import { ApiError, callApi } from '@/lib/api/client';
+import { callOurApi, type OurApiRequest } from '@/lib/api/call-our-api';
 import { BUSINESS_COOKIE, pickBusiness } from '@/lib/auth/business-cookie';
 import { createClient } from '@/lib/auth/supabase/server';
-import { log } from '@/lib/logging/log';
 import { getEnv } from '@/lib/server-env';
 
 type Role = BusinessResponse['role'];
@@ -38,23 +31,11 @@ export async function isSignedIn(): Promise<boolean> {
 /** Calls our API as the signed-in user. */
 export async function api<Schema extends z.ZodType>(
   path: `/${string}`,
-  request: { response: Schema; method?: 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown },
+  request: OurApiRequest<Schema>,
 ): Promise<z.output<Schema>> {
   const token = await getToken();
   if (!token) redirect('/login');
-  const { API_URL } = getEnv();
-  const requestId = requestIdSchema.safeParse((await headers()).get(REQUEST_ID_HEADER)).data;
-  const url = new URL(path, API_URL).toString();
-  try {
-    return await callApi({ ...request, url, token, requestId });
-  } catch (error) {
-    // The API itself logs what it refuses. This is about answers that nobody expects.
-    if (error instanceof ApiError && error.isUnexpected) {
-      const { code, status } = error;
-      log('error', 'A call to the API failed', { path, code, status, requestId });
-    }
-    throw error;
-  }
+  return callOurApi(path, { ...request, token });
 }
 
 export const requireUser = cache((): Promise<MeResponse> =>

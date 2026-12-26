@@ -26,7 +26,8 @@ export type DomainErrorCode =
   | 'SLOT_TAKEN'
   | 'APPOINTMENT_NOT_FOUND'
   | 'APPOINTMENT_NOT_CHANGEABLE'
-  | 'IDEMPOTENCY_KEY_REUSED';
+  | 'IDEMPOTENCY_KEY_REUSED'
+  | 'PRICE_CHANGED';
 
 /** A rule was broken. The message is safe to show to the user. */
 export class DomainError extends Error {

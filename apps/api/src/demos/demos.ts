@@ -31,7 +31,7 @@ export class DemoError extends Error {
 export async function issueDemo(
   services: DemoServices,
   { name: rawName, days = DEFAULT_DAYS, now }: { name: string; days?: number; now: Date },
-): Promise<{ demo: DemoRecord; logins: Record<DemoRole, NewAccount> }> {
+): Promise<{ demo: DemoRecord; slug: string; logins: Record<DemoRole, NewAccount> }> {
   const name = rawName.trim();
   if (!name || name.length > 80) throw new DemoError('Give a name of up to 80 characters.');
   if (!Number.isInteger(days) || days < 1 || days > MAX_DAYS) {
@@ -55,12 +55,14 @@ export async function issueDemo(
   });
   try {
     for (const role of roles) await services.accounts.create(logins[role]);
-    await createSampleBusiness(services, { id: demo.tenantId, people: logins, now });
+    const { slug } = await createSampleBusiness(services, {
+      ...{ id: demo.tenantId, people: logins, now },
+    });
+    return { demo, slug, logins };
   } catch (error) {
     await deleteDemo(services, demo);
     throw error;
   }
-  return { demo, logins };
 }
 
 export async function revokeDemo(services: DemoServices, rawName: string): Promise<void> {

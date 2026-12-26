@@ -2,7 +2,12 @@ import { createOpenApiDocument } from '../src/openapi/openapi.js';
 import { startApi, type HttpMethod, type TestApi } from './api.js';
 
 /** Open to everyone. Add a route here only on purpose. */
-const publicRoutes = ['GET /health'];
+const publicRoutes = [
+  'GET /health',
+  'GET /public/businesses/{slug}',
+  'GET /public/businesses/{slug}/availability',
+  'POST /public/businesses/{slug}/appointments',
+];
 
 /** Changes something without needing a body. */
 const withoutBody = [
@@ -67,6 +72,8 @@ describe('every route', () => {
       'GET /businesses/{tenantId}/time-off/requests',
       'GET /health',
       'GET /me',
+      'GET /public/businesses/{slug}',
+      'GET /public/businesses/{slug}/availability',
       'PATCH /businesses/{tenantId}/holidays/{holidayId}',
       'PATCH /businesses/{tenantId}/members/{memberId}',
       'PATCH /businesses/{tenantId}/profile',
@@ -92,6 +99,7 @@ describe('every route', () => {
       'POST /businesses/{tenantId}/time-off/{timeOffId}/approve',
       'POST /businesses/{tenantId}/time-off/{timeOffId}/decline',
       'POST /invitations/accept',
+      'POST /public/businesses/{slug}/appointments',
       'PUT /businesses/{tenantId}/images/{kind}',
       'PUT /businesses/{tenantId}/policies',
       'PUT /businesses/{tenantId}/staff/{staffId}/bookable',

@@ -5,6 +5,7 @@ import { cn } from '@/lib/cn';
 interface ServiceTileProps {
   value: string;
   name: string;
+  description?: string | null;
   /** For example "45 min" */
   duration: string;
   /** For example "€85" */
@@ -12,7 +13,8 @@ interface ServiceTileProps {
   disabled?: boolean;
 }
 
-export function ServiceTile({ value, name, duration, price, disabled }: ServiceTileProps) {
+export function ServiceTile(props: ServiceTileProps) {
+  const { value, name, description, duration, price, disabled } = props;
   return (
     <ChoiceTile
       value={value}
@@ -21,6 +23,9 @@ export function ServiceTile({ value, name, duration, price, disabled }: ServiceT
     >
       <span className="flex min-w-0 flex-col gap-1">
         <span className="text-body-strong wrap-anywhere">{name}</span>
+        {description && (
+          <span className={cn('text-body-md wrap-anywhere', secondaryText)}>{description}</span>
+        )}
         <span className={cn('text-label-md tabular-nums', secondaryText)}>{duration}</span>
       </span>
       <span className="flex shrink-0 items-center gap-gutter-sm">

@@ -20,7 +20,8 @@ export class ApiError extends Error {
 
 interface ApiRequest<Schema extends z.ZodType> {
   url: string;
-  token: string;
+  /** Left out for what is public. */
+  token?: string;
   /** So that both logs can be matched. */
   requestId?: string | undefined;
   /** What the answer looks like. For an answer without content: z.undefined(). */
@@ -46,7 +47,7 @@ export async function callApi<Schema extends z.ZodType>({
     response = await fetch(url, {
       method,
       headers: {
-        authorization: `Bearer ${token}`,
+        ...(token && { authorization: `Bearer ${token}` }),
         ...(requestId && { [REQUEST_ID_HEADER]: requestId }),
         // For a form, fetch sets the type itself.
         ...(body !== undefined && !isForm && { 'content-type': 'application/json' }),

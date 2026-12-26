@@ -66,7 +66,7 @@ function readArgs() {
 }
 
 async function issue(services: DemoServices, address: string, name: string, days?: number) {
-  const { demo, logins } = await issueDemo(services, {
+  const { demo, slug, logins } = await issueDemo(services, {
     ...{ name, now: new Date() },
     ...(days !== undefined && { days }),
   });
@@ -77,6 +77,7 @@ async function issue(services: DemoServices, address: string, name: string, days
       '',
       `Bookly demo for ${demo.name}, until ${writeDay(demo.expiresAt)}`,
       `  Address:  ${address}`,
+      `  Booking:  ${new URL(`/b/${slug}`, address).toString()}`,
       line('Owner:', logins.owner),
       line('Admin:', logins.admin),
       line('Staff:', logins.staff),

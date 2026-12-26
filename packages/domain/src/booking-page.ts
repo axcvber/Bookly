@@ -1,0 +1,136 @@
+import type { Database } from '@bookly/db';
+import {
+  addDays,
+  dateIn,
+  policySnapshotSchema,
+  slugSchema,
+  type AvailabilityInput,
+  type AvailabilityResponse,
+  type BookedResponse,
+  type BookingInput,
+  type BookingPageResponse,
+} from '@bookly/shared';
+import { createAppointment } from './appointments.js';
+import { findAvailability, findBusiness } from './availability.js';
+import { DomainError } from './errors.js';
+
+// What people without a login can see and do. Only the address of the page says
+// which business it is.
+
+type Photo = { photoKey: string | null };
+export type BookingPage = Omit<BookingPageResponse, 'logoUrl' | 'coverUrl' | 'staff'> & {
+  logoKey: string | null;
+  coverKey: string | null;
+  staff: (Omit<BookingPageResponse['staff'][number], 'photoUrl'> & Photo)[];
+};
+export type Booked = Omit<BookedResponse, 'staff'> & { staff: { name: string } & Photo };
+
+/** The same answer for an unknown address and one that cannot exist. */
+export async function findBusinessBySlug(db: Database, slug: string): Promise<string> {
+  const valid = slugSchema.safeParse(slug).data;
+  const tenantId = valid && (await db.findTenantIdBySlug(valid));
+  if (!tenantId) throw new DomainError('BUSINESS_NOT_FOUND', 'This business does not exist.');
+  return tenantId;
+}
+
+export async function getBookingPage(db: Database, slug: string, now: Date): Promise<BookingPage> {
+  const tenantId = await findBusinessBySlug(db, slug);
+  const inOrder = [{ position: 'asc' as const }, { id: 'asc' as const }];
+  return db.withTenant(tenantId, async (tx) => {
+    const business = await tx.tenant.findUniqueOrThrow({ where: { id: tenantId } });
+    const staff = await tx.staff.findMany({
+      where: { tenantId, active: true, bookable: true },
+      orderBy: inOrder,
+      include: { services: true },
+    });
+    const all = await tx.service.findMany({ where: { tenantId, active: true }, orderBy: inOrder });
+    const services = all
+      .map((service) => ({
+        ...service,
+        staffIds: staff
+          .filter((person) => person.services.some(({ serviceId }) => serviceId === service.id))
+          .map(({ id }) => id),
+      }))
+      .filter(({ staffIds }) => staffIds.length > 0);
+    const categories = await tx.serviceCategory.findMany({
+      where: { tenantId, id: { in: services.flatMap(({ categoryId }) => categoryId ?? []) } },
+      orderBy: inOrder,
+    });
+    const { name, address, phone, contactEmail, accentColor, logoKey, coverKey } = business;
+    const { timezone, currency } = business;
+    const today = dateIn(timezone, now);
+    return {
+      ...{ name, slug: business.slug, address, phone, contactEmail, accentColor },
+      ...{ logoKey, coverKey, timezone, currency },
+      policies: policySnapshotSchema.parse(business),
+      ...{ today, lastDay: addDays(today, business.maxDaysAhead) },
+      categories: categories.map((category) => ({ id: category.id, name: category.name })),
+      services: services.map((service) => ({
+        ...{ id: service.id, categoryId: service.categoryId, name: service.name },
+        ...{ description: service.description, durationMin: service.durationMin },
+        ...{ priceMinor: service.priceMinor, staffIds: service.staffIds },
+      })),
+      staff: staff
+        .filter(({ id }) => services.some(({ staffIds }) => staffIds.includes(id)))
+        .map(({ id, name, title, photoKey }) => ({ id, name, title, photoKey })),
+    };
+  });
+}
+
+const SEARCH_DAYS = 14;
+
+export async function findTimes(
+  db: Database,
+  slug: string,
+  { serviceId, staffId = undefined, from, to }: AvailabilityInput,
+  now: Date,
+): Promise<AvailabilityResponse> {
+  const tenantId = await findBusinessBySlug(db, slug);
+  const query = { tenantId, serviceId, staffId: staffId ?? null, now };
+  const slots = await findAvailability(db, { ...query, from, to });
+  if (slots.length > 0) {
+    return { times: slots.map(({ startsAt }) => startsAt.toISOString()), nextDate: null };
+  }
+
+  const { timezone, maxDaysAhead } = await db.withTenant(tenantId, (tx) =>
+    findBusiness(tx, tenantId),
+  );
+  const today = dateIn(timezone, now);
+  const lastDay = addDays(today, maxDaysAhead);
+  let start = addDays(to, 1);
+  if (start < today) start = today;
+  // Most of the time the first step finds something.
+  while (start <= lastDay) {
+    const end = addDays(start, SEARCH_DAYS - 1);
+    const [next] = await findAvailability(db, { ...query, from: start, to: end });
+    if (next) return { times: [], nextDate: dateIn(timezone, next.startsAt) };
+    start = addDays(end, 1);
+  }
+  return { times: [], nextDate: null };
+}
+
+/** Free of charge online until 5.3, so it is confirmed at once. */
+export async function bookOnPage(
+  db: Database,
+  slug: string,
+  input: BookingInput,
+  { now, linkSecret }: { now: Date; linkSecret: string },
+): Promise<Booked> {
+  const tenantId = await findBusinessBySlug(db, slug);
+  const context = { tenantId, now, linkSecret, source: 'page', status: 'confirmed' } as const;
+  const appointment = await createAppointment(db, context, input);
+  const { service, staff } = await db.withTenant(tenantId, (tx) =>
+    tx.appointment.findUniqueOrThrow({
+      where: { id: appointment.id },
+      select: {
+        service: { select: { name: true } },
+        staff: { select: { name: true, photoKey: true } },
+      },
+    }),
+  );
+  const { startsAt, endsAt, priceMinor, currency } = appointment;
+  return {
+    ...{ startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(), priceMinor, currency },
+    ...{ service: service.name, staff },
+  };
+}

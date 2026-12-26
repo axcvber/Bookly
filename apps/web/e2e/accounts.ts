@@ -76,7 +76,7 @@ function openAccounts() {
     },
 
     createBusiness: (owner: User, name: string) =>
-      send<{ id: string }>(`${API}/businesses`, asUser(owner), {
+      send<{ id: string; slug: string }>(`${API}/businesses`, asUser(owner), {
         name,
         timezone: 'Europe/Copenhagen',
         currency: 'EUR',
@@ -89,15 +89,30 @@ function openAccounts() {
       }),
 
     /** Someone who can be booked, with the login of a member if there is an email. */
-    async createStaff(owner: User, businessId: string, name: string, email?: string) {
+    async createStaff(
+      owner: User,
+      businessId: string,
+      name: string,
+      { email, serviceIds = [] }: { email?: string; serviceIds?: string[] } = {},
+    ) {
       const path = `${API}/businesses/${businessId}`;
       const { members } = (await (
         await fetch(`${path}/members`, { headers: asUser(owner) })
       ).json()) as { members: { id: string; email: string }[] };
       return send<{ id: string }>(`${path}/staff`, asUser(owner), {
-        ...{ name, title: null, serviceIds: [] },
+        ...{ name, title: null, serviceIds },
         membershipId: members.find((member) => member.email === email)?.id ?? null,
       });
+    },
+
+    /** Changes something of a business through the API. */
+    async change(owner: User, businessId: string, method: string, path: string, body?: object) {
+      const response = await fetch(`${API}/businesses/${businessId}${path}`, {
+        method,
+        headers: { 'content-type': 'application/json', ...asUser(owner) },
+        ...(body && { body: JSON.stringify(body) }),
+      });
+      if (!response.ok) throw new Error(`${response.status} from ${method} ${path}`);
     },
 
     async createAppointment(appointment: TestAppointment) {

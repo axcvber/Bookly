@@ -187,6 +187,7 @@ ALTER TABLE app.appointments
 - A time that was never offered is refused with `SLOT_TAKEN`, too: in both cases the page loads the times again.
 - Rescheduling updates the times in one transaction. If the new slot is taken, the old booking stays as it was.
 - Create requests carry an idempotency key, so a double click cannot create two bookings. The same key with another service, person, time or email is refused.
+- A request also says which price the customer saw. If it is no longer right, nothing is booked (`PRICE_CHANGED`), and the page shows the new one.
 - A customer is found by email. Their saved name and phone stay, because nobody has checked that the email belongs to the person who books; only a missing phone is added.
 
 ![Booking states](diagrams/booking-states.svg)
@@ -410,7 +411,7 @@ The visual design is in `docs/design/`. Pages without a mock are built from the 
 
 - Rate limits on public endpoints and a bot check (Cloudflare Turnstile) before a hold is created.
 - Limit of active holds per email and IP, so nobody can block a calendar.
-- Public responses never include customer data or reasons for busy times.
+- Public responses never include customer data or reasons for busy times. The public API routes are under `/public/businesses/:slug`. Like the rest of the API, they are not reachable from the internet: browsers only talk to the web app.
 - Export and erase for customer data. Erasing anonymises the customer and keeps financial records.
 - Realtime sends only a "calendar changed" signal on a private channel per tenant. The browser then reloads through the API, which applies role checks.
 - Every API route needs a login unless it is marked public, and routes for one business only answer its members. The API documentation is switched off in production.

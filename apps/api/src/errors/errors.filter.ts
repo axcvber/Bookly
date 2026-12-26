@@ -40,6 +40,7 @@ export const domainErrorStatus: Record<DomainErrorCode, HttpStatus> = {
   APPOINTMENT_NOT_FOUND: HttpStatus.NOT_FOUND,
   APPOINTMENT_NOT_CHANGEABLE: HttpStatus.CONFLICT,
   IDEMPOTENCY_KEY_REUSED: HttpStatus.CONFLICT,
+  PRICE_CHANGED: HttpStatus.CONFLICT,
 };
 
 const busy = { code: 'BUSY', message: 'Too many requests right now. Try again in a moment.' };

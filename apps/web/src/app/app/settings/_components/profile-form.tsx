@@ -12,6 +12,7 @@ import { Field } from '@/components/ui/field';
 import { Form } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Panel } from '@/components/ui/panel';
+import { TextLink } from '@/components/ui/text-link';
 import { accentTokens } from '@/lib/theme/accent';
 import { accentPresets, DEFAULT_ACCENT, isAccent } from '@/lib/theme/accent-presets';
 import { removeImage, saveImage, updateProfile } from '../_lib/profile-actions';
@@ -100,8 +101,24 @@ export function ProfileForm({
               label="Web address"
               description={
                 <span className="wrap-anywhere">
-                  Your booking page will be at {addressPrefix}
-                  {slug.trim().toLowerCase()}
+                  {slug.trim().toLowerCase() === profile.slug ? (
+                    <>
+                      Your booking page:{' '}
+                      <TextLink
+                        href={`/b/${profile.slug}`}
+                        target="_blank"
+                        className="text-label-md"
+                      >
+                        {addressPrefix}
+                        {profile.slug}
+                      </TextLink>
+                    </>
+                  ) : (
+                    <>
+                      Your booking page will be at {addressPrefix}
+                      {slug.trim().toLowerCase()}
+                    </>
+                  )}
                 </span>
               }
               error={state.fields?.['slug']}

@@ -18,10 +18,15 @@ Behaviour and corrections that the mocks do not show. Where a mock and this file
 ## Booking page
 
 - Mobile: while the summary is off screen, show a floating bottom bar with the chosen time, price and "Continue". Hide it when the full summary is visible.
+- Time tiles are more compact than in the mock: 52px high, three in a row on phones and five from 640px, because a day can have more than 20 times. While other times load, the last ones stay in place, faded, so that nothing jumps.
 - Day selector: add previous and next week buttons and a "Pick a date" option.
 - Price lines: labels on the left, amounts aligned right.
 - "Continue" leads to name and email. The slot is held after that, with a visible countdown while the customer pays.
 - If the slot is taken, say so and show the nearest free times.
+- "Open until 20:00" from the mock is left out: a business has no opening hours, only its staff do.
+- Times are always those of the business. A line says so when the visitor's clock differs.
+- Categories are headings between the service tiles, and a tile also shows the description.
+- Until the emails (4.5) and the manage link (3.6) exist, the confirmation asks people to write the appointment down.
 - Show "Book by chat" and deposits only when the business's plan includes them. Show the "Powered by Bookly" badge on the Free plan.
 
 ## Calendar

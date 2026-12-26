@@ -57,3 +57,14 @@ export function formatDays(first: string, last: string, today: string, locale: s
   // Without the narrow spaces that some versions put in.
   return format.formatRange(new Date(first), new Date(last)).replace(/\s/g, ' ');
 }
+
+/** The time of a moment on the business's clock: 13:15 */
+export function formatTime(moment: Date, timeZone: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    ...{ hour: '2-digit', minute: '2-digit', timeZone },
+  }).format(moment);
+}
+
+/** 0 is free of charge. */
+export const formatPrice = (minor: number, currency: string, locale: string): string =>
+  minor === 0 ? 'Free' : formatMoney(minor, currency, locale);

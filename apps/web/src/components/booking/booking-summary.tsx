@@ -2,45 +2,42 @@ import type { ReactNode } from 'react';
 import { Avatar } from '@/components/ui/avatar';
 
 interface BookingSummaryProps {
-  /** For example "13:15–14:00" */
-  time: string;
-  day: string;
+  /** For example "13:15–14:00". Left out until one is chosen. */
+  time?: string | undefined;
+  day?: string | undefined;
   service: string;
-  staff: { name: string; photo?: string };
+  /** Left out for "anyone available". */
+  staff?: { name: string; photo?: string | undefined } | undefined;
   total: { label: string; amount: string };
   /** What is paid now and later. */
   lines?: { label: string; amount: string }[];
   /** For example the cancellation rule */
   note?: string;
   /** The button */
-  children: ReactNode;
+  children?: ReactNode;
 }
 
-export function BookingSummary({
-  time,
-  day,
-  service,
-  staff,
-  total,
-  lines = [],
-  note,
-  children,
-}: BookingSummaryProps) {
+export function BookingSummary(props: BookingSummaryProps) {
+  const { time, day, service, staff, total, lines = [], note, children } = props;
   return (
     <section
       aria-label="Booking summary"
       className="overflow-hidden rounded-panel bg-surface-container-lowest"
     >
       <div className="flex flex-col gap-gutter-md bg-primary p-panel-pad text-on-primary">
-        <p className="text-display-lg tabular-nums">{time}</p>
+        <p className="text-display-lg tabular-nums">{time ?? 'Pick a time'}</p>
         <div className="flex flex-col gap-1">
-          <p className="text-body-strong">{day}</p>
+          {day && <p className="text-body-strong">{day}</p>}
           <p className="text-headline-md wrap-anywhere">{service}</p>
         </div>
-        <div className="flex items-center gap-gutter-md pt-1">
-          <Avatar name={staff.name} src={staff.photo} />
-          <p className="text-body-strong wrap-anywhere">{staff.name}</p>
-        </div>
+        {staff ? (
+          <div className="flex items-center gap-gutter-md pt-1">
+            <Avatar name={staff.name} src={staff.photo} />
+            <p className="text-body-strong wrap-anywhere">{staff.name}</p>
+          </div>
+        ) : (
+          <p className="text-body-strong">With anyone available</p>
+        )}
       </div>
       <div className="flex flex-col gap-gutter-lg p-panel-pad">
         <dl className="flex flex-col gap-1.5 tabular-nums">

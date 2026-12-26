@@ -2,6 +2,7 @@ export * from './env.js';
 export * from './api/common.js';
 export * from './api/appointments.js';
 export * from './api/auth.js';
+export * from './api/booking-page.js';
 export * from './api/businesses.js';
 export * from './api/invitations.js';
 export * from './api/members.js';

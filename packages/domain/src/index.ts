@@ -1,6 +1,7 @@
 export { canChange, type AppointmentActor } from './appointment-states.js';
 export * from './appointments.js';
 export { findAvailability, type AvailabilityQuery } from './availability.js';
+export * from './booking-page.js';
 export * from './businesses.js';
 export * from './errors.js';
 export * from './image.js';

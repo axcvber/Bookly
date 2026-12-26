@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { emailSchema } from './common.js';
-import { optional, phoneSchema } from './businesses.js';
+import { currencySchema, optional, phoneSchema } from './businesses.js';
 import { policiesSchema } from './policies.js';
 
 /** What a customer enters to book. */
@@ -14,6 +14,8 @@ export const bookingSchema = z.object({
     email: emailSchema,
     phone: optional(phoneSchema),
   }),
+  /** What the customer saw. Nobody is booked for another price. */
+  price: z.object({ minor: z.int().min(0), currency: currencySchema }),
   /** New for every booking, and the same when the request is sent again. */
   idempotencyKey: z.uuid(),
 });

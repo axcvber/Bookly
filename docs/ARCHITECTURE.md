@@ -350,7 +350,7 @@ All tables have `id`, `created_at` and, except where noted, `tenant_id`.
 | `pending_actions` | session_id, type, payload, expires_at, executed_at |
 | `audit_log` | actor, action, target, data |
 
-- Services and staff are archived, not deleted, because old appointments refer to them. Categories can be deleted; their services stay without one. Who offers what is kept for archived services and staff, so it is back after restoring.
+- Services and staff are archived, not deleted, because old appointments refer to them. The one exception, from step 3.2 on: archived staff who never had an appointment can be deleted. Categories can be deleted; their services stay without one. Who offers what is kept for archived services and staff, so it is back after restoring.
 - Emails are stored in lower case. Manage and invitation tokens are stored only as hashes.
 - Analytics are SQL queries over these tables. Add summary tables only if a measured query is too slow.
 

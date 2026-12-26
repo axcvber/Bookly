@@ -46,7 +46,7 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 **Goal:** correct availability and no double bookings.
 
 - [ ] **3.1 Availability engine.** Pure `packages/scheduling` from §6. Unit tests for breaks, buffers, overrides, notice, midnight and daylight saving. Property tests: no returned slot overlaps a busy range.
-- [ ] **3.2 Appointments schema.** `customers`, `appointments`, `appointment_events`, exclusion constraint in a SQL migration, CI check that the constraint exists. Changing the time zone or currency of a business with bookings needs a rule.
+- [ ] **3.2 Appointments schema.** `customers`, `appointments`, `appointment_events`, exclusion constraint in a SQL migration, CI check that the constraint exists. Changing the time zone or currency of a business with bookings needs a rule. Also *Delete permanently* for archived staff who never had an appointment, for people added by mistake; the database refuses it for everyone else.
 - [ ] **3.3 Booking service.** State machine, holds, expiry, idempotency keys, `SLOT_TAKEN` handling, "any available" assignment.
 - [ ] **3.4 Concurrency tests.** 100 parallel requests for one slot create one booking; the same for reschedules and expiring holds. Diagrams: booking states; two customers and one slot.
 - [ ] **3.5 Public booking page.** Service, staff, date and time, details, confirmation. Mobile first, usable with a keyboard and screen reader. Design: `booking-mobile`, `booking-desktop`.

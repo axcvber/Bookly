@@ -1,6 +1,7 @@
 import {
   invitationListResponseSchema,
   memberListResponseSchema,
+  policiesSchema,
   profileResponseSchema,
   serviceListResponseSchema,
   type BusinessResponse,
@@ -12,6 +13,7 @@ import { formatDate } from '@/lib/format';
 import { getEnv } from '@/lib/server-env';
 import { api, requireBusiness } from '@/lib/auth/session';
 import { teamActions } from './_lib/team';
+import { PoliciesForm } from './_components/policies-form';
 import { ProfileForm } from './_components/profile-form';
 import { Team } from './_components/team';
 
@@ -26,6 +28,7 @@ export default async function SettingsPage() {
     <div className="flex flex-col gap-gutter-lg">
       <PageHeading>Settings</PageHeading>
       <ProfileSection business={business} />
+      <PoliciesSection business={business} />
       <TeamSection business={business} />
     </div>
   );
@@ -48,6 +51,11 @@ async function ProfileSection({ business: { id } }: { business: BusinessResponse
       addressPrefix={`${host}/b/`}
     />
   );
+}
+
+async function PoliciesSection({ business: { id } }: { business: BusinessResponse }) {
+  const policies = await api(`/businesses/${id}/policies`, { response: policiesSchema });
+  return <PoliciesForm key={id} businessId={id} saved={policies} />;
 }
 
 async function TeamSection({ business: { id, role, timezone } }: { business: BusinessResponse }) {

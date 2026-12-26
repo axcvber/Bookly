@@ -365,6 +365,33 @@ describe('rules on the data', () => {
     });
   });
 
+  describe('booking policies', () => {
+    const find = () => migrator.tenant.findUniqueOrThrow({ where: { id: a.tenantId } });
+
+    it('have defaults', async () => {
+      expect(await find()).toMatchObject({
+        ...{ slotIntervalMin: 15, minNoticeMin: 120, maxDaysAhead: 60 },
+        ...{ freeCancellationMin: 1440, customersCanReschedule: true },
+      });
+    });
+
+    it.each([
+      [{ slotIntervalMin: 0 }, /tenants_slot_interval/],
+      [{ slotIntervalMin: 45 }, /tenants_slot_interval/],
+      [{ minNoticeMin: -1 }, /tenants_min_notice/],
+      [{ minNoticeMin: 10_081 }, /tenants_min_notice/],
+      [{ maxDaysAhead: 6 }, /tenants_max_days_ahead/],
+      [{ maxDaysAhead: 366 }, /tenants_max_days_ahead/],
+      [{ freeCancellationMin: -1 }, /tenants_free_cancellation/],
+      [{ freeCancellationMin: 10_081 }, /tenants_free_cancellation/],
+    ])('refuse %j', async (data, error) => {
+      const update = db.withTenant(a.tenantId, (tx) =>
+        tx.tenant.update({ where: { id: a.tenantId }, data }),
+      );
+      await expect(update).rejects.toThrow(error);
+    });
+  });
+
   describe('schedules', () => {
     const staffOf = (tenantId: string) =>
       db.withTenant(tenantId, async (tx) => (await tx.staff.findFirstOrThrow()).id);

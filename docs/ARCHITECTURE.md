@@ -184,7 +184,13 @@ ALTER TABLE app.appointments
 
 ### Booking policies
 
-Set per business: slot interval, minimum notice, maximum days ahead, free-cancellation window, whether customers may reschedule, and whether a late cancellation keeps the deposit. The policy is copied onto each appointment, so later changes do not affect existing bookings.
+Set per business: slot interval, minimum notice, maximum days ahead, free-cancellation window, whether customers may reschedule, and, together with deposits, whether a late cancellation keeps the deposit.
+
+- Start times are counted from the full hour, not from the start of a shift: with 15 minutes, a shift from 09:10 offers 09:15 first.
+- Minimum notice and days ahead apply to customers and the assistant. People of the business can book any time by hand. Days ahead are calendar days in the time zone of the business; today is day 0.
+- Customers can move an appointment as long as cancelling is free. After that they can still cancel until it starts, but not for free. This also applies to someone who books after that limit.
+
+The policy is copied onto each appointment, so later changes do not affect existing bookings.
 
 ## 7. Payments
 
@@ -328,7 +334,7 @@ All tables have `id`, `created_at` and, except where noted, `tenant_id`.
 
 | Table | Key columns |
 | --- | --- |
-| `tenants` (no `tenant_id`) | name, slug, timezone, currency, accent_color, logo_key, cover_key, address, phone, contact_email, policies, reminder_offsets_min, stripe_account_id |
+| `tenants` (no `tenant_id`) | name, slug, timezone, currency, accent_color, logo_key, cover_key, address, phone, contact_email, slot_interval_min, min_notice_min, max_days_ahead, free_cancellation_min, customers_can_reschedule, reminder_offsets_min, stripe_account_id |
 | `memberships` | user_id (foreign key to `auth.users`, deleted with the user), email (copied when joining), role |
 | `invitations` | email, role (admin or staff), token_hash, expires_at, accepted_at |
 | `staff` | name, title, photo_key, membership_id (optional, unique), bookable, position, active |

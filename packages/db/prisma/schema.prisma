@@ -50,6 +50,16 @@ model Tenant {
   logoKey      String? @map("logo_key")
   coverKey     String? @map("cover_key")
 
+  /// Booking policies, for customers and the assistant. Start times are counted
+  /// from the full hour.
+  slotIntervalMin        Int     @default(15) @map("slot_interval_min")
+  minNoticeMin           Int     @default(120) @map("min_notice_min")
+  /// Calendar days of the business. Today is day 0.
+  maxDaysAhead           Int     @default(60) @map("max_days_ahead")
+  /// Until how long before the start customers can cancel for free, or move it
+  freeCancellationMin    Int     @default(1440) @map("free_cancellation_min")
+  customersCanReschedule Boolean @default(true) @map("customers_can_reschedule")
+
   memberships       Membership[]
   invitations       Invitation[]
   serviceCategories ServiceCategory[]
@@ -169,9 +179,9 @@ model Staff {
   /// False means archived.
   active       Boolean  @default(true)
 
-  tenant     Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenant     Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   /// The database clears only membership_id, see the migration.
-  membership Membership?    @relation(fields: [tenantId, membershipId], references: [tenantId, id], onDelete: SetNull, onUpdate: NoAction)
+  membership Membership?        @relation(fields: [tenantId, membershipId], references: [tenantId, id], onDelete: SetNull, onUpdate: NoAction)
   services   StaffService[]
   hours      WorkingHours[]
   overrides  ScheduleOverride[]

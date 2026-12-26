@@ -150,6 +150,14 @@ const access: Record<
       ...{ accentColor: null, address: null, phone: null, contactEmail: null },
     },
   },
+  'GET /policies': { owner: 200, admin: 200, staff: 403 },
+  'PUT /policies': {
+    ...{ owner: 200, admin: 200, staff: 403 },
+    body: {
+      ...{ slotIntervalMin: 30, minNoticeMin: 0, maxDaysAhead: 30 },
+      ...{ freeCancellationMin: 0, customersCanReschedule: false },
+    },
+  },
   'PUT /images/{kind}': {
     ...{ owner: 200, admin: 200, staff: 403 },
     path: () => '/images/logo',

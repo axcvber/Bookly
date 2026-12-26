@@ -34,7 +34,7 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 - [x] **2.2 Services.** Create, edit, archive, categories, own order, prices in minor units, durations, buffers. When the currency changes, prices keep their numbers. The payment mode comes in 5.3.
 - [x] **2.3 Staff.** Profiles, photo (R2), optional login, assigned services.
 - [x] **2.4 Schedules.** Weekly hours with breaks, date overrides, time off, business holidays. Design: `schedule-desktop`.
-- [ ] **2.5 Policies.** Slot interval, minimum notice, maximum days ahead, cancellation and reschedule rules.
+- [x] **2.5 Policies.** Slot interval, minimum notice, maximum days ahead, cancellation and reschedule rules.
 - [ ] **2.6 Seed data.** A demo business with staff, services, schedules and past bookings. Add bookings when the table exists in 3.2.
 
 **Gate:** an owner can enter everything needed to take bookings.
@@ -79,7 +79,7 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 
 - [ ] **5.1 Webhook base.** Separate endpoints for Connect and Billing, signature checks, `stripe_events`, idempotent jobs.
 - [ ] **5.2 Connect onboarding.** Connect a test account, show its status, block paid services until it is ready.
-- [ ] **5.3 Paid bookings.** Payment mode and deposit per service (new columns and form fields). Deposit and full payment, hold countdown, confirmation by webhook only. Diagram: paid booking flow.
+- [ ] **5.3 Paid bookings.** Payment mode and deposit per service (new columns and form fields). A booking policy for whether a late cancellation keeps the deposit. Deposit and full payment, hold countdown, confirmation by webhook only. Diagram: paid booking flow.
 - [ ] **5.4 Failure cases.** Failed payment, abandoned payment, late payment, duplicate and out-of-order events.
 - [ ] **5.5 Refunds.** Policy-based and manual refunds, with emails.
 - [ ] **5.6 Subscriptions.** Free, Pro and Business. Checkout, Customer Portal, switching between paid plans, failed renewals, cancellation.

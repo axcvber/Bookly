@@ -5,7 +5,7 @@ import type { ProfileResponse } from '@bookly/shared';
 import { BusinessHeader } from '@/components/booking/business-header';
 import { ImageUpload } from '@/components/business/image-upload';
 import { CurrencyField, TimezoneField } from '@/components/business/region-fields';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import { ColorPicker } from '@/components/ui/color-picker';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Field } from '@/components/ui/field';
@@ -15,6 +15,7 @@ import { Panel } from '@/components/ui/panel';
 import { accentTokens } from '@/lib/theme/accent';
 import { accentPresets, DEFAULT_ACCENT, isAccent } from '@/lib/theme/accent-presets';
 import { removeImage, saveImage, updateProfile } from '../_lib/profile-actions';
+import { SaveRow } from './save-row';
 
 interface ProfileFormProps {
   profile: ProfileResponse;
@@ -72,15 +73,11 @@ export function ProfileForm({
         hidden={{ businessId: profile.id }}
         className="gap-section"
         footer={
-          <div className="flex flex-wrap items-center gap-gutter-md">
-            <Button ref={saveButton} type="submit" pendingLabel={isPending && 'Saving…'}>
-              Save profile
-            </Button>
-            <p role="status" className="text-label-lg text-on-surface-variant">
-              {state.fields && !isPending && !isChanged && 'Not saved. Check the marked fields.'}
-              {state.isSaved && !isPending && !isChanged && 'Saved'}
-            </p>
-          </div>
+          <SaveRow
+            label="Save profile"
+            buttonRef={saveButton}
+            {...{ state, isPending, isChanged }}
+          />
         }
       >
         <div className="grid items-start gap-section lg:grid-cols-2">

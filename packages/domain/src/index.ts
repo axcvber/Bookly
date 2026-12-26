@@ -3,6 +3,7 @@ export * from './errors.js';
 export * from './image.js';
 export * from './invitations.js';
 export * from './members.js';
+export * from './policies.js';
 export * from './profile.js';
 export * from './schedules.js';
 export * from './service-categories.js';

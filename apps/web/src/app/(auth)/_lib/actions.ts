@@ -1,6 +1,12 @@
 'use server';
 
-import { emailSchema, newPasswordSchema, signInSchema, signUpSchema } from '@bookly/shared';
+import {
+  DEMO_EMAIL_DOMAIN,
+  emailSchema,
+  newPasswordSchema,
+  signInSchema,
+  signUpSchema,
+} from '@bookly/shared';
 import { redirect } from 'next/navigation';
 import { errorMessage } from '@/lib/api/error-messages';
 import { fieldErrors, NEW_PASSWORD_HINT, text, type FormState } from '@/lib/forms/form-state';
@@ -84,6 +90,8 @@ export async function requestPasswordReset(
   const input = signInSchema.pick({ email: true }).safeParse(values);
   if (!input.success) return { fields: fieldErrors(input.error), values };
   const { email } = input.data;
+  // The same answer as for everyone, but nothing is sent.
+  if (email.endsWith(`@${DEMO_EMAIL_DOMAIN}`)) return { sentTo: email };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(email);

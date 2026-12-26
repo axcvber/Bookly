@@ -1,0 +1,187 @@
+import { readFile } from 'node:fs/promises';
+import type { Database } from '@bookly/db';
+import {
+  acceptInvitation,
+  addTimeOff,
+  checkImage,
+  createBusiness,
+  createService,
+  createServiceCategory,
+  createStaff,
+  decideTimeOff,
+  inviteMember,
+  listMembers,
+  newImageKey,
+  saveHoliday,
+  setImage,
+  setOverride,
+  setServiceActive,
+  setStaffPhoto,
+  setWeeklyHours,
+  updateProfile,
+  type VerifiedUser,
+} from '@bookly/domain';
+import { addDays, dateIn, weekdayOf, type WeeklyShift } from '@bookly/shared';
+import type { FilesService } from '../files/files.service.js';
+
+export type DemoRole = 'owner' | 'admin' | 'staff';
+
+const photos = new URL('../../assets/demo/', import.meta.url);
+
+const at = (hours: number, minutes = 0) => hours * 60 + minutes;
+const day = (weekday: number, startMin: number, endMin: number): WeeklyShift => ({
+  ...{ weekday, startMin, endMin },
+});
+/** Two times with a break in between. */
+const split = (weekday: number, start: number, from: number, to: number, end: number) => [
+  day(weekday, start, from),
+  day(weekday, to, end),
+];
+
+const wholeDays = { startMin: null, endMin: null };
+
+/**
+ * What someone sees who tries Bookly: the business of the design. It is built with
+ * the same functions as a real one, so all rules apply to it. Every new feature
+ * adds its own data here.
+ */
+export async function createSampleBusiness(
+  { db, files }: { db: Database; files: FilesService },
+  { id, people, now }: { id: string; people: Record<DemoRole, VerifiedUser>; now: Date },
+): Promise<void> {
+  const currency = 'EUR';
+  const timezone = 'Europe/Copenhagen';
+  const business = await createBusiness(
+    db,
+    people.owner,
+    { name: 'Atelier Nord', timezone, currency },
+    id,
+  );
+  const actor = { tenantId: id, userId: people.owner.id };
+  const moment = { ...actor, now };
+
+  const saveImage = async (
+    photo: string,
+    kind: 'cover' | 'staff',
+    commit: (key: string) => Promise<{ unusedKey: string | null }>,
+  ) => {
+    const body = await readFile(new URL(`${photo}.jpg`, photos));
+    const image = checkImage(body);
+    const key = newImageKey(id, kind, image);
+    await files.replace({ key, body, type: image.type }, () => commit(key));
+  };
+
+  for (const role of ['admin', 'staff'] as const) {
+    const { token } = await inviteMember(db, moment, { email: people[role].email, role });
+    await acceptInvitation(db, { user: people[role], token, now });
+  }
+  await updateProfile(db, actor, {
+    ...{ name: business.name, slug: business.slug, timezone, currency, accentColor: null },
+    ...{ address: 'Bredgade 42, København', phone: '+45 12 34 56 78', contactEmail: null },
+  });
+  await saveImage('studio', 'cover', (key) => setImage(db, actor, 'cover', key));
+
+  const hair = await createServiceCategory(db, actor, 'Hair');
+  const care = await createServiceCategory(db, actor, 'Treatments');
+  const service = async (
+    category: { id: string },
+    name: string,
+    description: string,
+    { minutes, buffer = 0, price }: { minutes: number; buffer?: number; price: number },
+  ) => {
+    const created = await createService(db, actor, {
+      ...{ name, description, categoryId: category.id, durationMin: minutes },
+      ...{ bufferBeforeMin: 0, bufferAfterMin: buffer, priceMinor: price * 100, currency },
+    });
+    return created.id;
+  };
+  const haircut = await service(hair, 'Architectural haircut', 'With a wash and a blow-dry.', {
+    ...{ minutes: 45, buffer: 15, price: 85 },
+  });
+  const scissorCut = await service(hair, 'Scissor cut', 'A classic cut without clippers.', {
+    ...{ minutes: 45, price: 70 },
+  });
+  const trim = await service(hair, 'Fringe and neck trim', 'To stay in shape between two cuts.', {
+    ...{ minutes: 30, price: 45 },
+  });
+  const balayage = await service(hair, 'Balayage & gloss', 'Soft highlights, painted by hand.', {
+    ...{ minutes: 60, buffer: 15, price: 145 },
+  });
+  const scalp = await service(care, 'Scalp therapy', 'A massage and a mask for a calm scalp.', {
+    ...{ minutes: 60, buffer: 15, price: 110 },
+  });
+  const perm = await service(hair, 'Perm', 'We no longer offer it.', { minutes: 90, price: 120 });
+  await setServiceActive(db, actor, perm, false);
+
+  const members = await listMembers(db, actor);
+  const login = members.find(({ role }) => role === 'staff')?.id ?? null;
+  const person = async (
+    { name, title, photo }: { name: string; title: string; photo: string },
+    serviceIds: string[],
+    hours: WeeklyShift[],
+    membershipId: string | null = null,
+  ) => {
+    const staff = await createStaff(db, actor, { name, title, serviceIds, membershipId });
+    await setWeeklyHours(db, actor, staff.id, hours);
+    await saveImage(photo, 'staff', (key) => setStaffPhoto(db, actor, staff.id, key));
+    return staff.id;
+  };
+  const maren = await person(
+    { name: 'Maren Lindholm', title: 'Senior stylist', photo: 'maren' },
+    [haircut, trim, balayage, scalp],
+    [
+      ...[1, 2, 3].flatMap((weekday) => split(weekday, at(9), at(12, 30), at(13, 15), at(18))),
+      ...split(4, at(10), at(13, 30), at(14, 15), at(19, 30)),
+      ...split(5, at(9), at(12, 30), at(13, 15), at(17, 30)),
+      ...split(6, at(9, 30), at(12, 30), at(13), at(15, 30)),
+    ],
+    login,
+  );
+  const soren = await person(
+    { name: 'Soren Kjær', title: 'Stylist', photo: 'soren' },
+    [haircut, scissorCut, trim, scalp],
+    [2, 3, 4, 5, 6].flatMap((weekday) => split(weekday, at(10), at(13), at(13, 45), at(18))),
+  );
+  await person(
+    { name: 'Nadia Rahimi', title: 'Colourist', photo: 'nadia' },
+    [haircut, balayage],
+    [1, 2, 3, 4, 5].flatMap((weekday) => split(weekday, at(9), at(12), at(12, 45), at(17))),
+  );
+  await person(
+    { name: 'Ida Holm', title: 'Scalp therapist', photo: 'ida' },
+    [scalp],
+    [1, 3, 5].map((weekday) => day(weekday, at(9), at(15))),
+  );
+
+  const today = dateIn(timezone, now);
+  /** The first such weekday that is at least this many days away. */
+  const next = (weekday: number, days: number) => {
+    const from = addDays(today, days);
+    return addDays(from, (weekday - weekdayOf(from) + 7) % 7);
+  };
+  await setOverride(db, moment, maren, {
+    date: next(4, 7),
+    shifts: [{ startMin: at(9), endMin: at(13) }],
+  });
+  const holiday = next(2, 14);
+  await addTimeOff(db, moment, soren, {
+    ...{ startsOn: holiday, endsOn: addDays(holiday, 2), ...wholeDays, reason: 'Holiday' },
+  });
+
+  // What Maren asked for herself: one is approved, one still waits.
+  const byMaren = { tenantId: id, userId: people.staff.id, now };
+  const course = next(5, 21);
+  const approved = await addTimeOff(db, byMaren, maren, {
+    ...{ startsOn: course, endsOn: course, ...wholeDays, reason: 'Course' },
+  });
+  await decideTimeOff(db, actor, approved.id, 'approved');
+  const visit = next(3, 5);
+  await addTimeOff(db, byMaren, maren, {
+    ...{ startsOn: visit, endsOn: visit, startMin: at(14), endMin: at(16) },
+    reason: 'Appointment',
+  });
+  const teamDay = next(1, 28);
+  await saveHoliday(db, moment, null, {
+    ...{ startsOn: teamDay, endsOn: teamDay, ...wholeDays, reason: 'Team day' },
+  });
+}

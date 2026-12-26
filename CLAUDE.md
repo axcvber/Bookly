@@ -78,6 +78,7 @@ Check the official docs for the installed version of Prisma, Supabase, Stripe, A
 - `pnpm files:check` – prove that a storage works with our code
 - `pnpm db:setup` – create the database roles and the bucket for images; `pnpm db:migrate` – apply migrations. Tests need both, and running services
 - `pnpm db:new-migration <name>` – draft a migration, then add RLS, grants and checks by hand. Never run `prisma migrate dev` or `migrate reset`: they try to reset Supabase's `auth` schema
+- `pnpm demo issue "<name>" [--days 7]`, `pnpm demo list`, `pnpm demo revoke "<name>"` – a sample business with an owner, admin and staff account, printed once. On the server see `infra/dokploy/README.md`. New features add their data to `apps/api/src/demos/sample-business.ts`. Only `apps/api/src/demos` may import `@bookly/db/admin`, which bypasses RLS
 - `pnpm e2e` – Playwright in `apps/web/e2e`, with its own web app and API on ports 3100 and 3101, so it can run next to `pnpm dev`. Needs running services
 - `pnpm e2e:build` – the same tests, without `/dev/components`, against a production build
 - `pnpm dev`, `pnpm build`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm format`
@@ -85,7 +86,6 @@ Check the official docs for the installed version of Prisma, Supabase, Stripe, A
 Not created yet:
 
 - `pnpm eval` – assistant evals
-- `pnpm db:seed`
 
 ## Working style
 

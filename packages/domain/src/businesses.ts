@@ -19,11 +19,12 @@ export async function createBusiness(
   db: Database,
   user: VerifiedUser,
   input: CreateBusinessInput,
+  /** Must be new. */
+  id: string = randomUUID(),
 ): Promise<Business> {
   const base = slugify(input.name);
 
   for (let attempt = 1; ; attempt++) {
-    const id = randomUUID();
     const slug = attempt === 1 ? base : `${base}-${randomBytes(3).toString('hex')}`;
     try {
       return await db.withTenant(id, async (tx) => {
@@ -43,7 +44,7 @@ export async function createBusiness(
         return { id, name, slug, timezone, currency, logoKey: null, role: 'owner' };
       });
     } catch (error) {
-      // Only the slug can clash, because every ID here is new. RLS hides other
+      // Only the slug can clash, because the ID is new. RLS hides other
       // businesses, so trying is the only way to find out.
       if (!isUniqueViolation(error) || attempt === SLUG_ATTEMPTS) throw error;
     }

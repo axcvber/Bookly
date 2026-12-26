@@ -20,6 +20,7 @@
     "services:down": "docker compose -f infra/local/compose.yml --profile studio down",
     "services:check": "node --env-file=infra/local/.env scripts/check-services.ts",
     "files:check": "turbo run build --filter=@bookly/api --output-logs=errors-only && node apps/api/scripts/check-files.mjs",
+    "demo": "turbo run build --filter=@bookly/api --output-logs=errors-only && node --env-file=.env --env-file=infra/local/.env apps/api/dist/demos/cli.js",
     "db:setup": "node --env-file=infra/local/.env scripts/setup-database.ts",
     "db:migrate": "node scripts/migrate.ts",
     "db:new-migration": "node scripts/new-migration.ts",

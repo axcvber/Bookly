@@ -27,7 +27,7 @@ Bookly is a multi-tenant booking platform for service businesses (salons, clinic
 | Notifications | Confirmation, reminder, reschedule, cancellation and refund emails, with a calendar file |
 | Analytics | Bookings, revenue, popular services, cancellation and no-show rate, staff utilisation, CSV export |
 | AI | Booking assistant, business setup assistant and owner insights chat |
-| Demo business | Sample data that resets every night. Each visitor gets their own demo business and credentials, which can be revoked, and signs in like everyone else |
+| Demos | A command issues a sample business with an owner, admin and staff account for each visitor, who signs in like everyone else. It ends after some days or when revoked, and is then deleted completely |
 
 ### Simplified on purpose
 
@@ -84,7 +84,7 @@ Dokploy / Traefik (TLS) on the VPS
 ```
 apps/web              public booking page and dashboard
 apps/api              HTTP API, Stripe webhooks, AI assistant endpoint
-apps/worker           notifications, hold expiry, Stripe events, demo reset
+apps/worker           notifications, hold expiry, Stripe events
 packages/scheduling   pure availability engine: no database, no clock, no I/O
 packages/domain       booking, payment, notification and plan services used by api and worker
 packages/db           Prisma schema, SQL migrations, RLS policies, tenant transaction helper
@@ -102,6 +102,7 @@ packages/evals        assistant eval suite
 - `withTenant(tenantId, fn)` opens a transaction, calls `set_config('app.tenant_id', ..., true)` and passes the transaction client to `fn`. It is the only way to reach tenant tables, and it cannot be nested.
 - Foreign keys between tenant tables include `tenant_id`, because foreign key checks ignore RLS. For example, `(tenant_id, staff_id)` references `staff(tenant_id, id)`.
 - A few lookups happen before the tenant is known: slug to tenant, user to memberships, invitation token to invitation, manage token to appointment, Stripe account to tenant, due notifications and expired holds. Each is a narrow `SECURITY DEFINER` function with a fixed `search_path` that returns only IDs and routing data.
+- Demos are the one thing that needs more: deleting businesses and accounts. Only the `bookly-demos` container has the password of `bookly_migrator` and the secret of Supabase Auth for that. It is not reachable from outside, and `bookly_app` cannot read the `demos` table.
 
 | Role | Can do |
 | --- | --- |
@@ -355,6 +356,7 @@ All tables have `id`, `created_at` and, except where noted, `tenant_id`.
 | `assistant_sessions`, `assistant_messages` | kind (booking, setup, insights), user_id or verified_customer_id, role, content, tokens, cost |
 | `pending_actions` | session_id, type, payload, expires_at, executed_at |
 | `audit_log` | actor, action, target, data |
+| `demos` (operator only) | name, tenant_id, user_ids, expires_at |
 
 - Services and staff are archived, not deleted, because old appointments refer to them. The one exception, from step 3.2 on: archived staff who never had an appointment can be deleted. Categories can be deleted; their services stay without one. Who offers what is kept for archived services and staff, so it is back after restoring.
 - Emails are stored in lower case. Manage and invitation tokens are stored only as hashes.

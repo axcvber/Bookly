@@ -44,6 +44,20 @@ One Compose app with everything Bookly needs. After CI passes on `main`, `.githu
 
 5. Add the same values, without `S3_REGION`, to the Environment tab in Dokploy.
 
+## Demos
+
+A demo is a sample business with an account for the owner, an admin and a staff member. Run the commands in a terminal of the server:
+
+```sh
+docker exec -it $(docker ps -qf name=bookly-demos) node dist/demos/cli.js issue "Jane Doe"
+docker exec -it $(docker ps -qf name=bookly-demos) node dist/demos/cli.js list
+docker exec -it $(docker ps -qf name=bookly-demos) node dist/demos/cli.js revoke "Jane Doe"
+```
+
+- `issue` prints the address, emails and passwords once. They are not stored, so copy them right away. If they are lost, revoke the demo and issue a new one.
+- A demo ends after 7 days, or after `--days 30`, up to 90. It is then deleted within an hour, with its business, images and accounts. `revoke` does the same at once.
+- The addresses of the accounts do not exist, so no email reaches them.
+
 ## Going back to an older version
 
 Add `IMAGE_TAG=sha-<first 7 characters of the commit>` to the Environment tab and deploy. Migrations always work with the previous version, so the database stays as it is. Remove the line afterwards: while it is there, new pushes do not change the apps.

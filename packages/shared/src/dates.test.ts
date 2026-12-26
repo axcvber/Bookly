@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { countDays, dateIn } from './dates.js';
+import { addDays, countDays, dateIn, weekdayOf } from './dates.js';
 
 it.each([
   ['Pacific/Kiritimati', '2026-12-31T10:00:00Z', '2027-01-01'],
@@ -18,4 +18,20 @@ it.each([
   ['2028-02-28', '2028-03-01', 3],
 ])('counts the days from %s to %s', (first, last, days) => {
   expect(countDays(first, last)).toBe(days);
+});
+
+it.each([
+  ['2026-12-28', 5, '2027-01-02'],
+  ['2027-03-27', 2, '2027-03-29'],
+  ['2026-12-28', 0, '2026-12-28'],
+])('adds to %s %i days', (date, days, expected) => {
+  expect(addDays(date, days)).toBe(expected);
+});
+
+it.each([
+  ['2026-12-27', 7],
+  ['2026-12-28', 1],
+  ['2027-01-02', 6],
+])('knows the weekday of %s', (date, weekday) => {
+  expect(weekdayOf(date)).toBe(weekday);
 });

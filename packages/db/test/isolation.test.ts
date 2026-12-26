@@ -455,6 +455,21 @@ describe('rules on the data', () => {
     });
   });
 
+  it('keeps demos away from the apps', async () => {
+    const data = { name: 'x', tenantId: a.tenantId, userIds: [], expiresAt: tomorrow() };
+    const attempts = [
+      (tx: TenantTx) => tx.demo.findMany(),
+      (tx: TenantTx) => tx.demo.create({ data }),
+      (tx: TenantTx) => tx.demo.updateMany({ data }),
+      (tx: TenantTx) => tx.demo.deleteMany(),
+    ];
+    for (const attempt of attempts) {
+      await expect(db.withTenant<unknown>(a.tenantId, attempt)).rejects.toThrow(
+        /permission denied/,
+      );
+    }
+  });
+
   it('never deletes staff', async () => {
     const remove = db.withTenant(a.tenantId, (tx) => tx.staff.deleteMany());
     await expect(remove).rejects.toThrow(/permission denied/);

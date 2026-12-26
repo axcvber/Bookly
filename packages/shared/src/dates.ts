@@ -11,8 +11,20 @@ export function dateIn(timeZone: string, moment: Date): string {
   return `${part('year')}-${part('month')}-${part('day')}`;
 }
 
+const DAY = 86_400_000;
+
+/** The date this many days later. */
+export function addDays(date: string, days: number): string {
+  return new Date(Date.parse(date) + days * DAY).toISOString().slice(0, 10);
+}
+
+/** 1 is Monday, 7 is Sunday. */
+export function weekdayOf(date: string): number {
+  return new Date(date).getUTCDay() || 7;
+}
+
 /** How many days, with the first and the last one. */
 export function countDays(first: string, last: string): number {
   // Both at midnight in UTC, where every day has 24 hours.
-  return (Date.parse(last) - Date.parse(first)) / 86_400_000 + 1;
+  return (Date.parse(last) - Date.parse(first)) / DAY + 1;
 }

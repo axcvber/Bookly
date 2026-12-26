@@ -8,3 +8,9 @@ export const signUpSchema = z.object({ email: emailSchema, password: newPassword
 
 /** Any password, so that a wrong one gets the same answer whatever its length. */
 export const signInSchema = z.object({ email: emailSchema, password: z.string().min(1) });
+
+/**
+ * Accounts of a demo end in this. Nobody can own a domain that ends in .example,
+ * so an email to them always bounces, which harms the address we send from.
+ */
+export const DEMO_EMAIL_DOMAIN = 'demo.example';

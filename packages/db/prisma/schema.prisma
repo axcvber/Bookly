@@ -277,6 +277,23 @@ model TimeOff {
   @@schema("app")
 }
 
+/// A sample business that someone may try, with an account for each role. Only
+/// bookly_migrator can use it: it is about running Bookly, not data of a business.
+model Demo {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  /// Who it is for
+  name      String   @unique
+  /// No foreign keys: it is written before the business and accounts exist, so that
+  /// everything can be found and deleted, whatever happens in between.
+  tenantId  String   @map("tenant_id") @db.Uuid
+  userIds   String[] @map("user_ids") @db.Uuid
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+
+  @@map("demos")
+  @@schema("app")
+}
+
 /// Append-only: bookly_app may add and read entries, not change or delete them.
 model AuditLogEntry {
   id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid

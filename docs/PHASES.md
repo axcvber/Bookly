@@ -35,7 +35,7 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 - [x] **2.3 Staff.** Profiles, photo (R2), optional login, assigned services.
 - [x] **2.4 Schedules.** Weekly hours with breaks, date overrides, time off, business holidays. Design: `schedule-desktop`.
 - [x] **2.5 Policies.** Slot interval, minimum notice, maximum days ahead, cancellation and reschedule rules.
-- [ ] **2.6 Seed data.** A demo business with staff, services, schedules and past bookings. Add bookings when the table exists in 3.2.
+- [x] **2.6 Demos.** A command, on the server and locally, that issues a sample business with staff, services and schedules and an account for each role, lists them and revokes them. Expired ones are deleted every hour. Every later step adds its own data, starting with bookings in 3.2.
 
 **Gate:** an owner can enter everything needed to take bookings.
 
@@ -115,7 +115,7 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 - [ ] **7.2 Security review.** Headers, permissions, secrets, dependency audit, attempts to cross tenants and roles.
 - [ ] **7.3 Load test.** k6 on availability and booking; record p50 and p95 on the VPS.
 - [ ] **7.4 End-to-end tests.** Playwright for the flows in §12.
-- [ ] **7.5 Public demo.** A separate demo business and credentials for each visitor, who signs in the normal way, with no bypass. Access can be revoked. Public booking page, Stripe test card hint, no emails to unverified addresses, nightly reset.
+- [ ] **7.5 Public demo.** An access code in front of the whole app, on top of the login, which the demo command from 2.6 issues and revokes with each demo; also codes without a demo. Decide whether the public booking page needs one. Stripe test card hint, no emails to unverified addresses.
 - [ ] **7.6 Landing page.** Product summary, pricing, how to get a demo account.
 - [ ] **7.7 Diagrams.** Check that the Excalidraw diagrams from earlier steps still match the app. Sources (`.excalidraw`) and SVGs are in `docs/diagrams/`.
 - [ ] **7.8 README and video.** Problem, architecture, how double booking is prevented, test and eval results, trade-offs, known limits, short walkthrough video.

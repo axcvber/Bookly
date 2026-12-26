@@ -8,5 +8,6 @@ export * from './profile.js';
 export * from './schedules.js';
 export * from './service-categories.js';
 export * from './services.js';
+export { slugify } from './slug.js';
 export * from './staff.js';
 export * from './time-off.js';

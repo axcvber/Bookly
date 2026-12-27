@@ -27,6 +27,7 @@ const messages: Record<string, string> = {
   TIME_OFF_NOT_FOUND: 'This entry does not exist any more.',
   TIME_OFF_DECIDED: 'This request was already decided.',
   DATE_IN_PAST: 'This date is already over. Choose today or a later one.',
+  TIME_IN_PAST: 'This time is already over. Choose a later one.',
   STAFF_NOT_ARCHIVED: 'Someone restored this person. Archive them again before deleting them.',
   STAFF_HAS_APPOINTMENTS: 'This person has appointments now, so they can only stay archived.',
   HAS_UPCOMING_APPOINTMENTS:
@@ -37,6 +38,9 @@ const messages: Record<string, string> = {
   APPOINTMENT_NOT_FOUND: 'This appointment does not exist any more.',
   APPOINTMENT_NOT_CHANGEABLE:
     'This is no longer possible. Look at what the page says now, or contact the business.',
+  OUTSIDE_WORKING_TIME: 'This is outside the working time.',
+  TIME_DOES_NOT_EXIST: 'The clocks go forward on this day and skip this time. Choose another one.',
+  CUSTOMER_NOT_FOUND: 'This customer does not exist any more. Enter the details again.',
   TOO_MANY_BOOKINGS:
     'There are already several open bookings with this email address. Contact the business to book more.',
   ONLINE_BOOKING_OFF: 'This business does not take online bookings right now.',

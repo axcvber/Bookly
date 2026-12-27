@@ -8,6 +8,8 @@ export * from './errors.js';
 export * from './image.js';
 export * from './invitations.js';
 export * from './manage.js';
+export * from './manual-bookings.js';
+export * from './customer-search.js';
 export { hashManageToken, manageToken } from './manage-token.js';
 export * from './members.js';
 export * from './policies.js';

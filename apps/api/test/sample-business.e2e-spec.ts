@@ -67,7 +67,9 @@ it.each(['2098-12-28', '2098-12-31', '2099-01-04'])(
     const isSunday = weekdayOf(date) === 7;
     expect(count('completed') + count('confirmed')).toBe(isSunday ? 15 : 19);
     expect(count('cancelled')).toBe(isSunday ? 2 : 3);
-    expect(appointments).toHaveLength(isSunday ? 17 : 22);
+    // One did not come, and one was booked by phone.
+    expect(count('no_show')).toBe(1);
+    expect(appointments).toHaveLength(isSunday ? 18 : 23);
     const todays = appointments.filter(
       ({ startsAt }) => dateIn('Europe/Copenhagen', startsAt) === date,
     );
@@ -77,7 +79,7 @@ it.each(['2098-12-28', '2098-12-31', '2099-01-04'])(
       if (status === 'confirmed') expect(endsAt.getTime()).toBeGreaterThan(now.getTime());
     }
     // Most of them came more than once.
-    expect(new Set(appointments.map((row) => row.customerId)).size).toBe(9);
+    expect(new Set(appointments.map((row) => row.customerId)).size).toBe(10);
 
     // The test database forgets the business, but not the storage its files.
     for (const url of images)

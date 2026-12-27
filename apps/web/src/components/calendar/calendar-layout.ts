@@ -9,6 +9,8 @@ export interface TimeSpan {
 export interface CalendarEntry extends TimeSpan {
   id: string;
   isCancelled: boolean;
+  /** Its time is free again, but it keeps its look until someone else needs it. */
+  isNoShow?: boolean;
   bufferBeforeMinutes?: number;
   bufferMinutes?: number;
 }
@@ -27,17 +29,26 @@ export function hoursBetween(dayStart: number, dayEnd: number): number[] {
   return Array.from({ length: Math.floor((dayEnd - first) / 60) + 1 }, (_, i) => first + i * 60);
 }
 
+const takenBy = (entry: CalendarEntry): TimeSpan => ({
+  start: entry.start - (entry.bufferBeforeMinutes ?? 0),
+  end: entry.end + (entry.bufferMinutes ?? 0),
+});
+
 const overlaps = (a: TimeSpan, b: TimeSpan) => a.start < b.end && b.start < a.end;
 
 /**
  * A cancelled appointment stays readable while its time is free. As soon as a
  * new appointment, its buffer or time off needs that time, it shrinks to a
- * narrow strip and the other one gets the rest of the width. Cancelled ones that
- * overlap each other are shown as one.
+ * narrow strip and the other one gets the rest of the width. So does a no-show. Those
+ * that overlap each other are shown as one.
  */
 export function arrangeColumn<T extends CalendarEntry>(entries: T[], timeOff: TimeSpan[] = []) {
+  const present = entries.filter((entry) => !entry.isCancelled && !entry.isNoShow).map(takenBy);
+  const isGone = (entry: T) =>
+    entry.isCancelled ||
+    (entry.isNoShow === true && present.some((taken) => overlaps(taken, entry)));
   const groups: (TimeSpan & { entries: T[] })[] = [];
-  for (const entry of entries.filter((e) => e.isCancelled).sort((a, b) => a.start - b.start)) {
+  for (const entry of entries.filter(isGone).sort((a, b) => a.start - b.start)) {
     const last = groups.at(-1);
     if (last && overlaps(last, entry)) {
       last.end = Math.max(last.end, entry.end);
@@ -47,14 +58,8 @@ export function arrangeColumn<T extends CalendarEntry>(entries: T[], timeOff: Ti
     }
   }
   const active = entries
-    .filter((entry) => !entry.isCancelled)
-    .map((entry) => ({
-      entry,
-      taken: {
-        start: entry.start - (entry.bufferBeforeMinutes ?? 0),
-        end: entry.end + (entry.bufferMinutes ?? 0),
-      },
-    }));
+    .filter((entry) => !isGone(entry))
+    .map((entry) => ({ entry, taken: takenBy(entry) }));
   const busy = [...active.map(({ taken }) => taken), ...timeOff];
   return {
     blocks: active.map(({ entry, taken }) => ({

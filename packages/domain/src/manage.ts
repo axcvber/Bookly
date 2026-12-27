@@ -15,9 +15,9 @@ import {
   customerCanCancel,
   customerCanMove,
   freeUntil,
-  lengthOf,
   rescheduleAppointment,
 } from './appointments.js';
+import { lengthOf } from './appointment-parts.js';
 import { findBusiness, findCandidates, findFree } from './availability.js';
 import { findTimesOrNext } from './booking-page.js';
 import { DomainError } from './errors.js';

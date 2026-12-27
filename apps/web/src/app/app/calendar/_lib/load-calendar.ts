@@ -1,5 +1,9 @@
 import 'server-only';
-import { calendarResponseSchema, type CalendarResponse } from '@bookly/shared';
+import {
+  bookingChoicesResponseSchema,
+  calendarResponseSchema,
+  type CalendarResponse,
+} from '@bookly/shared';
 import { ApiError } from '@/lib/api/client';
 import { api } from '@/lib/auth/session';
 import { rangeOf, type CalendarPlace } from './place';
@@ -17,6 +21,10 @@ export interface LoadedCalendar extends CalendarDays {
   /** When it was loaded, in milliseconds. */
   now: number;
 }
+
+/** What can be booked by hand, for the form. */
+export const loadChoices = (businessId: string) =>
+  api(`/businesses/${businessId}/appointments/choices`, { response: bookingChoicesResponseSchema });
 
 export async function loadCalendar(
   businessId: string,

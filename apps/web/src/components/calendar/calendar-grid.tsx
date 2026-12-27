@@ -246,6 +246,7 @@ function Column({
     column.appointments.map((appointment) => ({
       ...appointment,
       isCancelled: appointment.status === 'cancelled',
+      isNoShow: appointment.status === 'no_show',
     })),
     column.timeOff,
   );
@@ -319,6 +320,7 @@ function Column({
             isNarrow={isNarrow}
             entries={entries.map((entry) => ({
               time: entry.time ?? formatRange(entry.start, entry.end, locale),
+              status: entry.status,
               customer: entry.customer,
               service: entry.service,
             }))}

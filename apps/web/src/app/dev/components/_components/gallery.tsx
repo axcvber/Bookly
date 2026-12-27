@@ -34,6 +34,7 @@ import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { OverlapDialog } from '@/components/schedule/overlap-dialog';
+import { Combobox } from '@/components/ui/combobox';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { CopyField } from '@/components/ui/copy-field';
 import {
@@ -368,6 +369,27 @@ function ButtonExamples() {
   );
 }
 
+const savedCustomers = [
+  { id: 'signe', label: 'Signe Hald', detail: '+45 28 41 90 12 · signe@example.com' },
+  { id: 'sofie', label: 'Sofie Dalgaard' },
+];
+
+function ComboboxExample(control: { id: string }) {
+  const [value, setValue] = useState('');
+  return (
+    <Combobox
+      {...control}
+      listLabel="Saved customers"
+      value={value}
+      onValueChange={setValue}
+      suggestions={savedCustomers.filter(
+        ({ label }) => value && label.toLowerCase().startsWith(value.toLowerCase()),
+      )}
+      onSelect={({ label }) => setValue(label)}
+    />
+  );
+}
+
 const dayWindow = { startMin: 480, endMin: 1200 };
 const exampleDays: Record<string, DayHours> = {
   Monday: toDayHours([
@@ -483,6 +505,9 @@ function FormExamples() {
               onChange={() => {}}
             />
           )}
+        </Field>
+        <Field label="Customer" description="Suggests “Signe” and “Sofie” after an S.">
+          {(control) => <ComboboxExample {...control} />}
         </Field>
         <Field label="Start">{(control) => <TimeInput {...control} defaultValue="09:00" />}</Field>
         <Field label="Password" description="Use 8 to 72 characters.">

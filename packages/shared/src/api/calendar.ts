@@ -60,6 +60,7 @@ export const calendarResponseSchema = z.object({
       blockedTo: z.string(),
       /** Only while it is held. */
       holdExpiresAt: z.string().nullable(),
+      serviceId: z.uuid(),
       service: z.string(),
       priceMinor: z.int(),
       currency: z.string(),

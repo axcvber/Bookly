@@ -1,10 +1,12 @@
 'use client';
 
 import { useEffect, useOptimistic, useState, useTransition } from 'react';
-import { dateIn, minuteIn } from '@bookly/shared';
+import { dateIn, minuteIn, type BookingChoicesResponse } from '@bookly/shared';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { XIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { AppointmentDetails } from '@/components/calendar/appointment-details';
+import { goneLabel } from '@/components/calendar/appointment-block';
 import { CalendarGrid } from '@/components/calendar/calendar-grid';
 import { Button } from '@/components/ui/button';
 import { Modal, ModalHeader } from '@/components/ui/modal';
@@ -14,10 +16,27 @@ import { useNow } from '@/hooks/use-now';
 import { useRefreshOnReturn } from '@/hooks/use-refresh-on-return';
 import { cn } from '@/lib/cn';
 import type { LoadedCalendar } from '../_lib/load-calendar';
-import { pathOf, type CalendarPlace } from '../_lib/place';
+import { pathOf, rangeOf, type CalendarPlace } from '../_lib/place';
+import { AppointmentButtons } from './appointment-buttons';
+import { AppointmentDialog, type AppointmentPlace } from './appointment-dialog';
 import { titleOf, Toolbar } from './toolbar';
 
-export function Calendar({ calendar }: { calendar: LoadedCalendar }) {
+interface CalendarProps {
+  businessId: string;
+  calendar: LoadedCalendar;
+  choices: BookingChoicesResponse;
+}
+
+export function Calendar(props: CalendarProps) {
+  const [client] = useState(() => new QueryClient());
+  return (
+    <QueryClientProvider client={client}>
+      <CalendarView {...props} />
+    </QueryClientProvider>
+  );
+}
+
+function CalendarView({ businessId, calendar, choices }: CalendarProps) {
   const { place, personId, timezone, today, staff, columns, details, holds } = calendar;
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -47,14 +66,33 @@ export function Calendar({ calendar }: { calendar: LoadedCalendar }) {
     if (expiresAt === undefined) return undefined;
     return `Held, ${Math.max(1, Math.ceil((expiresAt - now) / 60_000))} min`;
   };
+  // A new one, or the ID of the one that moves. The form stays while it fades out.
+  const [form, setForm] = useState<{ moving?: string }>({});
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const openForm = (next: { moving?: string }) => {
+    setForm(next);
+    setIsFormOpen(true);
+  };
+  /** Goes to where it is now, and shows it. */
+  const showSaved = ({ id, date, staffId }: AppointmentPlace) => {
+    const { from, to } = rangeOf(place);
+    const isInView = from <= date && date <= to;
+    const isInColumn = place.view === 'day' || staffId === personId;
+    if (!isInView || !isInColumn) go({ ...place, date, staffId });
+    if (!isWide) return;
+    setSelected([id]);
+    setIsOpen(true);
+  };
   const chosen = selected.flatMap((id) => details[id] ?? []);
-  const title = chosen.length > 1 ? `${chosen.length} cancelled appointments` : 'Appointment';
+  const title = chosen.length > 1 ? goneLabel(chosen.map(({ status }) => status)) : 'Appointment';
   const content = chosen.map((appointment) => (
-    <AppointmentDetails
-      key={appointment.id}
-      appointment={appointment}
-      statusLabel={labelOf(appointment.id)}
-    />
+    <div key={appointment.id} className="flex flex-col gap-gutter-lg">
+      <AppointmentDetails appointment={appointment} statusLabel={labelOf(appointment.id)} />
+      <AppointmentButtons
+        {...{ businessId, appointment, now }}
+        onMove={() => openForm({ moving: appointment.id })}
+      />
+    </div>
   ));
   const isShown = isOpen && chosen.length > 0;
   const close = () => setIsOpen(false);
@@ -62,12 +100,30 @@ export function Calendar({ calendar }: { calendar: LoadedCalendar }) {
     setIsOpen(!isShown || ids.join() !== selected.join());
     setSelected(ids);
   };
+  const moving = form.moving ? details[form.moving] : undefined;
+  // On a phone it opens on top of the modal with the appointment.
+  const dialog = (!form.moving || moving) && (
+    <AppointmentDialog
+      open={isFormOpen}
+      onOpenChange={setIsFormOpen}
+      {...{ businessId, timezone, today, choices }}
+      date={place.date}
+      staffId={place.view === 'week' ? personId : (place.staffId ?? undefined)}
+      {...(moving && { moving })}
+      onSaved={showSaved}
+    />
+  );
   const minute = minuteIn(timezone, new Date(now));
   const hasToday = columns.some(({ isToday }) => isToday);
 
   return (
     <>
-      <Toolbar {...{ today, staff }} place={target} onChange={go} />
+      <Toolbar
+        {...{ today, staff }}
+        place={target}
+        onChange={go}
+        onAdd={choices.services.length > 0 ? () => openForm({}) : undefined}
+      />
       <div className="flex items-start gap-gutter-lg">
         <CalendarGrid
           // Another day or person starts again at the right hour.
@@ -113,7 +169,9 @@ export function Calendar({ calendar }: { calendar: LoadedCalendar }) {
       <Modal open={!isWide && isShown} onOpenChange={(open) => !open && close()}>
         <ModalHeader title={title} />
         {content}
+        {form.moving && dialog}
       </Modal>
+      {(isWide || !form.moving) && dialog}
     </>
   );
 }

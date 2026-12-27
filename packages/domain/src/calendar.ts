@@ -11,6 +11,7 @@ import { findBusiness, findWorkingTime, takesTime } from './availability.js';
 import { fromDay, toDay } from './days.js';
 import { DomainError } from './errors.js';
 import type { ScheduleActor } from './schedules.js';
+import { findViewer } from './viewer.js';
 
 type CalendarStaff = Omit<CalendarResponse['staff'][number], 'photoUrl'> & {
   photoKey: string | null;
@@ -96,19 +97,10 @@ export async function getCalendar(
   });
 }
 
-/** The role is read here again, so nobody can forget it. */
-async function findViewer(tx: TenantTx, { tenantId, userId }: ScheduleActor) {
-  const member = await tx.membership.findFirst({
-    where: { tenantId, userId },
-    include: { staff: { select: { id: true } } },
-  });
-  if (!member) throw new DomainError('BUSINESS_NOT_FOUND', 'This business does not exist.');
-  return { isManager: member.role !== 'staff', own: member.staff?.id };
-}
-
 interface Row {
   id: string;
   staffId: string;
+  serviceId: string;
   status: string;
   startsAt: Date;
   endsAt: Date;
@@ -122,10 +114,10 @@ interface Row {
 }
 
 function toAppointment(row: Row, withEmail: boolean): Calendar['appointments'][number] {
-  const { id, staffId, priceMinor, currency, customer } = row;
+  const { id, staffId, serviceId, priceMinor, currency, customer } = row;
   const status = row.status as Calendar['appointments'][number]['status'];
   return {
-    ...{ id, staffId, status, priceMinor, currency, service: row.service.name },
+    ...{ id, staffId, serviceId, status, priceMinor, currency, service: row.service.name },
     ...{ startsAt: row.startsAt.toISOString(), endsAt: row.endsAt.toISOString() },
     ...{ blockedFrom: row.blockedFrom.toISOString(), blockedTo: row.blockedTo.toISOString() },
     holdExpiresAt: status === 'held' ? (row.holdExpiresAt?.toISOString() ?? null) : null,

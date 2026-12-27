@@ -9,7 +9,7 @@ import { requireBusiness } from '@/lib/auth/session';
 import { loadSetup } from '@/lib/business/load-setup';
 import { Calendar } from './_components/calendar';
 import { SetupCard } from './_components/setup-card';
-import { loadCalendar } from './_lib/load-calendar';
+import { loadCalendar, loadChoices } from './_lib/load-calendar';
 import { readPlace } from './_lib/place';
 
 export const metadata: Metadata = { title: 'Calendar' };
@@ -21,9 +21,10 @@ export default async function CalendarPage({ searchParams }: PageProps<'/app/cal
   const { business } = await requireBusiness();
   const isStaff = business.role === 'staff';
   const place = readPlace(await searchParams, dateIn(business.timezone, new Date()));
-  const [setup, calendar] = await Promise.all([
+  const [setup, calendar, choices] = await Promise.all([
     isStaff ? null : loadSetup(business.id),
     loadCalendar(business.id, place),
+    loadChoices(business.id),
   ]);
   return (
     <div className="flex flex-col gap-gutter-lg">
@@ -31,7 +32,7 @@ export default async function CalendarPage({ searchParams }: PageProps<'/app/cal
       {setup && !setup.isPublished && <SetupCard setup={setup} />}
       {calendar.staff.length > 0 ? (
         // After switching the business, nothing may stay open.
-        <Calendar key={business.id} calendar={calendar} />
+        <Calendar key={business.id} businessId={business.id} {...{ calendar, choices }} />
       ) : isStaff ? (
         <EmptyState icon={CalendarDaysIcon} title="No calendar yet">
           Ask an owner or admin to connect your login with your staff profile. Your appointments

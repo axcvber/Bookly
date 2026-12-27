@@ -16,6 +16,9 @@ const publicRoutes = [
 
 /** Changes something without needing a body. */
 const withoutBody = [
+  'POST /businesses/{tenantId}/appointments/{appointmentId}/cancel',
+  'POST /businesses/{tenantId}/appointments/{appointmentId}/no-show',
+  'POST /businesses/{tenantId}/appointments/{appointmentId}/undo-no-show',
   'POST /businesses/{tenantId}/leave',
   'POST /businesses/{tenantId}/services/{serviceId}/archive',
   'POST /businesses/{tenantId}/services/{serviceId}/restore',
@@ -66,6 +69,8 @@ describe('every route', () => {
       'DELETE /businesses/{tenantId}/staff/{staffId}/overrides/{date}',
       'DELETE /businesses/{tenantId}/staff/{staffId}/photo',
       'DELETE /businesses/{tenantId}/staff/{staffId}/time-off/{timeOffId}',
+      'GET /businesses/{tenantId}/appointments/choices',
+      'GET /businesses/{tenantId}/appointments/times',
       'GET /businesses/{tenantId}/booking-page',
       'GET /businesses/{tenantId}/booking-page/availability',
       'GET /businesses/{tenantId}/calendar',
@@ -94,6 +99,12 @@ describe('every route', () => {
       'PATCH /businesses/{tenantId}/staff/{staffId}',
       'PATCH /businesses/{tenantId}/staff/{staffId}/time-off/{timeOffId}',
       'POST /businesses',
+      'POST /businesses/{tenantId}/appointments',
+      'POST /businesses/{tenantId}/appointments/{appointmentId}/cancel',
+      'POST /businesses/{tenantId}/appointments/{appointmentId}/move',
+      'POST /businesses/{tenantId}/appointments/{appointmentId}/no-show',
+      'POST /businesses/{tenantId}/appointments/{appointmentId}/undo-no-show',
+      'POST /businesses/{tenantId}/customers/search',
       'POST /businesses/{tenantId}/holidays',
       'POST /businesses/{tenantId}/invitations',
       'POST /businesses/{tenantId}/leave',

@@ -1,11 +1,4 @@
-import { randomUUID } from 'node:crypto';
-import {
-  isOverlapViolation,
-  isUniqueViolation,
-  type Appointment,
-  type Database,
-  type TenantTx,
-} from '@bookly/db';
+import { isUniqueViolation, type Appointment, type Database, type TenantTx } from '@bookly/db';
 import { timesOf, type ServiceLength } from '@bookly/scheduling';
 import { dateIn, policySnapshotSchema, type BookingInput } from '@bookly/shared';
 import {
@@ -22,13 +15,20 @@ import {
   findLeastBusy,
   type BookingBusiness,
 } from './availability.js';
+import {
+  expireStaleHolds,
+  findOrCreateCustomer,
+  insertAppointment,
+  lengthOf,
+  refusingOverlaps,
+  settle,
+  slotTaken,
+} from './appointment-parts.js';
 import { DomainError } from './errors.js';
 import { lockCustomer, lockStaff, shareBusiness } from './lock.js';
-import { hashManageToken, manageToken } from './manage-token.js';
 import { onlineBookingOff } from './publishing.js';
 
 const MINUTE = 60_000;
-export const HOLD_MINUTES = 10;
 /** For one customer of a business, so that nobody can fill its calendar. */
 export const MAX_HOLDS = 2;
 export const MAX_UPCOMING = 10;
@@ -98,24 +98,12 @@ async function book(
   await expireStaleHolds(tx, { tenantId, staffId: chosen, ...times, now });
   const customerId = await findOrCreateCustomer(tx, tenantId, input.customer);
   await assertNotTooMany(tx, { tenantId, customerId, now });
-  const id = randomUUID();
-  const appointment = await tx.appointment.create({
-    data: {
-      ...{ id, tenantId, staffId: chosen, serviceId, customerId, status, source, ...times },
-      holdExpiresAt: status === 'held' ? new Date(now.getTime() + HOLD_MINUTES * MINUTE) : null,
-      ...{ priceMinor: service.priceMinor, currency: business.currency },
-      policySnapshot: policySnapshotSchema.parse(business),
-      ...{ manageTokenHash: hashManageToken(manageToken(linkSecret, id)), idempotencyKey },
-    },
+  return insertAppointment(tx, {
+    ...{ tenantId, now, source, status, linkSecret, idempotencyKey, actor: 'customer' },
+    ...{ business, service, customerId, times, staffId: chosen },
+    // What was asked for, to recognise the same request.
+    asked: { status, serviceId, staffId, startsAt: startsAt.toISOString() },
   });
-  await tx.appointmentEvent.create({
-    data: {
-      ...{ tenantId, appointmentId: id, type: 'created', actor: 'customer' },
-      // What was asked for, to recognise the same request.
-      data: { status, serviceId, staffId, startsAt: startsAt.toISOString() },
-    },
-  });
-  return appointment;
 }
 
 /** The appointment that an earlier request with this key created. */
@@ -138,27 +126,6 @@ async function findRepeated(
     asked['startsAt'] === new Date(startsAt).toISOString();
   if (isSame) return appointment;
   throw new DomainError('IDEMPOTENCY_KEY_REUSED', 'This key was used for another booking.');
-}
-
-/**
- * What the business has saved stays: nobody has checked that this email belongs to
- * the person who books. Only a phone number that is missing is added.
- */
-async function findOrCreateCustomer(
-  tx: TenantTx,
-  tenantId: string,
-  { name, email, phone }: BookingInput['customer'],
-): Promise<string> {
-  // In one statement, so that two first bookings at once create one customer.
-  const customer = await tx.customer.upsert({
-    where: { tenantId_email: { tenantId, email } },
-    create: { tenantId, name, email, phone },
-    update: {},
-  });
-  if (phone && !customer.phone) {
-    await tx.customer.updateMany({ where: { id: customer.id, phone: null }, data: { phone } });
-  }
-  return customer.id;
 }
 
 /** What the business booked by hand does not count. */
@@ -200,23 +167,6 @@ async function findFreeAt(
     .map(({ staffId }) => staffId);
 }
 
-/** The constraint does not know the time, so holds that ran out still block it. */
-async function expireStaleHolds(
-  tx: TenantTx,
-  range: { tenantId: string; staffId: string; blockedFrom: Date; blockedTo: Date; now: Date },
-): Promise<void> {
-  const { tenantId, staffId, blockedFrom, blockedTo, now } = range;
-  const stale = await tx.appointment.findMany({
-    where: {
-      ...{ tenantId, staffId, status: 'held', holdExpiresAt: { lte: now } },
-      ...{ blockedFrom: { lt: blockedTo }, blockedTo: { gt: blockedFrom } },
-    },
-    orderBy: { id: 'asc' },
-    select: { id: true },
-  });
-  for (const { id } of stale) await settle(tx, id, now);
-}
-
 /** After a payment. Also brings back a hold that ran out, if its time is still free. */
 export async function confirmAppointment(
   db: Database,
@@ -228,6 +178,8 @@ export async function confirmAppointment(
     const found = await tx.appointment.findUnique({ where: { id } });
     if (found) await lockStaff(tx, [found.staffId]);
     const before = await readLocked(tx, id);
+    // The people of the business can take a no-show back, but no payment does.
+    if (before.status === 'no_show') throw notChangeable();
     if (before.status === 'expired') await expireStaleHolds(tx, { ...before, now });
     return changeStatus(tx, id, 'confirmed', { actor: 'system' });
   });
@@ -248,20 +200,27 @@ export async function cancelAppointment(
   { tenantId, actor, now }: ChangeContext,
   id: string,
 ): Promise<{ appointment: Appointment; isFree: boolean }> {
-  return db.withTenant(tenantId, async (tx) => {
-    const before = await readLocked(tx, id);
-    if (before.status === 'cancelled') {
-      const event = await tx.appointmentEvent.findFirst({
-        where: { tenantId, appointmentId: id, type: 'cancelled' },
-      });
-      const { isFree } = (event?.data ?? {}) as { isFree?: boolean };
-      return { appointment: before, isFree: isFree === true };
-    }
-    if (actor === 'customer' && now >= before.startsAt) throw notChangeable();
-    const isFree = actor !== 'customer' || isWithinFreeTime(before, now);
-    const appointment = await changeStatus(tx, id, 'cancelled', { actor, data: { isFree } });
-    return { appointment, isFree };
-  });
+  return db.withTenant(tenantId, (tx) => cancelIn(tx, { tenantId, actor, now }, id));
+}
+
+/** The same inside of a transaction. */
+export async function cancelIn(
+  tx: TenantTx,
+  { tenantId, actor, now }: ChangeContext,
+  id: string,
+): Promise<{ appointment: Appointment; isFree: boolean }> {
+  const before = await readLocked(tx, id);
+  if (before.status === 'cancelled') {
+    const event = await tx.appointmentEvent.findFirst({
+      where: { tenantId, appointmentId: id, type: 'cancelled' },
+    });
+    const { isFree } = (event?.data ?? {}) as { isFree?: boolean };
+    return { appointment: before, isFree: isFree === true };
+  }
+  if (actor === 'customer' && now >= before.startsAt) throw notChangeable();
+  const isFree = actor !== 'customer' || isWithinFreeTime(before, now);
+  const appointment = await changeStatus(tx, id, 'cancelled', { actor, data: { isFree } });
+  return { appointment, isFree };
 }
 
 /**
@@ -316,16 +275,6 @@ export async function settleAppointment(
   await db.withTenant(tenantId, (tx) => settle(tx, id, now));
 }
 
-/** Does nothing when it is not due, for example because it was paid just now. */
-async function settle(tx: TenantTx, id: string, now: Date): Promise<void> {
-  const { status, holdExpiresAt, endsAt } = await readLocked(tx, id);
-  if (status === 'held' && holdExpiresAt && holdExpiresAt <= now) {
-    await changeStatus(tx, id, 'expired', { actor: 'system' });
-  } else if (status === 'confirmed' && endsAt <= now) {
-    await changeStatus(tx, id, 'completed', { actor: 'system' });
-  }
-}
-
 /** By the policy at the time of booking. The last moment still counts. */
 export function freeUntil({ startsAt, policySnapshot }: Appointment): Date {
   const { freeCancellationMin } = policySnapshotSchema.parse(policySnapshot);
@@ -344,29 +293,3 @@ export const customerCanMove = (appointment: Appointment, now: Date): boolean =>
   now < appointment.startsAt &&
   policySnapshotSchema.parse(appointment.policySnapshot).customersCanReschedule &&
   isWithinFreeTime(appointment, now);
-
-/** As it was booked, even if the service is different by now. */
-export function lengthOf({ startsAt, endsAt, blockedFrom, blockedTo }: Appointment): ServiceLength {
-  const minutes = (from: Date, to: Date) => (to.getTime() - from.getTime()) / MINUTE;
-  return {
-    durationMin: minutes(startsAt, endsAt),
-    bufferBeforeMin: minutes(blockedFrom, startsAt),
-    bufferAfterMin: minutes(endsAt, blockedTo),
-  };
-}
-
-const slotTaken = () => new DomainError('SLOT_TAKEN', 'This time is no longer free.');
-
-/** Whatever the checks missed, the constraint has the last word. */
-async function refusingOverlaps<T>(
-  db: Database,
-  tenantId: string,
-  fn: (tx: TenantTx) => Promise<T>,
-): Promise<T> {
-  try {
-    return await db.withTenant(tenantId, fn);
-  } catch (error) {
-    if (isOverlapViolation(error)) throw slotTaken();
-    throw error;
-  }
-}

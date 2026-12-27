@@ -10,6 +10,7 @@ import type {
   TimeOffResponse,
 } from '@bookly/shared';
 import { createOpenApiDocument } from '../src/openapi/openapi.js';
+import { addTestAppointment } from '@bookly/db/testing';
 import { png } from './images.js';
 import { startApi, type HttpMethod, type TestApi, type TestUser } from './api.js';
 
@@ -127,6 +128,33 @@ const holiday = async ({ id, users }: Team) => {
   return `/holidays/${(created.body as HolidayResponse).id}`;
 };
 
+/** An appointment of their own that has started, in 2020 so that it never overlaps. */
+const appointment =
+  (suffix: string, status: 'confirmed' | 'no_show' = 'confirmed') =>
+  async (team: Team) => {
+    const staffId = (await own('')(team)).split('/').at(-1) ?? '';
+    const startsAt = new Date(Date.UTC(2020, 0, 1) + appointments++ * 3_600_000);
+    const endsAt = new Date(startsAt.getTime() + 1_800_000);
+    const input = { tenantId: team.id, staffId, status, startsAt, endsAt };
+    return `/appointments/${(await addTestAppointment(api.db, input)).id}${suffix}`;
+  };
+let appointments = 0;
+
+const someTime = { date: '2099-12-28', startMin: 600, isOutsideAccepted: true };
+const staffIdOf = async (team: Team) => (await own('')(team)).split('/').at(-1);
+
+/** A service that they offer themselves. */
+async function offered(team: Team) {
+  const [staffId, path] = [await staffIdOf(team), await added('services')(team)];
+  const serviceId = path.split('/').at(-1);
+  const input = { ...person, membershipId: team.memberIds.staff, serviceIds: [serviceId] };
+  const saved = await api
+    .call('patch', `/businesses/${team.id}/staff/${staffId}`, team.users.owner.token)
+    .send(input);
+  expect(saved.status).toBe(200);
+  return { staffId, serviceId };
+}
+
 /**
  * Every route of a business and what each role gets. A route that is not listed
  * fails the test below, so nobody can add one without deciding who may use it.
@@ -136,7 +164,7 @@ const access: Record<
   string,
   Record<Role, number> & {
     path?: (team: Team) => Promise<string> | string;
-    body?: object;
+    body?: object | ((team: Team) => Promise<object>);
     file?: Buffer;
   }
 > = {
@@ -171,6 +199,47 @@ const access: Record<
   'GET /calendar': {
     ...{ owner: 200, admin: 200, staff: 200 },
     path: () => '/calendar?from=2099-12-28&to=2099-12-28',
+  },
+  'GET /appointments/choices': { owner: 200, admin: 200, staff: 200 },
+  'GET /appointments/times': {
+    ...{ owner: 200, admin: 200, staff: 200 },
+    path: async (team) => {
+      const { staffId, serviceId } = await offered(team);
+      const days = 'from=2099-12-28&to=2099-12-28';
+      return `/appointments/times?staffId=${staffId}&serviceId=${serviceId}&${days}`;
+    },
+  },
+  'POST /appointments': {
+    ...{ owner: 201, admin: 201, staff: 201 },
+    body: async (team) => ({
+      ...{
+        ...(await offered(team)),
+        ...someTime,
+        customer: { name: 'Freja', email: null, phone: null },
+      },
+      ...{ price: { minor: 8500, currency: 'EUR' }, idempotencyKey: randomUUID() },
+    }),
+  },
+  'POST /appointments/{appointmentId}/move': {
+    ...{ owner: 204, admin: 204, staff: 204 },
+    path: appointment('/move'),
+    body: async (team) => ({ ...someTime, staffId: await staffIdOf(team) }),
+  },
+  'POST /appointments/{appointmentId}/cancel': {
+    ...{ owner: 204, admin: 204, staff: 204 },
+    path: appointment('/cancel'),
+  },
+  'POST /appointments/{appointmentId}/no-show': {
+    ...{ owner: 204, admin: 204, staff: 204 },
+    path: appointment('/no-show'),
+  },
+  'POST /appointments/{appointmentId}/undo-no-show': {
+    ...{ owner: 204, admin: 204, staff: 204 },
+    path: appointment('/undo-no-show', 'no_show'),
+  },
+  'POST /customers/search': {
+    ...{ owner: 200, admin: 200, staff: 200 },
+    body: { query: 'freja' },
   },
   'GET /policies': { owner: 200, admin: 200, staff: 403 },
   'PUT /policies': {
@@ -363,7 +432,8 @@ describe('access', () => {
   )('$route answers $status to $caller', async ({ route, caller, status }) => {
     const team = await teamFor(status);
     const [method = '', fixedPath] = route.split(' ');
-    const { path, body, file } = access[route] ?? {};
+    const { path, body: given, file } = access[route] ?? {};
+    const body = typeof given === 'function' ? await given(team) : given;
     const address = `/businesses/${team.id}${path ? await path(team) : fixedPath}`;
     const token = tokenFor(team, caller);
 

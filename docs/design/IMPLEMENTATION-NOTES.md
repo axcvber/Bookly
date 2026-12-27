@@ -12,6 +12,7 @@ Behaviour and corrections that the mocks do not show. Where a mock and this file
 - Every screen needs loading, empty, error, disabled and focus states.
 - Icons are Lucide. The Material Symbols in the mocks show the meaning, not the exact drawing.
 - A business accent goes through `accentTokens()`, which keeps every pair readable. Use `primary-strong` for accent-coloured text, icons and focus rings on light surfaces.
+- A modal on top of another one dims the one below.
 - Nothing loops, so there are no spinners: a busy button says what it does, for example "Saving…".
 - Dates and times follow the business locale and time zone.
 
@@ -58,7 +59,11 @@ There is no mock for this page. It uses the parts of the booking page.
 - Cancelled appointments that overlap each other are shown as one, with their number.
 - Icon-only statuses need a tooltip and a screen reader label.
 - The current-time line runs in front of all blocks.
-- "Mark no-show" is available only after the start time.
+- "Mark no-show" is available only after the start time, with the reason below it until then. A no-show has "Undo no-show" instead.
+- A no-show looks as usual while its time is free. When another appointment needs it, it becomes a narrow strip like a cancelled one, with its own icon.
+- "New appointment" and "Reschedule" open a form with free times as tiles and a field for any other time. It starts with the day and person that are shown. Outside the working time it asks "Book anyway?".
+- The customer field suggests saved customers by name, phone or email. Choosing one replaces the fields for phone and email.
+- A button of the side panel that is not possible any more is not there.
 - The side panel opens only when an appointment is selected.
 - With more than five staff, keep a minimum column width and scroll sideways. The time column and staff names stay fixed.
 - On mobile, show one staff member at a time with a switcher.

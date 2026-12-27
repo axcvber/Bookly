@@ -1,7 +1,7 @@
 'use client';
 
 import { addDays } from '@bookly/shared';
-import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
+import { CalendarPlusIcon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
 import { SegmentedControl } from '@/components/ui/segmented-control';
@@ -15,6 +15,8 @@ interface ToolbarProps {
   onChange: (place: CalendarPlace) => void;
   today: string;
   staff: { id: string; name: string }[];
+  /** Missing when there is nothing to book. */
+  onAdd?: (() => void) | undefined;
 }
 
 /** The dates that are shown, for people and as the name of the grid. */
@@ -25,12 +27,12 @@ export function titleOf(place: CalendarPlace, today: string): string {
     : formatDay(from, today, 'en-GB');
 }
 
-export function Toolbar({ place, onChange, today, staff }: ToolbarProps) {
+export function Toolbar({ place, onChange, today, staff, onAdd }: ToolbarProps) {
   const { view, date, staffId } = place;
   const move = (steps: number) =>
     onChange({ ...place, date: addDays(date, steps * (view === 'week' ? 7 : 1)) });
   return (
-    // On a phone there are three rows: the date, the views and the person.
+    // On a phone there are rows for the date, the views, the person and the button.
     <div className="flex flex-wrap items-center gap-gutter-sm rounded-panel bg-surface-container-lowest p-gutter-md lg:p-gutter-lg">
       <h1 className="sr-only">Calendar</h1>
       <div className="flex items-center gap-gutter-sm max-sm:w-full">
@@ -104,6 +106,12 @@ export function Toolbar({ place, onChange, today, staff }: ToolbarProps) {
           ]}
         />
       </div>
+      {onAdd && (
+        <Button className="max-sm:order-1 max-sm:w-full" onClick={onAdd}>
+          <CalendarPlusIcon aria-hidden />
+          New appointment
+        </Button>
+      )}
     </div>
   );
 }

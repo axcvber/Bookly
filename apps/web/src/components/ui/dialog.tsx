@@ -13,7 +13,11 @@ const DialogClose = DialogPrimitive.Close;
 function DialogContent({ className, children, ...props }: DialogPrimitive.Popup.Props) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-inverse-surface/50 transition-opacity duration-[220ms] ease-enter data-ending-style:opacity-0 data-ending-style:duration-150 data-ending-style:ease-exit data-starting-style:opacity-0" />
+      <DialogPrimitive.Backdrop
+        // Also above another dialog, or two white windows would run into each other.
+        forceRender
+        className="fixed inset-0 z-50 bg-inverse-surface/50 transition-opacity duration-[220ms] ease-enter data-ending-style:opacity-0 data-ending-style:duration-150 data-ending-style:ease-exit data-starting-style:opacity-0"
+      />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(

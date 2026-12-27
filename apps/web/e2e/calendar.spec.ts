@@ -1,6 +1,6 @@
 import { addDays, dateIn, weekdayOf } from '@bookly/shared';
 import type { Page } from '@playwright/test';
-import { expect, expectAccessible, field, signIn, test } from './accounts';
+import { clickUntil, expect, expectAccessible, field, signIn, test } from './accounts';
 
 type Accounts = Parameters<Parameters<typeof test>[2]>[0]['accounts'];
 
@@ -120,4 +120,123 @@ test('staff see only their own appointments', async ({ page, accounts }) => {
   await page.goto(`/app/calendar?view=week&date=${tuesday}&staff=${sorenId}`);
   await expect(page.getByRole('button', { name: /^10:00–11:00/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /^12:00–13:00/ })).toHaveCount(0);
+});
+
+const picker = (page: Page) => page.getByRole('dialog', { name: 'New appointment' });
+
+test('an owner books someone who calls, moves the appointment and cancels it', async ({
+  page,
+  accounts,
+}) => {
+  const owner = await accounts.createUser();
+  const { id } = await accounts.createBusiness(owner, 'Atelier Nord');
+  const { id: serviceId } = await accounts.createService(owner, id, 'Haircut');
+  for (const name of ['Maren', 'Soren']) {
+    await accounts.createStaff(owner, id, name, { serviceIds: [serviceId] });
+  }
+  await page.goto(`/login?next=${encodeURIComponent(`/app/calendar?date=${tuesday}`)}`);
+  await signIn(page, owner);
+  await expect(column(page, 'Maren')).toBeVisible();
+  await page.waitForLoadState('networkidle');
+
+  // By phone, at a free time.
+  const form = picker(page);
+  await clickUntil(button(page, 'New appointment'), form);
+  await form.locator('label').filter({ hasText: '10:15' }).click();
+  await expect(field(page, 'Time')).toHaveValue('10:15');
+  await field(page, 'Customer').fill('Signe Hald');
+  await field(page, 'Phone (optional)').fill('+45 28 41 90 12');
+  await expectAccessible(page);
+  await form.getByRole('button', { name: 'Book appointment' }).click();
+  await expect(form).toHaveCount(0);
+  const panel = page.getByRole('region', { name: 'Appointment' });
+  await expect(panel).toContainText('Signe Hald');
+  await expect(column(page, 'Maren').getByRole('button', { name: /^10:15–11:00/ })).toBeVisible();
+
+  // Not for a time that is over.
+  await button(page, 'New appointment').click();
+  await form.getByLabel('Day', { exact: true }).click();
+  await page.getByRole('dialog', { name: 'Day' }).locator(`[data-day="${today}"] button`).click();
+  await field(page, 'Time').fill('00:00');
+  // Someone new without a suggestion: the rest of the form stays reachable.
+  await field(page, 'Customer').fill('Nobody Yet');
+  await form.getByRole('button', { name: 'Book appointment' }).click();
+  // Unless the test runs at midnight.
+  await expect(form.getByText('This time is already over.')).toBeVisible();
+  await expect(field(page, 'Time')).toBeFocused();
+  await form.getByRole('button', { name: 'Cancel' }).click();
+  await expect(form).toHaveCount(0);
+
+  // Again, found by phone number, in the evening when nobody works.
+  await button(page, 'New appointment').click();
+  await field(page, 'With').selectOption('Soren');
+  await field(page, 'Time').fill('19:00');
+  await field(page, 'Customer').pressSequentially('2841');
+  await expect(page.getByRole('option', { name: /Signe Hald/ })).toBeVisible();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(form.getByRole('button', { name: 'Change' })).toBeFocused();
+  await form.getByRole('button', { name: 'Book appointment' }).click();
+  const question = page.getByRole('dialog', { name: 'Outside the working time' });
+  await expect(question).toBeVisible();
+  await question.getByRole('button', { name: 'Go back' }).click();
+  await expect(question).toHaveCount(0);
+  await expect(field(page, 'Time')).toHaveValue('19:00');
+  await form.getByRole('button', { name: 'Book appointment' }).click();
+  await question.getByRole('button', { name: 'Book anyway' }).click();
+  await expect(form).toHaveCount(0);
+  await expect(panel).toContainText('19:00–19:45');
+  await expect(panel).toContainText('With Soren');
+
+  // Onto the first one, and then to a free time of the other person.
+  await panel.getByRole('button', { name: 'Reschedule' }).click();
+  const move = page.getByRole('dialog', { name: 'Move appointment' });
+  await expect(move).toContainText('19:00–19:45, with Soren');
+  await field(page, 'With').selectOption('Maren');
+  await field(page, 'Time').fill('10:30');
+  await move.getByRole('button', { name: 'Move appointment' }).click();
+  await expect(move.getByText('is in the way')).toBeVisible();
+  await expect(field(page, 'Time')).toBeFocused();
+  await field(page, 'Time').fill('11:00');
+  await move.getByRole('button', { name: 'Move appointment' }).click();
+  await expect(move).toHaveCount(0);
+  await expect(panel).toContainText('11:00–11:45');
+  await expect(panel).toContainText('With Maren');
+
+  await expect(panel.getByRole('button', { name: 'Mark no-show' })).toBeDisabled();
+  await panel.getByRole('button', { name: 'Cancel appointment' }).click();
+  const cancel = page.getByRole('dialog', { name: 'Cancel this appointment?' });
+  await cancel.getByRole('button', { name: 'Cancel appointment' }).click();
+  await expect(cancel).toHaveCount(0);
+  await expect(panel).toContainText('Cancelled');
+  await expect(panel.getByRole('button', { name: 'Reschedule' })).toHaveCount(0);
+});
+
+test('staff mark a no-show, and take it back', async ({ page, accounts }) => {
+  const owner = await accounts.createUser();
+  const { id: tenantId } = await accounts.createBusiness(owner, 'Atelier Nord');
+  const maren = await accounts.createUser();
+  const path = await accounts.invite(owner, tenantId, maren.email, 'staff');
+  await accounts.acceptInvitation(maren, path);
+  const { id: staffId } = await accounts.createStaff(owner, tenantId, 'Maren', {
+    email: maren.email,
+  });
+  // Yesterday, whatever time it is now.
+  const yesterday = addDays(today, -1);
+  const startsAt = moment(yesterday, 10);
+  const endsAt = new Date(startsAt.getTime() + 60 * 60_000);
+  const status = 'completed';
+  await accounts.createAppointment({ tenantId, staffId, status, startsAt, endsAt });
+
+  await page.goto(`/login?next=${encodeURIComponent(`/app/calendar?date=${yesterday}`)}`);
+  await signIn(page, maren);
+  const block = column(page, 'Maren').getByRole('button', { name: /^10:00–11:00/ });
+  await expect(block).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  await block.click();
+  const panel = page.getByRole('region', { name: 'Appointment' });
+  await panel.getByRole('button', { name: 'Mark no-show' }).click();
+  await expect(block).toContainText('No-show');
+  await panel.getByRole('button', { name: 'Undo no-show' }).click();
+  await expect(block).toContainText('Completed');
 });

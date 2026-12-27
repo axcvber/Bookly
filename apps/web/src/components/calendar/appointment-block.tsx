@@ -158,11 +158,19 @@ function Buffer({ minutes, isSelected, className }: BufferProps) {
   );
 }
 
+/** For what did not take place, for example "2 cancelled" */
+export function goneLabel(all: AppointmentStatus[]): string {
+  const [first = 'cancelled'] = all;
+  if (all.length === 1) return statuses[first].label;
+  if (all.some((status) => status !== first)) return `${all.length} cancelled or no-show`;
+  return `${all.length} ${first === 'no_show' ? 'no-shows' : 'cancelled'}`;
+}
+
 interface CancelledBlockProps {
   /** For example "09:30–10:15" */
   time: string;
   /** Usually one. Cancelled appointments that overlap are shown together. */
-  entries: { time: string; customer: string; service: string }[];
+  entries: { time: string; customer: string; service: string; status: AppointmentStatus }[];
   minutes: number;
   /** Something else happens at that time and needs the room: only an icon. */
   isNarrow?: boolean;
@@ -178,7 +186,8 @@ export function CancelledBlock({
   isSelected = false,
   onSelect,
 }: CancelledBlockProps) {
-  const label = entries.length > 1 ? `${entries.length} cancelled` : 'Cancelled';
+  const label = goneLabel(entries.map(({ status }) => status));
+  const Icon = entries.every(({ status }) => status === 'no_show') ? UserXIcon : CircleXIcon;
   const details = entries.map((e) => `${e.time}, ${e.customer}, ${e.service}`).join('; ');
   const names = entries.map(({ customer }) => customer).join(', ');
   const isOneLine = minutes < 30;
@@ -206,7 +215,7 @@ export function CancelledBlock({
       >
         {isNarrow ? (
           <>
-            <CircleXIcon className="size-4.5 shrink-0" />
+            <Icon className="size-4.5 shrink-0" />
             {entries.length > 1 && <span className="tabular-nums">{entries.length}</span>}
           </>
         ) : (
@@ -222,13 +231,11 @@ export function CancelledBlock({
             </span>
             {hasStatusLine ? (
               <span className="flex items-center gap-1">
-                <CircleXIcon className="size-4 shrink-0" />
+                <Icon className="size-4 shrink-0" />
                 {label}
               </span>
             ) : (
-              <CircleXIcon
-                className={cn('size-4.5 shrink-0', !isOneLine && 'absolute top-2 right-2')}
-              />
+              <Icon className={cn('size-4.5 shrink-0', !isOneLine && 'absolute top-2 right-2')} />
             )}
             {/* Screen readers always get everything, also what has no room. */}
             <span className="sr-only">

@@ -23,6 +23,12 @@ export function clockOf(timeZone: string, date: string): (minute: number) => Loc
   return (minute) => resolve(timeZone, midnight + minute * MINUTE);
 }
 
+/** The moment of a time on the clock, or null when the clock skips it. */
+export function momentOf(timeZone: string, date: string, minute: number): Date | null {
+  const { at, exists } = clockOf(timeZone, date)(minute);
+  return exists ? new Date(at) : null;
+}
+
 /** `wall` is what the clock shows, written as if it were UTC. */
 function resolve(timeZone: string, wall: number): LocalMoment {
   const [before, after] = offsetsAround(timeZone, wall, wall);

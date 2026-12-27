@@ -174,7 +174,8 @@ function toDetails(
     buffer(minutesBetween(endsAt, blockedTo)),
   ];
   return {
-    ...{ id, status, service, staff, time: timesOf(appointment, timezone) },
+    ...{ id, status, service, staff, startsAt, time: timesOf(appointment, timezone) },
+    ...{ staffId: appointment.staffId, serviceId: appointment.serviceId },
     day: formatDay(dateIn(timezone, new Date(startsAt)), today, LOCALE),
     length: length.filter(Boolean).join(' + '),
     ...{ customer: customer.name, phone: customer.phone, email: customer.email ?? null },

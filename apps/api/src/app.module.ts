@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
+import { AppointmentsModule } from './appointments/appointments.module.js';
 import { AuthAttemptsModule } from './auth-attempts/auth-attempts.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BookingModule } from './booking/booking.module.js';
@@ -49,6 +50,7 @@ const validationPipe = new StandardSchemaValidationPipe({
     StaffModule,
     SchedulesModule,
     CalendarModule,
+    AppointmentsModule,
     BookingModule,
     ManageModule,
   ],

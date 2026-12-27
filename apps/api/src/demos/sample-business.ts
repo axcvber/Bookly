@@ -4,6 +4,7 @@ import type { Database } from '@bookly/db';
 import {
   acceptInvitation,
   addTimeOff,
+  bookManually,
   cancelAppointment,
   checkImage,
   createAppointment,
@@ -15,6 +16,7 @@ import {
   findAvailability,
   inviteMember,
   listMembers,
+  markNoShow,
   newImageKey,
   saveHoliday,
   setImage,
@@ -264,6 +266,22 @@ export async function createSampleBusiness(
   await book('Liv Hansen', [balayage, null], 7, 10);
   await book('Alma Krogh', [scalp, maren], 9, 2);
   await book('Noah Bech', [haircut, null], 12, 0);
+  // What the owner did by hand: someone who did not come, and someone who called.
+  const [, , , didNotCome = ''] = past;
+  await markNoShow(db, moment, didNotCome);
+  await bookManually(
+    db,
+    { ...moment, linkSecret },
+    {
+      ...{ serviceId: trim, staffId: maren, date: next(1, 1), startMin: at(8) },
+      // Before Maren starts, so it is free on every day.
+      isOutsideAccepted: true,
+      customer: { name: 'Karen Holst', email: null, phone: '+45 31 22 08 17' },
+      price: { minor: prices.get(trim) ?? 0, currency },
+      idempotencyKey: randomUUID(),
+    },
+  );
+
   const cancelled = await book('Liv Hansen', [haircut, nadia], 4, 6);
   await cancelAppointment(db, { ...moment, actor: 'customer' }, cancelled);
   return { slug: business.slug };

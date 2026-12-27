@@ -114,7 +114,7 @@ Admins cannot invite, change or remove an owner, make anyone an owner, or change
 
 The role is read on every request, so removing someone takes effect at once. Changes to a team lock the business row, so that two owners cannot remove each other at the same moment.
 
-In the calendar, people with the role Staff see the name and phone of their own customers, so that they can call someone who is late. The API leaves the email out. The calendar also never says why someone has time off.
+In the calendar, people with the role Staff book, move and cancel appointments with themselves and mark no-shows, but cannot give an appointment to a colleague. They find only customers who had an appointment with them. They see the name and phone of these customers, so that they can call someone who is late. The API leaves the email out. The calendar also never says why someone has time off.
 
 Staff limits are enforced by API guards and tested; RLS enforces the tenant boundary. A staff profile can exist without a login. Owners and admins connect it with a member of the team; a login belongs to one profile at most. When the member leaves or deletes their account, the database clears the connection and the profile stays. Archiving a profile frees its login, but does not end the member's access.
 
@@ -182,7 +182,9 @@ ALTER TABLE app.appointments
 | `expired` | `confirmed` | Late payment and the slot is still free |
 | `confirmed` | `cancelled` | Customer or business cancels |
 | `confirmed` | `completed` | End time passed |
-| `confirmed`, `completed` | `no_show` | Staff marks it |
+| `confirmed`, `completed` | `no_show` | Staff marks it, from the start time on |
+| `no_show` | `confirmed` | Staff undoes it before the end, if the time is still free |
+| `no_show` | `completed` | Staff undoes it after the end |
 
 - Holds last 10 minutes. A worker expires old holds every minute. The booking transaction also expires any stale hold that overlaps the requested slot, so a slow worker never blocks a customer.
 - Every transition locks the appointment row and writes to `appointment_events`. Events never contain names or contact details.
@@ -202,10 +204,18 @@ ALTER TABLE app.appointments
 Set per business: slot interval, minimum notice, maximum days ahead, free-cancellation window, whether customers may reschedule, and, together with deposits, whether a late cancellation keeps the deposit.
 
 - Start times are counted from the full hour, not from the start of a shift: with 15 minutes, a shift from 09:10 offers 09:15 first.
-- Minimum notice and days ahead apply to customers and the assistant. People of the business can book any time by hand. Days ahead are calendar days in the time zone of the business; today is day 0.
+- Minimum notice and days ahead apply to customers and the assistant. People of the business can book any time by hand, see below. Days ahead are calendar days in the time zone of the business; today is day 0.
 - Customers can move an appointment as long as cancelling is free, also to someone else who offers the service. It keeps its length and price. After that they can still cancel until it starts, but not for free. This also applies to someone who books after that limit.
 
 The policy is copied onto each appointment, so later changes do not affect existing bookings.
+
+### Booking by hand
+
+- From the current minute on (`DATE_IN_PAST`, `TIME_IN_PAST`). Minimum notice, days ahead, the limits per customer and switching online booking off do not apply.
+- Outside the working time of the person, buffers included, the API answers 409 `OUTSIDE_WORKING_TIME`. The form asks, and sending `isOutsideAccepted` books anyway. Another appointment is always in the way (`SLOT_TAKEN`).
+- The form sends a date and the minutes after midnight on the clock of the business. A time that the clocks skip is refused (`TIME_DOES_NOT_EXIST`), and of one that comes twice it is the first.
+- Someone with a known email is the saved customer, whose name stays. Without an email, they are new unless they were chosen from the search. The search is a POST, so that names and phone numbers are not in addresses, which proxies log.
+- An idempotency key makes repeating safe, as with online bookings.
 
 ### Online booking on or off
 

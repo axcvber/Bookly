@@ -252,6 +252,20 @@ export const busyStaff: CalendarColumn[] = [
         service: 'Haircut',
         status: 'cancelled',
       },
+      {
+        id: 'o9',
+        ...span('16:00', '17:00'),
+        customer: 'Mikkel Vestergaard',
+        service: 'Haircut',
+        status: 'no_show',
+      },
+      {
+        id: 'o10',
+        ...span('16:15', '17:00'),
+        customer: 'Ella Skov',
+        service: 'Haircut',
+        status: 'confirmed',
+      },
     ],
   },
 ];
@@ -310,7 +324,8 @@ const signe: AppointmentInfo = {
   ...{ id: 'm2', status: 'confirmed', time: '11:30–12:15', day: 'Tue 22 December' },
   ...{ length: '45 min + 15 min buffer', customer: 'Signe Hald', phone: '+45 28 41 90 12' },
   ...{ email: 'signe@example.com', service: 'Architectural haircut', price: '€85' },
-  staff: 'Maren',
+  ...{ staff: 'Maren', staffId: 'maren', serviceId: 'haircut' },
+  startsAt: '2026-12-22T10:30:00Z',
 };
 export const details: AppointmentInfo[] = [
   signe,

@@ -2,11 +2,11 @@ import { startTransition, useActionState } from 'react';
 import type { FormState } from '@/lib/forms/form-state';
 
 /** Like `useActionState`, for a form that is done once it is saved. */
-export function useSaveAction(
-  save: (before: FormState, form: FormData) => Promise<FormState>,
-  onSaved: (result: FormState) => void,
+export function useSaveAction<State extends FormState = FormState>(
+  save: (before: State | FormState, form: FormData) => Promise<State>,
+  onSaved: (result: State) => void,
 ) {
-  return useActionState(async (before: FormState, form: FormData) => {
+  return useActionState<State | FormState, FormData>(async (before, form) => {
     const result = await save(before, form);
     // Together with the new page, so that the focus goes to something that stays.
     if (result.isSaved) startTransition(() => onSaved(result));

@@ -9,6 +9,10 @@ import { cn, focusRing } from '@/lib/cn';
 export interface AppointmentInfo {
   id: string;
   status: AppointmentStatus;
+  staffId: string;
+  serviceId: string;
+  /** In UTC. */
+  startsAt: string;
   /** For example "11:30–12:15" */
   time: string;
   /** For example "Tue 22 December" */

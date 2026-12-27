@@ -62,4 +62,15 @@ describe('arrangeColumn', () => {
     expect(isNarrow([{ ...entry('before', 645, 700), bufferBeforeMinutes: 5 }])).toBe(true);
     expect(isNarrow([], [{ start: 630, end: 700 }])).toBe(true);
   });
+
+  it('keeps a no-show as it is until someone else has its time', () => {
+    const noShow = { ...entry('no-show', 600, 660), isNoShow: true, bufferMinutes: 15 };
+    const alone = arrangeColumn([noShow, entry('after', 660, 700)]);
+    expect(alone.blocks.map((block) => block.entry.id)).toEqual(['no-show', 'after']);
+    expect(alone.cancelled).toEqual([]);
+
+    const { blocks, cancelled } = arrangeColumn([noShow, entry('walk-in', 610, 640)]);
+    expect(blocks).toMatchObject([{ entry: { id: 'walk-in' }, isNarrow: true }]);
+    expect(cancelled).toMatchObject([{ start: 600, end: 660, isNarrow: true }]);
+  });
 });

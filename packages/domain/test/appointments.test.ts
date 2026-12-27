@@ -304,6 +304,7 @@ describe('the states', () => {
   const allowed = [
     ...['held>confirmed', 'held>expired', 'expired>confirmed', 'confirmed>cancelled'],
     ...['confirmed>completed', 'confirmed>no_show', 'completed>no_show'],
+    ...['no_show>confirmed', 'no_show>completed'],
   ];
 
   it('change only as designed, each with one event', async () => {

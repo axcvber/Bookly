@@ -12,7 +12,8 @@ const next: Record<AppointmentStatus, AppointmentStatus[]> = {
   confirmed: ['cancelled', 'completed', 'no_show'],
   completed: ['no_show'],
   cancelled: [],
-  no_show: [],
+  // Marked by mistake. Confirmed again while it is not over, because it needs its time.
+  no_show: ['confirmed', 'completed'],
 };
 
 export const canChange = (from: AppointmentStatus, to: AppointmentStatus): boolean =>

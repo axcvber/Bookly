@@ -38,7 +38,7 @@ export class BookingController {
     limit: 'times',
     response: availabilityResponseSchema,
     hasInput: true,
-    errors: ['BUSINESS_NOT_FOUND', 'SERVICE_NOT_FOUND'],
+    errors: ['BUSINESS_NOT_FOUND', 'SERVICE_NOT_FOUND', 'ONLINE_BOOKING_OFF'],
   })
   findTimes(
     @Param('slug') slug: string,
@@ -57,7 +57,12 @@ export class BookingController {
     hasInput: true,
     errors: [
       ...(['BUSINESS_NOT_FOUND', 'SERVICE_NOT_FOUND', 'SLOT_TAKEN'] as const),
-      ...(['PRICE_CHANGED', 'IDEMPOTENCY_KEY_REUSED', 'TOO_MANY_BOOKINGS'] as const),
+      ...([
+        'PRICE_CHANGED',
+        'IDEMPOTENCY_KEY_REUSED',
+        'TOO_MANY_BOOKINGS',
+        'ONLINE_BOOKING_OFF',
+      ] as const),
     ],
   })
   book(

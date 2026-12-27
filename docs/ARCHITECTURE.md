@@ -205,6 +205,15 @@ Set per business: slot interval, minimum notice, maximum days ahead, free-cancel
 
 The policy is copied onto each appointment, so later changes do not affect existing bookings.
 
+### Online booking on or off
+
+`published_at` on the business says whether customers can book online. New businesses start without it.
+
+- Owners and admins switch it on. That needs an active service, offered by someone who is active, bookable and has working hours. They can switch it off at any time, for example during a break.
+- While it is off, the booking page shows only the business and its contact details, and the booking service refuses new online bookings (`ONLINE_BOOKING_OFF`). It checks this after locking the business, so nobody can book while it is being switched off.
+- Existing appointments stay, and their customers can still move and cancel them.
+- Owners and admins can open a preview, which is the same page without booking.
+
 ## 7. Payments
 
 Bookly uses Stripe for two separate things. They have separate webhook endpoints, secrets and tables.
@@ -347,7 +356,7 @@ All tables have `id`, `created_at` and, except where noted, `tenant_id`.
 
 | Table | Key columns |
 | --- | --- |
-| `tenants` (no `tenant_id`) | name, slug, timezone, currency, accent_color, logo_key, cover_key, address, phone, contact_email, slot_interval_min, min_notice_min, max_days_ahead, free_cancellation_min, customers_can_reschedule, reminder_offsets_min, stripe_account_id |
+| `tenants` (no `tenant_id`) | name, slug, timezone, currency, accent_color, logo_key, cover_key, address, phone, contact_email, slot_interval_min, min_notice_min, max_days_ahead, free_cancellation_min, customers_can_reschedule, published_at, reminder_offsets_min, stripe_account_id |
 | `memberships` | user_id (foreign key to `auth.users`, deleted with the user), email (copied when joining), role |
 | `invitations` | email, role (admin or staff), token_hash, expires_at, accepted_at |
 | `staff` | name, title, photo_key, membership_id (optional, unique), bookable, position, active |
@@ -381,7 +390,8 @@ All tables have `id`, `created_at` and, except where noted, `tenant_id`.
 | Landing, pricing, demo account | `/` | Everyone |
 | Sign in, sign up, accept invite | `/login`, `/signup`, `/invite/[token]` | Business users |
 | Confirm email, reset password | `/auth/confirm`, `/forgot-password`, `/reset-password` | Business users |
-| Onboarding with setup assistant | `/onboarding` | New owner |
+| Guided setup, later with the assistant | `/onboarding`, `/onboarding/services`, `/onboarding/staff`, `/onboarding/publish` | New owner; Admin, Owner |
+| Preview of the booking page | `/preview` | Admin, Owner |
 | Public booking page with AI chat | `/b/[slug]` | Customers |
 | Manage booking | `/manage/[token]` | Customer with the link |
 | Calendar | `/app/calendar` | All roles |
@@ -398,7 +408,7 @@ The visual design is in `docs/design/`. Pages without a mock are built from the 
 
 ## 12. Main flows
 
-**Onboarding.** Sign up → create business → describe it to the setup assistant → review the draft → set staff hours → publish and copy the booking link.
+**Onboarding.** Sign up → create business → add services, by hand or from a draft of the setup assistant (step 6.7) → add people and their hours → publish and copy the booking link. Every step is saved at once; the calendar page shows what is missing.
 
 **Booking with a deposit.** Choose service, staff and time → enter name and email → slot held with a visible countdown → pay → webhook confirms → confirmation page and email.
 

@@ -11,7 +11,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { useSaveAction } from '@/hooks/use-save-action';
 import { saveTimeOff } from '../_lib/schedule-actions';
 import type { TimeOffItem } from '../_lib/types';
-import { useOverlapCheck } from './use-overlap-check';
+import { useOverlapCheck } from '@/components/schedule/use-overlap-check';
 
 interface FormProps {
   businessId: string;

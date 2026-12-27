@@ -1,4 +1,4 @@
-import { areApart, END_OF_DAY, type Shift } from '@bookly/shared';
+import { areApart, END_OF_DAY, weekdays, type Shift, type WeeklyShift } from '@bookly/shared';
 
 // A day the way people think of it: from, to and the breaks in between. It is
 // stored as the times without a break.
@@ -125,3 +125,13 @@ export function windowOf(shifts: Shift[]): Shift {
   const ends = shifts.map(({ endMin }) => Math.ceil(endMin / 60) * 60);
   return { startMin: Math.min(8 * 60, ...starts), endMin: Math.max(20 * 60, ...ends) };
 }
+
+/** Seven days, from Monday on. */
+export const toWeek = (hours: WeeklyShift[]): DayHours[] =>
+  weekdays.map((weekday) => toDayHours(hours.filter((shift) => shift.weekday === weekday)));
+
+/** For a week without a problem. */
+export const toWeeklyShifts = (week: DayHours[]): WeeklyShift[] =>
+  weekdays.flatMap((weekday, index) =>
+    toShifts(week[index] ?? toDayHours([])).map((shift) => ({ weekday, ...shift })),
+  );

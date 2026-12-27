@@ -25,17 +25,19 @@ interface ChooseViewProps {
   taken: string | undefined;
   heading: RefObject<HTMLHeadingElement | null>;
   onContinue: () => void;
+  /** Where the browser loads free times */
+  timesPath: string;
 }
 
 export function ChooseView(props: ChooseViewProps) {
-  const { business, choice, onChange, taken, heading, onContinue } = props;
+  const { business, choice, onChange, taken, heading, onContinue, timesPath } = props;
   const { services, timezone, today, currency } = business;
   const service = services.find(({ id }) => id === choice.serviceId);
   const staff = business.staff.filter(({ id }) => service?.staffIds.includes(id));
 
   const picker = useTimePicker({
     source: {
-      path: `/b/${encodeURIComponent(business.slug)}/times`,
+      path: timesPath,
       query: choice.serviceId
         ? {
             serviceId: choice.serviceId,

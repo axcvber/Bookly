@@ -31,7 +31,9 @@ export type DomainErrorCode =
   | 'IDEMPOTENCY_KEY_REUSED'
   | 'PRICE_CHANGED'
   | 'OVERLAPS_APPOINTMENTS'
-  | 'TOO_MANY_BOOKINGS';
+  | 'TOO_MANY_BOOKINGS'
+  | 'ONLINE_BOOKING_OFF'
+  | 'SETUP_INCOMPLETE';
 
 /** A rule was broken. The message is safe to show to the user. */
 export class DomainError extends Error {

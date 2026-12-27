@@ -44,6 +44,8 @@ export const domainErrorStatus: Record<DomainErrorCode, HttpStatus> = {
   PRICE_CHANGED: HttpStatus.CONFLICT,
   OVERLAPS_APPOINTMENTS: HttpStatus.CONFLICT,
   TOO_MANY_BOOKINGS: HttpStatus.CONFLICT,
+  ONLINE_BOOKING_OFF: HttpStatus.CONFLICT,
+  SETUP_INCOMPLETE: HttpStatus.CONFLICT,
 };
 
 const busy = { code: 'BUSY', message: 'Too many requests right now. Try again in a moment.' };

@@ -39,6 +39,9 @@ const messages: Record<string, string> = {
     'This is no longer possible. Look at what the page says now, or contact the business.',
   TOO_MANY_BOOKINGS:
     'There are already several open bookings with this email address. Contact the business to book more.',
+  ONLINE_BOOKING_OFF: 'This business does not take online bookings right now.',
+  SETUP_INCOMPLETE:
+    'Nobody could book anything yet. Add a service, and someone with working hours who offers it.',
   PRICE_CHANGED: 'The price has changed. Look at the new one and book again.',
   BUSY: 'There is a lot going on right now. Nothing was saved. Try again in a moment.',
   BUSINESS_NOT_FOUND: 'You no longer belong to this business.',

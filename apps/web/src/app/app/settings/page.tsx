@@ -9,10 +9,13 @@ import {
 import type { Metadata } from 'next';
 import { PageHeading } from '@/components/dashboard/page-heading';
 import { currencies, timezones } from '@/components/business/region-options';
+import { loadSetup } from '@/lib/business/load-setup';
+import { LAST_STEP, nextStep } from '@/lib/business/setup';
 import { formatDate } from '@/lib/format';
 import { getEnv } from '@/lib/server-env';
 import { api, requireBusiness } from '@/lib/auth/session';
 import { teamActions } from './_lib/team';
+import { OnlineBooking } from './_components/online-booking';
 import { PoliciesForm } from './_components/policies-form';
 import { ProfileForm } from './_components/profile-form';
 import { Team } from './_components/team';
@@ -27,10 +30,25 @@ export default async function SettingsPage() {
   return (
     <div className="flex flex-col gap-gutter-lg">
       <PageHeading>Settings</PageHeading>
+      <OnlineBookingSection business={business} />
       <ProfileSection business={business} />
       <PoliciesSection business={business} />
       <TeamSection business={business} />
     </div>
+  );
+}
+
+async function OnlineBookingSection({ business: { id, slug } }: { business: BusinessResponse }) {
+  const setup = await loadSetup(id);
+  const step = nextStep(setup);
+  return (
+    <OnlineBooking
+      key={id}
+      businessId={id}
+      isPublished={setup.isPublished}
+      missingStep={step === LAST_STEP ? undefined : step}
+      url={new URL(`/b/${slug}`, getEnv().WEB_URL).toString()}
+    />
   );
 }
 

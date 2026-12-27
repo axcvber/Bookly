@@ -9,7 +9,7 @@ import { Modal, ModalForm, ModalHeader, type ModalControl } from '@/components/u
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useSaveAction } from '@/hooks/use-save-action';
-import { saveService } from '../_lib/actions';
+import { saveService } from '@/lib/services/save-service';
 import type { Service, StaffChoice } from '../_lib/types';
 
 interface FormProps {

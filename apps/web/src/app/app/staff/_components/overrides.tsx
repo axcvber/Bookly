@@ -9,7 +9,7 @@ import { removeOverride } from '../_lib/schedule-actions';
 import type { OverrideItem } from '../_lib/types';
 import { OverrideDialog } from './override-dialog';
 import { ScheduleEntry } from './schedule-entry';
-import { useOverlapCheck } from './use-overlap-check';
+import { useOverlapCheck } from '@/components/schedule/use-overlap-check';
 
 interface OverridesProps {
   businessId: string;

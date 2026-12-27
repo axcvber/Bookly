@@ -5,7 +5,7 @@ import { CheckIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { approveTimeOff, declineTimeOff } from '../_lib/schedule-actions';
-import { useOverlapCheck } from './use-overlap-check';
+import { useOverlapCheck } from '@/components/schedule/use-overlap-check';
 
 interface DecisionButtonsProps {
   businessId: string;

@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation';
 import { AccentStyle } from '@/components/accent-style';
 import { ApiError } from '@/lib/api/client';
 import { publicApi } from '@/lib/api/public-api';
-import { Booking } from './_components/booking';
+import { Booking } from '@/components/booking-page/booking';
 
 // The page arrives complete, without a placeholder.
 export const instant = false;

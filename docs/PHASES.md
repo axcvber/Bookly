@@ -52,7 +52,7 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 - [x] **3.5 Public booking page.** The API needs `BOOKING_LINK_SECRET` from here on. Repeat the test with 100 parallel requests over HTTP. Service, staff, date and time, details, confirmation. Mobile first, usable with a keyboard and screen reader. Design: `booking-mobile`, `booking-desktop`.
 - [x] **3.6 Manage booking.** Secure link to view, cancel and reschedule within the policy. Also warn in the schedule editor when changes overlap existing appointments.
 - [x] **3.7 Abuse protection.** Rate limits, also for sign-in: those requests reach Supabase from our server, so it needs the visitor's address. Limit on active holds. No bot check for now, see _Later_.
-- [ ] **3.8 Onboarding.** Guided manual setup that ends with a published booking link.
+- [x] **3.8 Onboarding.** Guided manual setup that ends with a published booking link.
 
 **Gate:** concurrency and daylight saving tests pass in CI; a booking without payment works on the live URL; a new owner can reach a published page without help.
 

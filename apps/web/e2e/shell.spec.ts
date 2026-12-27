@@ -50,6 +50,9 @@ test('from signing up to an own dashboard, and back in', async ({ page, accounts
   await page.getByLabel('Currency').selectOption('DKK');
   await page.getByRole('button', { name: 'Create business' }).click();
 
+  // The setup goes on from here, see onboarding.spec.ts.
+  await expect(heading(page, 'What can customers book?')).toBeVisible();
+  await page.getByRole('link', { name: 'Finish later' }).click();
   await expect(heading(page, 'Calendar')).toBeVisible();
   await openSwitcher(page, 'Atelier Nord');
   await page.getByRole('menuitem', { name: 'Sign out' }).click();

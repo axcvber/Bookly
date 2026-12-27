@@ -11,6 +11,7 @@ export { hashManageToken, manageToken } from './manage-token.js';
 export * from './members.js';
 export * from './policies.js';
 export * from './profile.js';
+export * from './publishing.js';
 export * from './schedules.js';
 export * from './service-categories.js';
 export * from './services.js';

@@ -4,7 +4,6 @@ import { businessResponseSchema, createBusinessSchema } from '@bookly/shared';
 import { ApiError } from '@/lib/api/client';
 import { errorMessage } from '@/lib/api/error-messages';
 import { fieldErrors, text, type FormState } from '@/lib/forms/form-state';
-import { START_PAGE } from '@/lib/auth/redirect';
 import { api, rememberBusiness } from '@/lib/auth/session';
 
 export async function createBusiness(_state: FormState, form: FormData): Promise<FormState> {
@@ -28,5 +27,6 @@ export async function createBusiness(_state: FormState, form: FormData): Promise
     if (!(error instanceof ApiError)) throw error;
     return { error: errorMessage(error.code), values };
   }
-  return { goTo: START_PAGE, values };
+  // The next step of the setup.
+  return { goTo: '/onboarding/services', values };
 }

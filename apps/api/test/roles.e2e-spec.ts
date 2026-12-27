@@ -150,6 +150,16 @@ const access: Record<
       ...{ accentColor: null, address: null, phone: null, contactEmail: null },
     },
   },
+  'GET /setup': { owner: 200, admin: 200, staff: 403 },
+  'PUT /published': { ...{ owner: 200, admin: 200, staff: 403 }, body: { isPublished: false } },
+  'GET /booking-page': { owner: 200, admin: 200, staff: 403 },
+  'GET /booking-page/availability': {
+    ...{ owner: 200, admin: 200, staff: 403 },
+    path: async (team) => {
+      const serviceId = (await added('services')(team)).split('/').at(-1);
+      return `/booking-page/availability?serviceId=${serviceId}&from=2099-12-28&to=2099-12-28`;
+    },
+  },
   'GET /policies': { owner: 200, admin: 200, staff: 403 },
   'PUT /policies': {
     ...{ owner: 200, admin: 200, staff: 403 },

@@ -1,5 +1,12 @@
 import type { Database } from '@bookly/db';
-import { bookOnPage, findTimes, getBookingPage } from '@bookly/domain';
+import {
+  bookOnPage,
+  findTimes,
+  getBookingPage,
+  previewBookingPage,
+  previewTimes,
+  type BookingPage,
+} from '@bookly/domain';
 import type {
   AvailabilityInput,
   AvailabilityResponse,
@@ -26,7 +33,18 @@ export class BookingService {
   }
 
   async getPage(slug: string): Promise<BookingPageResponse> {
-    const { logoKey, coverKey, staff, ...page } = await getBookingPage(this.db, slug, new Date());
+    return this.withImages(await getBookingPage(this.db, slug, new Date()));
+  }
+
+  async preview(tenantId: string): Promise<BookingPageResponse> {
+    return this.withImages(await previewBookingPage(this.db, tenantId, new Date()));
+  }
+
+  previewTimes(tenantId: string, query: AvailabilityInput): Promise<AvailabilityResponse> {
+    return previewTimes(this.db, tenantId, query, new Date());
+  }
+
+  private withImages({ logoKey, coverKey, staff, ...page }: BookingPage): BookingPageResponse {
     return {
       ...page,
       logoUrl: this.files.urlOf(logoKey),

@@ -14,6 +14,7 @@ import { createAppointment } from './appointments.js';
 import { findAvailability, findBusiness, type BookingBusiness } from './availability.js';
 import { DomainError } from './errors.js';
 import { manageToken } from './manage-token.js';
+import { onlineBookingOff } from './publishing.js';
 
 // What people without a login can see and do. Only the address of the page says
 // which business it is.
@@ -34,8 +35,22 @@ export async function findBusinessBySlug(db: Database, slug: string): Promise<st
   return tenantId;
 }
 
+/** What customers see. Without services while online booking is off. */
 export async function getBookingPage(db: Database, slug: string, now: Date): Promise<BookingPage> {
   const tenantId = await findBusinessBySlug(db, slug);
+  const { isPublished, page } = await readBookingPage(db, tenantId, now);
+  return isPublished ? page : { ...page, categories: [], services: [], staff: [] };
+}
+
+/** The same page for the people of the business, also before it is published. */
+export const previewBookingPage = async (db: Database, tenantId: string, now: Date) =>
+  (await readBookingPage(db, tenantId, now)).page;
+
+async function readBookingPage(
+  db: Database,
+  tenantId: string,
+  now: Date,
+): Promise<{ isPublished: boolean; page: BookingPage }> {
   const inOrder = [{ position: 'asc' as const }, { id: 'asc' as const }];
   return db.withTenant(tenantId, async (tx) => {
     const business = await tx.tenant.findUniqueOrThrow({ where: { id: tenantId } });
@@ -60,7 +75,7 @@ export async function getBookingPage(db: Database, slug: string, now: Date): Pro
     const { name, address, phone, contactEmail, accentColor, logoKey, coverKey } = business;
     const { timezone, currency } = business;
     const today = dateIn(timezone, now);
-    return {
+    const page = {
       ...{ name, slug: business.slug, address, phone, contactEmail, accentColor },
       ...{ logoKey, coverKey, timezone, currency },
       policies: policySnapshotSchema.parse(business),
@@ -75,16 +90,29 @@ export async function getBookingPage(db: Database, slug: string, now: Date): Pro
         .filter(({ id }) => services.some(({ staffIds }) => staffIds.includes(id)))
         .map(({ id, name, title, photoKey }) => ({ id, name, title, photoKey })),
     };
+    return { isPublished: business.publishedAt !== null, page };
   });
 }
 
 export async function findTimes(
   db: Database,
   slug: string,
-  { serviceId, staffId = undefined, from, to }: AvailabilityInput,
+  input: AvailabilityInput,
   now: Date,
 ): Promise<AvailabilityResponse> {
   const tenantId = await findBusinessBySlug(db, slug);
+  const { publishedAt } = await db.withTenant(tenantId, (tx) => findBusiness(tx, tenantId));
+  if (!publishedAt) throw onlineBookingOff();
+  return previewTimes(db, tenantId, input, now);
+}
+
+/** The same times for the people of the business, also before it is published. */
+export async function previewTimes(
+  db: Database,
+  tenantId: string,
+  { serviceId, staffId = undefined, from, to }: AvailabilityInput,
+  now: Date,
+): Promise<AvailabilityResponse> {
   const query = { tenantId, serviceId, staffId: staffId ?? null, now };
   return findTimesOrNext(
     async (days) =>

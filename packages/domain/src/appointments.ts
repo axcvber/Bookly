@@ -25,6 +25,7 @@ import {
 import { DomainError } from './errors.js';
 import { lockCustomer, lockStaff, shareBusiness } from './lock.js';
 import { hashManageToken, manageToken } from './manage-token.js';
+import { onlineBookingOff } from './publishing.js';
 
 const MINUTE = 60_000;
 export const HOLD_MINUTES = 10;
@@ -72,8 +73,9 @@ async function book(
 
   const startsAt = new Date(input.startsAt);
   const { serviceId, staffId, idempotencyKey } = input;
-  const service = await findBookableService(tx, serviceId);
   const business = await findBusiness(tx, tenantId);
+  if (!business.publishedAt) throw onlineBookingOff();
+  const service = await findBookableService(tx, serviceId);
   if (input.price.minor !== service.priceMinor || input.price.currency !== business.currency) {
     throw new DomainError('PRICE_CHANGED', 'The price has changed. Check it and book again.');
   }

@@ -23,14 +23,24 @@ export interface Choice {
 
 const DETAILS = '?step=details';
 
-export function Booking({ business }: { business: BookingPageResponse }) {
+interface BookingProps {
+  business: BookingPageResponse;
+  /** For the people of the business: everything works, except booking itself. */
+  isPreview?: boolean;
+}
+
+export function Booking({ business, isPreview = false }: BookingProps) {
   const [client] = useState(() => new QueryClient());
   const { name, address, logoUrl, coverUrl, services } = business;
   return (
     <QueryClientProvider client={client}>
       <main className="mx-auto flex max-w-booking flex-col gap-section px-page-margin pb-section sm:pt-section">
         <BusinessHeader {...{ name, address }} logo={logoUrl} cover={coverUrl} isPageTop />
-        {services.length > 0 ? <Steps business={business} /> : <NothingToBook {...{ business }} />}
+        {services.length > 0 ? (
+          <Steps {...{ business, isPreview }} />
+        ) : (
+          <NothingToBook {...{ business }} />
+        )}
       </main>
     </QueryClientProvider>
   );
@@ -56,7 +66,7 @@ function firstChoice({ services }: BookingPageResponse): Choice {
 export const onlyStaff = (service: { staffIds: string[] } | undefined) =>
   service?.staffIds.length === 1 ? (service.staffIds[0] ?? null) : null;
 
-function Steps({ business }: { business: BookingPageResponse }) {
+function Steps({ business, isPreview }: Required<BookingProps>) {
   const queries = useQueryClient();
   const step = useSearchParams().get('step');
   const [saved, setChoice] = useState(() => firstChoice(business));
@@ -99,7 +109,7 @@ function Steps({ business }: { business: BookingPageResponse }) {
   if (view === 'details' && service && choice.startsAt) {
     return (
       <DetailsView
-        {...{ business, service, heading }}
+        {...{ business, service, heading, isPreview }}
         staffId={choice.staffId}
         startsAt={choice.startsAt}
         onBooked={(result) => {
@@ -119,6 +129,7 @@ function Steps({ business }: { business: BookingPageResponse }) {
   return (
     <ChooseView
       {...{ business, choice, taken, heading }}
+      timesPath={isPreview ? '/preview/times' : `/b/${encodeURIComponent(business.slug)}/times`}
       onChange={(next) => {
         setTaken(undefined);
         setChoice(next);

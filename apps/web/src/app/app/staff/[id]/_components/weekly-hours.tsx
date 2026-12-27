@@ -1,22 +1,21 @@
 'use client';
 
 import { useEffect, useRef, useState, useTransition, type ReactNode } from 'react';
-import { weekdays, type WeeklyShift } from '@bookly/shared';
+import type { WeeklyShift } from '@bookly/shared';
 import {
   findProblem,
-  toDayHours,
   toShifts,
   totalOf,
-  windowOf,
+  toWeek,
+  toWeeklyShifts,
   type DayHours,
 } from '@/components/schedule/day-hours';
-import { DayRow, DayRowScale } from '@/components/schedule/day-row';
+import { WeekRows } from '@/components/schedule/week-rows';
 import { Panel } from '@/components/ui/panel';
 import { SaveBar } from '@/components/ui/save-bar';
 import { formatDuration } from '@/lib/format';
-import { saveHours } from '../../_lib/schedule-actions';
-import { useOverlapCheck } from '../../_components/use-overlap-check';
-import { dayNames } from '../../_lib/day-names';
+import { saveHours } from '@/lib/schedules/save-hours';
+import { useOverlapCheck } from '@/components/schedule/use-overlap-check';
 
 interface WeeklyHoursProps {
   businessId: string;
@@ -25,9 +24,6 @@ interface WeeklyHoursProps {
   /** The rest of the page, so that the save bar stays visible next to it. */
   children: ReactNode;
 }
-
-const toWeek = (hours: WeeklyShift[]) =>
-  weekdays.map((weekday) => toDayHours(hours.filter((shift) => shift.weekday === weekday)));
 
 /** What was typed on a free day does not count. */
 const asText = (week: DayHours[]) => JSON.stringify(week.map((day) => day.isOpen && day));
@@ -43,7 +39,6 @@ export function WeeklyHours({ businessId, staffId, hours, children }: WeeklyHour
   const hasChanges = asText(week) !== asText(toWeek(hours));
   const isWrong = week.some(findProblem);
   const shifts = week.flatMap((day) => (findProblem(day) ? [] : toShifts(day)));
-  const window = windowOf(shifts);
 
   useEffect(() => {
     if (!hasChanges) return;
@@ -52,9 +47,9 @@ export function WeeklyHours({ businessId, staffId, hours, children }: WeeklyHour
     return () => removeEventListener('beforeunload', ask);
   }, [hasChanges]);
 
-  const change = (index: number, day: DayHours) => {
+  const change = (next: DayHours[]) => {
     setMessage('');
-    setWeek(week.map((before, other) => (other === index ? day : before)));
+    setWeek(next);
   };
   const discard = () => {
     setWeek(toWeek(hours));
@@ -64,9 +59,7 @@ export function WeeklyHours({ businessId, staffId, hours, children }: WeeklyHour
   };
   const save = () =>
     startTransition(async () => {
-      const next = weekdays.flatMap((weekday, index) =>
-        toShifts(week[index] ?? toDayHours([])).map((shift) => ({ weekday, ...shift })),
-      );
+      const next = toWeeklyShifts(week);
       const { error: problem, overlaps } = await check((acceptedKey) =>
         saveHours(businessId, staffId, next, acceptedKey),
       );
@@ -91,20 +84,7 @@ export function WeeklyHours({ businessId, staffId, hours, children }: WeeklyHour
           </p>
         }
       >
-        <div className="flex flex-col gap-gutter-sm">
-          <DayRowScale window={window} />
-          <ul className="flex flex-col gap-gutter-sm">
-            {week.map((day, index) => (
-              <DayRow
-                key={dayNames[index]}
-                name={dayNames[index] ?? ''}
-                day={day}
-                onChange={(next) => change(index, next)}
-                window={window}
-              />
-            ))}
-          </ul>
-        </div>
+        <WeekRows week={week} onChange={change} />
       </Panel>
       {children}
       {hasChanges && (

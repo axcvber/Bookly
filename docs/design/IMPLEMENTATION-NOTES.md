@@ -30,6 +30,15 @@ Behaviour and corrections that the mocks do not show. Where a mock and this file
 - The confirmation shows the manage link and asks people to save it. Adjust the text when emails exist (4.5).
 - Show "Book by chat" and deposits only when the business's plan includes them. Show the "Powered by Bookly" badge on the Free plan.
 
+## Guided setup
+
+There is no mock for these pages. They use the forms and lists of the dashboard, without its menu.
+
+- Each step says its number, asks only for what a first booking needs, and says where the rest is. "Finish later" leads to the calendar.
+- "Continue" is disabled with a reason next to it until the step has what it needs. Opening a later step too early leads to the first one that is missing.
+- Until the page is published, the calendar page starts with a list of what is done.
+- The preview is the real booking page with a note on top. Its last button is disabled.
+
 ## Manage booking
 
 There is no mock for this page. It uses the parts of the booking page.

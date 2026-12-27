@@ -8,6 +8,7 @@ export * from './api/invitations.js';
 export * from './api/manage.js';
 export * from './api/members.js';
 export * from './api/policies.js';
+export * from './api/publishing.js';
 export * from './api/schedules.js';
 export * from './api/services.js';
 export * from './api/staff.js';

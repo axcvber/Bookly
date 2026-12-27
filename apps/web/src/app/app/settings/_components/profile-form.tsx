@@ -15,7 +15,8 @@ import { Panel } from '@/components/ui/panel';
 import { TextLink } from '@/components/ui/text-link';
 import { accentTokens } from '@/lib/theme/accent';
 import { accentPresets, DEFAULT_ACCENT, isAccent } from '@/lib/theme/accent-presets';
-import { removeImage, saveImage, updateProfile } from '../_lib/profile-actions';
+import { updateProfile } from '@/lib/business/update-profile';
+import { removeImage, saveImage } from '../_lib/profile-actions';
 import { SaveRow } from './save-row';
 
 interface ProfileFormProps {

@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Form } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { bookAppointment, type BookingState } from '../_lib/actions';
+import { Notice } from '@/components/ui/notice';
+import { bookAppointment, type BookingState } from '@/lib/booking/book-appointment';
 import { Summary } from './summary';
 
 interface DetailsViewProps {
@@ -18,10 +19,11 @@ interface DetailsViewProps {
   heading: RefObject<HTMLHeadingElement | null>;
   onBooked: (booked: BookedResponse) => void;
   onTaken: (startsAt: string) => void;
+  isPreview: boolean;
 }
 
 export function DetailsView(props: DetailsViewProps) {
-  const { business, service, staffId, startsAt, heading, onBooked, onTaken } = props;
+  const { business, service, staffId, startsAt, heading, onBooked, onTaken, isPreview } = props;
   const [state, action, isPending] = useActionState(
     async (before: BookingState, form: FormData) => {
       const result = await bookAppointment(before, form);
@@ -75,15 +77,26 @@ export function DetailsView(props: DetailsViewProps) {
             ...{ priceMinor: String(service.priceMinor), currency: business.currency },
           }}
           footer={
-            <div className="flex flex-wrap justify-between gap-gutter-md max-sm:flex-col-reverse">
-              <Button variant="neutral" disabled={isPending} onClick={() => window.history.back()}>
-                <ChevronLeftIcon aria-hidden />
-                Back
-              </Button>
-              <Button type="submit" pendingLabel={isPending && 'Booking…'}>
-                Book appointment
-              </Button>
-            </div>
+            <>
+              {isPreview && (
+                <Notice title="This is where customers book">
+                  Nobody can book in the preview.
+                </Notice>
+              )}
+              <div className="flex flex-wrap justify-between gap-gutter-md max-sm:flex-col-reverse">
+                <Button
+                  variant="neutral"
+                  disabled={isPending}
+                  onClick={() => window.history.back()}
+                >
+                  <ChevronLeftIcon aria-hidden />
+                  Back
+                </Button>
+                <Button type="submit" disabled={isPreview} pendingLabel={isPending && 'Booking…'}>
+                  Book appointment
+                </Button>
+              </div>
+            </>
           }
         >
           <Field label="Name" error={state.fields?.['name']}>

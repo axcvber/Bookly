@@ -54,6 +54,7 @@ test('too many bookings have to wait, and nothing typed is lost', async ({ page,
   const { id, slug } = await accounts.createBusiness(owner, 'Atelier Nord');
   const { id: serviceId } = await accounts.createService(owner, id, 'Haircut');
   await accounts.createStaff(owner, id, 'Maren', { serviceIds: [serviceId] });
+  await accounts.publish(owner, id);
   const address = newAddress();
   const path = `http://localhost:3101/public/businesses/${slug}/appointments`;
   for (let time = 0; time < 5; time++) {

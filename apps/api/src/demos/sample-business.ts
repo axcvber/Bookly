@@ -19,6 +19,7 @@ import {
   saveHoliday,
   setImage,
   setOverride,
+  setPublished,
   setServiceActive,
   setStaffPhoto,
   setWeeklyHours,
@@ -191,6 +192,8 @@ export async function createSampleBusiness(
   await saveHoliday(db, moment, null, {
     ...{ startsOn: teamDay, endsOn: teamDay, ...wholeDays, reason: 'Team day' },
   });
+
+  await setPublished(db, moment, true);
 
   const DAY = 86_400_000;
   /**

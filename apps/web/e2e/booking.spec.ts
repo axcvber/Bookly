@@ -30,6 +30,7 @@ async function newSalon(accounts: Accounts, staffNames = ['Maren', 'Soren']) {
   for (const name of staffNames) {
     staffIds.push((await accounts.createStaff(owner, id, name, { serviceIds: [serviceId] })).id);
   }
+  if (staffIds.length > 0) await accounts.publish(owner, id);
   return { id, slug, path: `/b/${slug}`, serviceId, staffIds, change };
 }
 

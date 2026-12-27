@@ -115,6 +115,11 @@ function openAccounts() {
       if (!response.ok) throw new Error(`${response.status} from ${method} ${path}`);
     },
 
+    /** Lets customers book online. Needs someone who offers a service. */
+    publish(owner: User, businessId: string) {
+      return this.change(owner, businessId, 'PUT', '/published', { isPublished: true });
+    },
+
     async createAppointment(appointment: TestAppointment) {
       const database = openTestDatabase();
       try {

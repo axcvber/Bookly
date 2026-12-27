@@ -46,6 +46,7 @@ async function newBooking() {
     await send('put', `/staff/${staffId}/hours`, { hours });
     staffIds.push(staffId);
   }
+  await send('put', '/published', { isPublished: true });
   const [maren = '', soren = ''] = staffIds;
   const free = await api
     .call('get', `/public/businesses/${slug}/availability`)

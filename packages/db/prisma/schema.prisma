@@ -73,6 +73,9 @@ model Tenant {
   logoKey      String? @map("logo_key")
   coverKey     String? @map("cover_key")
 
+  /// Since when customers can book online. Empty when they cannot.
+  publishedAt DateTime? @map("published_at") @db.Timestamptz(6)
+
   /// Booking policies, for customers and the assistant. Start times are counted
   /// from the full hour.
   slotIntervalMin        Int     @default(15) @map("slot_interval_min")

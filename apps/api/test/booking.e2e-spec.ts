@@ -52,6 +52,7 @@ async function newBusiness(staffNames = ['Maren']) {
   };
   const staffIds: string[] = [];
   for (const staffName of staffNames) staffIds.push(await addStaff(staffName));
+  await send('put', '/published', { isPublished: true });
   const path = `/public/businesses/${slug}`;
   const times = (query: Record<string, string> = {}) =>
     api
@@ -266,5 +267,45 @@ describe('booking', () => {
     }
     expect(Object.fromEntries(counts)).toEqual({ '201': 1, '409 SLOT_TAKEN': 99 });
     expect(await stored()).toHaveLength(1);
+  });
+});
+
+describe('switching online booking off', () => {
+  it('hides everything that can be booked, except in the preview', async () => {
+    const { id, name, slug, page, times, book, send, serviceId } = await newBusiness();
+    const before = await page();
+    const freeTimes: unknown = (await times()).body;
+    expect(await send('put', '/published', { isPublished: false })).toEqual({
+      ...{ isPublished: false, hasServices: true, hasStaff: true },
+    });
+    expect(await page()).toEqual({ ...before, categories: [], services: [], staff: [] });
+    expect(await page()).toMatchObject({ name, slug });
+    for (const response of [await times(), await book()]) {
+      expect(response.status).toBe(409);
+      expect(response.body).toMatchObject({ code: 'ONLINE_BOOKING_OFF' });
+    }
+    expect(await send('get', '/booking-page')).toEqual(before);
+    const query = new URLSearchParams({ serviceId, from: soon(), to: soon() });
+    const preview = `/booking-page/availability?${query}`;
+    expect(await send('get', preview)).toEqual(freeTimes);
+
+    const wrong = await api.call('put', `/businesses/${id}/published`, owner.token).send({});
+    expect(wrong.status).toBe(400);
+    await send('put', '/published', { isPublished: true });
+    expect((await book()).status).toBe(201);
+  });
+
+  it('is how a new business starts, until something can be booked', async () => {
+    const created = await api
+      .call('post', '/businesses', owner.token)
+      .send({ name: 'New', timezone, currency: 'EUR' });
+    const { id } = created.body as BusinessResponse;
+    const setup = await api.call('get', `/businesses/${id}/setup`, owner.token);
+    expect(setup.body).toEqual({ isPublished: false, hasServices: false, hasStaff: false });
+    const publish = await api
+      .call('put', `/businesses/${id}/published`, owner.token)
+      .send({ isPublished: true });
+    expect(publish.status).toBe(409);
+    expect(publish.body).toMatchObject({ code: 'SETUP_INCOMPLETE' });
   });
 });

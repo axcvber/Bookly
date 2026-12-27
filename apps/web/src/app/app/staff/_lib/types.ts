@@ -1,5 +1,4 @@
 import type { OverrideResponse, StaffResponse, TimeOffResponse, WeeklyShift } from '@bookly/shared';
-import type { OverlapList } from '@/components/schedule/overlap-dialog';
 import type { StaffColor } from '@/components/calendar/staff-colors';
 
 export interface StaffMember extends StaffResponse {
@@ -63,11 +62,4 @@ export interface Schedule {
   overrides: OverrideItem[];
   timeOff: TimeOffItem[];
   holidays: TimeOffItem[];
-}
-
-/** Empty when it was saved. */
-export interface ScheduleResult {
-  error?: string;
-  /** Nothing was saved yet: ask first. */
-  overlaps?: OverlapList;
 }

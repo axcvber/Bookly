@@ -5,7 +5,7 @@ import { DayTimeline, HourScale } from '@/components/schedule/day-timeline';
 import { Panel } from '@/components/ui/panel';
 import { cn } from '@/lib/cn';
 import { formatDuration, formatRange } from '@/lib/format';
-import { dayNames } from '../_lib/day-names';
+import { dayNames } from '@/components/schedule/day-names';
 import type { Schedule } from '../_lib/types';
 import { Overrides } from './overrides';
 import { TimeOff } from './time-off';

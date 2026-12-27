@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { OverlapDialog, type OverlapList } from '@/components/schedule/overlap-dialog';
-import type { ScheduleResult } from '../_lib/types';
+import type { ScheduleResult } from '@/lib/schedules/change-schedule';
 
 interface Question {
   overlaps: OverlapList;

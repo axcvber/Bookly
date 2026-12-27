@@ -14,7 +14,7 @@ import { useSaveAction } from '@/hooks/use-save-action';
 import type { FormState } from '@/lib/forms/form-state';
 import { saveOverride } from '../_lib/schedule-actions';
 import type { OverrideItem } from '../_lib/types';
-import { useOverlapCheck } from './use-overlap-check';
+import { useOverlapCheck } from '@/components/schedule/use-overlap-check';
 
 interface FormProps {
   businessId: string;

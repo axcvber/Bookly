@@ -53,6 +53,7 @@ async function book(accounts: Accounts, { date = tuesday, freeCancellationMin = 
   for (const name of ['Maren', 'Soren']) {
     staffIds.push((await accounts.createStaff(owner, id, name, { serviceIds: [serviceId] })).id);
   }
+  await accounts.publish(owner, id);
   const response = await fetch(`${API}/public/businesses/${slug}/appointments`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },

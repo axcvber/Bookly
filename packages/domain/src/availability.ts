@@ -36,7 +36,13 @@ export async function findAvailability(
 }
 
 /** What the rules need to know about a business. */
-export type BookingBusiness = Policies & { id: string; timezone: string; currency: string };
+export type BookingBusiness = Policies & {
+  id: string;
+  timezone: string;
+  currency: string;
+  /** Null while online booking is off. */
+  publishedAt: Date | null;
+};
 
 export async function findBusiness(tx: TenantTx, tenantId: string): Promise<BookingBusiness> {
   const business = await tx.tenant.findUnique({ where: { id: tenantId } });

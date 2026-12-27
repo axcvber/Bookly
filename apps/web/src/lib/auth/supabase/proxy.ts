@@ -42,7 +42,11 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
 
   // Only a shortcut. The pages and the API check the login themselves.
   const isSignedIn = data && !isGone;
-  if (!isSignedIn && request.method === 'GET' && /^\/(app|onboarding)(\/|$)/.test(pathname)) {
+  if (
+    !isSignedIn &&
+    request.method === 'GET' &&
+    /^\/(app|onboarding|preview)(\/|$)/.test(pathname)
+  ) {
     // Whoever signs in after a deleted account may already have a business.
     const next = isGone ? START_PAGE : pathname + search;
     const login = NextResponse.redirect(new URL(withNext('/login', next), WEB_URL));

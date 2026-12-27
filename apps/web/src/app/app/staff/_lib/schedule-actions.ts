@@ -3,20 +3,17 @@
 import {
   dateSchema,
   idSchema,
-  saveHoursSchema,
   saveOverrideSchema,
   saveTimeOffSchema,
   timeOffResponseSchema,
   type Shift,
-  type WeeklyShift,
 } from '@bookly/shared';
 import { z } from 'zod';
 import { toMinutes } from '@/components/schedule/day-hours';
 import { runChange } from '@/lib/api/run-change';
 import { api } from '@/lib/auth/session';
 import { fieldErrors, text, type FormState } from '@/lib/forms/form-state';
-import { changeSchedule } from './change-schedule';
-import type { ScheduleResult } from './types';
+import { changeSchedule, type ScheduleResult } from '@/lib/schedules/change-schedule';
 
 // As in the settings, the ID of the business comes from the page, not the cookie.
 
@@ -31,23 +28,6 @@ const timeOffPath = (businessId: string, staffId: string | null) =>
     : (`${businessPath(businessId)}/holidays` as const);
 
 // Those that can leave appointments outside take the key of the ones to accept.
-
-export async function saveHours(
-  businessId: string,
-  staffId: string,
-  hours: WeeklyShift[],
-  acceptedKey?: string,
-) {
-  return changeSchedule(
-    (query) =>
-      api(`${staffPath(businessId, staffId)}/hours${query}`, {
-        method: 'PUT',
-        body: saveHoursSchema.parse({ hours }),
-        response: z.undefined(),
-      }),
-    acceptedKey,
-  );
-}
 
 export async function saveOverride(
   businessId: string,

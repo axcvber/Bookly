@@ -58,6 +58,10 @@ export async function newSalon({
   };
   const staffIds: string[] = [];
   for (let index = 0; index < staff; index++) staffIds.push(await addStaff());
+  // Also for a salon without staff, which the real switch refuses.
+  await db.withTenant(tenantId, (tx) =>
+    tx.tenant.update({ where: { id: tenantId }, data: { publishedAt: now } }),
+  );
   const [staffId = ''] = staffIds;
 
   const request = (changes: Partial<BookingInput> = {}): BookingInput => ({

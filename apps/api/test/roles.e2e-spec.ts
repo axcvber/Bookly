@@ -168,6 +168,10 @@ const access: Record<
       return `/booking-page/availability?serviceId=${serviceId}&from=2099-12-28&to=2099-12-28`;
     },
   },
+  'GET /calendar': {
+    ...{ owner: 200, admin: 200, staff: 200 },
+    path: () => '/calendar?from=2099-12-28&to=2099-12-28',
+  },
   'GET /policies': { owner: 200, admin: 200, staff: 403 },
   'PUT /policies': {
     ...{ owner: 200, admin: 200, staff: 403 },

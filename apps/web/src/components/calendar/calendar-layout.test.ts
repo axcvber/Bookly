@@ -59,6 +59,7 @@ describe('arrangeColumn', () => {
     expect(isNarrow([entry('before', 540, 600)])).toBe(false);
     expect(isNarrow([entry('same time', 600, 645)])).toBe(true);
     expect(isNarrow([{ ...entry('buffer', 540, 600), bufferMinutes: 15 }])).toBe(true);
+    expect(isNarrow([{ ...entry('before', 645, 700), bufferBeforeMinutes: 5 }])).toBe(true);
     expect(isNarrow([], [{ start: 630, end: 700 }])).toBe(true);
   });
 });

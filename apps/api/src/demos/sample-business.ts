@@ -206,10 +206,11 @@ export async function createSampleBusiness(
     days: number,
     choice: number,
   ) => {
-    // What is in the past was booked before that.
-    const bookedAt = new Date(now.getTime() - (days < 0 ? 14 * DAY : 0));
+    // Today and the past were booked before that, so today has a morning, too.
+    const bookedAt = new Date(now.getTime() - (days <= 0 ? 14 * DAY : 0));
     const from = addDays(today, days);
-    const query = { tenantId: id, serviceId, staffId, from, to: addDays(from, 3), now: bookedAt };
+    const to = days === 0 ? from : addDays(from, 3);
+    const query = { tenantId: id, serviceId, staffId, from, to, now: bookedAt };
     const slots = await findAvailability(db, query);
     const priceMinor = prices.get(serviceId) ?? 0;
     const slot = slots[choice % slots.length];
@@ -237,6 +238,18 @@ export async function createSampleBusiness(
   ];
   const missed = await book('Noah Bech', [haircut, null], -7, 12);
   await cancelAppointment(db, { ...moment, actor: `user:${people.owner.id}` }, missed);
+  // Nobody works on Sundays. Every other day has someone for each of these.
+  if (weekdayOf(today) !== 7) {
+    past.push(
+      await book('Alma Krogh', [haircut, null], 0, 1),
+      await book('Victor Dahl', [trim, null], 0, 9),
+      await book('Liv Hansen', [scalp, null], 0, 13),
+      await book('Emil Toft', [haircut, null], 0, 19),
+    );
+    const late = await book('Noah Bech', [trim, null], 0, 16);
+    await cancelAppointment(db, { ...moment, actor: `user:${people.owner.id}` }, late);
+  }
+  // Only completes what is over.
   for (const appointment of past) {
     await settleAppointment(db, { tenantId: id, now }, appointment);
   }

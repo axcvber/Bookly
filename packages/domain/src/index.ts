@@ -3,6 +3,7 @@ export * from './appointments.js';
 export { findAvailability, type AvailabilityQuery } from './availability.js';
 export * from './booking-page.js';
 export * from './businesses.js';
+export * from './calendar.js';
 export * from './errors.js';
 export * from './image.js';
 export * from './invitations.js';

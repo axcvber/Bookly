@@ -1,11 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import type {
-  HolidayListResponse,
-  ProfileResponse,
-  ScheduleResponse,
-  ServiceListResponse,
-  StaffListResponse,
-  TimeOffRequestListResponse,
+import {
+  dateIn,
+  weekdayOf,
+  type HolidayListResponse,
+  type ProfileResponse,
+  type ScheduleResponse,
+  type ServiceListResponse,
+  type StaffListResponse,
+  type TimeOffRequestListResponse,
 } from '@bookly/shared';
 import { createSampleBusiness } from '../src/demos/sample-business.js';
 import { FilesService } from '../src/files/files.service.js';
@@ -61,11 +63,18 @@ it.each(['2098-12-28', '2098-12-31', '2099-01-04'])(
       tx.appointment.findMany({ include: { customer: true } }),
     );
     const count = (status: string) => appointments.filter((row) => row.status === status).length;
-    expect([count('completed'), count('confirmed'), count('cancelled')]).toEqual([5, 10, 2]);
-    expect(appointments).toHaveLength(17);
-    for (const { status, startsAt, endsAt } of appointments) {
-      if (status === 'completed') expect(endsAt.getTime()).toBeLessThan(now.getTime());
-      if (status === 'confirmed') expect(startsAt.getTime()).toBeGreaterThan(now.getTime());
+    // Today has four and a cancelled one, except on Sundays, when nobody works.
+    const isSunday = weekdayOf(date) === 7;
+    expect(count('completed') + count('confirmed')).toBe(isSunday ? 15 : 19);
+    expect(count('cancelled')).toBe(isSunday ? 2 : 3);
+    expect(appointments).toHaveLength(isSunday ? 17 : 22);
+    const todays = appointments.filter(
+      ({ startsAt }) => dateIn('Europe/Copenhagen', startsAt) === date,
+    );
+    expect(todays).toHaveLength(isSunday ? 0 : 5);
+    for (const { status, endsAt } of appointments) {
+      if (status === 'completed') expect(endsAt.getTime()).toBeLessThanOrEqual(now.getTime());
+      if (status === 'confirmed') expect(endsAt.getTime()).toBeGreaterThan(now.getTime());
     }
     // Most of them came more than once.
     expect(new Set(appointments.map((row) => row.customerId)).size).toBe(9);

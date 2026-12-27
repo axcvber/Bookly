@@ -4,6 +4,7 @@ export * from './api/appointments.js';
 export * from './api/auth.js';
 export * from './api/booking-page.js';
 export * from './api/businesses.js';
+export * from './api/calendar.js';
 export * from './api/invitations.js';
 export * from './api/manage.js';
 export * from './api/members.js';

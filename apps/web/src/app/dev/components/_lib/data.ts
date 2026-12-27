@@ -3,7 +3,8 @@ import maren from '../../../../../../../docs/design/screens/images/maren.jpg';
 import nadia from '../../../../../../../docs/design/screens/images/nadia.jpg';
 import soren from '../../../../../../../docs/design/screens/images/soren.jpg';
 import studio from '../../../../../../../docs/design/screens/images/studio.jpg';
-import type { CalendarStaff } from '@/components/calendar/calendar-grid';
+import type { AppointmentInfo } from '@/components/calendar/appointment-details';
+import type { CalendarColumn } from '@/components/calendar/calendar-grid';
 
 export const photos = {
   maren: maren.src,
@@ -20,11 +21,13 @@ const at = (time: string) => {
 const span = (start: string, end: string) => ({ start: at(start), end: at(end) });
 
 /** The same day as in the calendar mock. */
-export const staff: CalendarStaff[] = [
+export const staff: CalendarColumn[] = [
   {
     id: 'maren',
     name: 'Maren',
-    photo: photos.maren,
+    color: 'blue',
+    isToday: true,
+    person: { photo: photos.maren },
     appointments: [
       {
         id: 'm1',
@@ -55,7 +58,9 @@ export const staff: CalendarStaff[] = [
   {
     id: 'soren',
     name: 'Soren',
-    photo: photos.soren,
+    color: 'violet',
+    isToday: true,
+    person: { photo: photos.soren },
     appointments: [
       {
         id: 's1',
@@ -85,7 +90,9 @@ export const staff: CalendarStaff[] = [
   {
     id: 'nadia',
     name: 'Nadia',
-    photo: photos.nadia,
+    color: 'berry',
+    isToday: true,
+    person: { photo: photos.nadia },
     appointments: [
       {
         id: 'n1',
@@ -116,7 +123,9 @@ export const staff: CalendarStaff[] = [
   {
     id: 'ida',
     name: 'Ida',
-    photo: photos.ida,
+    color: 'orange',
+    isToday: true,
+    person: { photo: photos.ida },
     appointments: [
       {
         id: 'i1',
@@ -139,11 +148,14 @@ export const staff: CalendarStaff[] = [
 ];
 
 /** What the mock does not show: more staff than colours, short and overlapping. */
-export const busyStaff: CalendarStaff[] = [
+export const busyStaff: CalendarColumn[] = [
   ...staff,
   {
     id: 'theodora',
     name: 'Theodora Papadopoulou-Lindqvist',
+    color: 'gold',
+    isToday: true,
+    person: {},
     appointments: [
       {
         id: 't1',
@@ -179,6 +191,9 @@ export const busyStaff: CalendarStaff[] = [
   {
     id: 'oskar',
     name: 'Oskar',
+    color: 'blue',
+    isToday: true,
+    person: {},
     appointments: [
       {
         id: 'o1',
@@ -254,3 +269,52 @@ export const overlaps = {
     },
   ],
 };
+
+const weekday = (id: string, name: string, more: Partial<CalendarColumn> = {}): CalendarColumn => ({
+  ...{ id, name, color: 'violet', appointments: [], ...more },
+});
+
+/** One person, with buffers on both sides, a holiday and something past midnight. */
+export const week: CalendarColumn[] = [
+  weekday('w1', 'Mon 21', {
+    appointments: [
+      {
+        ...{ id: 'w1a', ...span('09:30', '10:30'), customer: 'Emil Krogh', service: 'Colour' },
+        ...{ status: 'completed', bufferBeforeMinutes: 15, bufferMinutes: 15 },
+      },
+    ],
+  }),
+  weekday('w2', 'Tue 22', {
+    isToday: true,
+    appointments: [
+      {
+        ...{ id: 'w2a', ...span('10:00', '10:45'), customer: 'Signe Hald', service: 'Haircut' },
+        ...{ status: 'confirmed', bufferBeforeMinutes: 5 },
+      },
+      {
+        ...{ id: 'w2b', ...span('19:00', '20:00'), customer: 'Liva Bach', service: 'Haircut' },
+        ...{ status: 'confirmed', time: '19:00–01:00' },
+      },
+    ],
+  }),
+  weekday('w3', 'Wed 23', { timeOff: [{ ...span('13:00', '20:00') }] }),
+  weekday('w4', 'Thu 24', {
+    timeOff: [{ ...span('08:00', '20:00'), title: 'Holiday', time: 'All day' }],
+  }),
+  weekday('w5', 'Fri 25'),
+  weekday('w6', 'Sat 26'),
+  weekday('w7', 'Sun 27'),
+];
+
+const signe: AppointmentInfo = {
+  ...{ id: 'm2', status: 'confirmed', time: '11:30–12:15', day: 'Tue 22 December' },
+  ...{ length: '45 min + 15 min buffer', customer: 'Signe Hald', phone: '+45 28 41 90 12' },
+  ...{ email: 'signe@example.com', service: 'Architectural haircut', price: '€85' },
+  staff: 'Maren',
+};
+export const details: AppointmentInfo[] = [
+  signe,
+  { ...signe, id: 'd2', status: 'held' },
+  { ...signe, id: 'd3', status: 'no_show', phone: null },
+  { ...signe, id: 'd4', status: 'cancelled', email: null },
+];

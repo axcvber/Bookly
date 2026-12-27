@@ -1,0 +1,99 @@
+'use client';
+
+import type { ReactNode } from 'react';
+import { statuses, type AppointmentStatus } from '@/components/calendar/appointment-block';
+import { Badge } from '@/components/ui/badge';
+import { cn, focusRing } from '@/lib/cn';
+
+/** Everything is written on the server, which knows the time zone of the business. */
+export interface AppointmentInfo {
+  id: string;
+  status: AppointmentStatus;
+  /** For example "11:30–12:15" */
+  time: string;
+  /** For example "Tue 22 December" */
+  day: string;
+  /** For example "45 min + 15 min buffer" */
+  length: string;
+  customer: string;
+  phone: string | null;
+  /** Null as well for people who may not see it. */
+  email: string | null;
+  service: string;
+  price: string;
+  staff: string;
+}
+
+const variants = {
+  held: 'neutral',
+  confirmed: 'default',
+  completed: 'neutral',
+  no_show: 'destructive',
+  cancelled: 'neutral',
+} as const;
+
+const contactLink = cn(
+  'w-fit rounded-sm text-label-md text-on-surface-variant underline-offset-4 wrap-anywhere hover:underline',
+  focusRing,
+);
+
+/** One appointment, for the side panel or a modal. */
+export function AppointmentDetails({
+  appointment,
+  statusLabel,
+}: {
+  appointment: AppointmentInfo;
+  /** For example "Held, 8 min". Default: the name of the status. */
+  statusLabel?: string | undefined;
+}) {
+  const { status, time, day, length, customer, phone, email, service, price, staff } = appointment;
+  const { icon: Icon, label } = statuses[status];
+  const isGone = status === 'cancelled';
+  return (
+    <div className="flex flex-col gap-gutter-md">
+      <Badge variant={variants[status]}>
+        <Icon aria-hidden />
+        {statusLabel ?? label}
+      </Badge>
+      <div
+        className={cn(
+          'flex flex-col gap-1 rounded-tile p-gutter-lg',
+          isGone ? 'bg-surface-container-high text-on-surface' : 'bg-primary text-on-primary',
+        )}
+      >
+        <p className={cn('text-headline-lg tabular-nums', isGone && 'line-through')}>{time}</p>
+        <p className="text-body-md">{day}</p>
+        <p className="text-label-md tabular-nums">{length}</p>
+      </div>
+      <Box label="Customer">
+        <p className="text-body-strong wrap-anywhere">{customer}</p>
+        {phone && (
+          <a href={`tel:${phone.replaceAll(/[^+\d]/g, '')}`} className={contactLink}>
+            {phone}
+          </a>
+        )}
+        {email && (
+          <a href={`mailto:${email}`} className={contactLink}>
+            {email}
+          </a>
+        )}
+      </Box>
+      <Box label="Service">
+        <div className="flex items-baseline justify-between gap-gutter-sm">
+          <p className="min-w-0 text-body-strong wrap-anywhere">{service}</p>
+          <p className="text-title-md tabular-nums">{price}</p>
+        </div>
+        <p className="text-label-md wrap-anywhere text-on-surface-variant">With {staff}</p>
+      </Box>
+    </div>
+  );
+}
+
+function Box({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1 rounded-tile bg-surface-container-low p-gutter-md">
+      <p className="text-label-md text-on-surface-variant">{label}</p>
+      {children}
+    </div>
+  );
+}

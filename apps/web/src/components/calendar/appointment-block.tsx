@@ -15,7 +15,7 @@ import { cn } from '@/lib/cn';
 
 export type AppointmentStatus = 'held' | 'confirmed' | 'completed' | 'no_show' | 'cancelled';
 
-const statuses: Record<AppointmentStatus, { label: string; icon: LucideIcon }> = {
+export const statuses: Record<AppointmentStatus, { label: string; icon: LucideIcon }> = {
   held: { label: 'Held', icon: ClockIcon },
   confirmed: { label: 'Confirmed', icon: CircleCheckIcon },
   completed: { label: 'Completed', icon: CheckCheckIcon },
@@ -33,6 +33,7 @@ interface AppointmentBlockProps {
   statusLabel?: string | undefined;
   color: StaffColor;
   minutes: number;
+  bufferBeforeMinutes?: number | undefined;
   bufferMinutes?: number | undefined;
   isSelected?: boolean;
   onSelect?: () => void;
@@ -47,6 +48,7 @@ export function AppointmentBlock({
   statusLabel,
   color,
   minutes,
+  bufferBeforeMinutes = 0,
   bufferMinutes = 0,
   isSelected = false,
   onSelect,
@@ -64,6 +66,7 @@ export function AppointmentBlock({
   return (
     // White below, so that hour lines do not shine through a faded block.
     <div className="rounded-tile bg-surface-container-lowest">
+      <Buffer minutes={bufferBeforeMinutes} isSelected={isSelected} className="rounded-t-tile" />
       <Tooltip>
         <TooltipTrigger
           render={
@@ -78,6 +81,7 @@ export function AppointmentBlock({
             'relative flex w-full cursor-pointer gap-1 overflow-hidden rounded-tile text-left transition-colors duration-150 ease-enter',
             'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
             isOneLine ? 'items-center rounded-sm px-2' : 'p-2',
+            bufferBeforeMinutes > 0 && 'rounded-t-none',
             bufferMinutes > 0 && 'rounded-b-none',
             status === 'completed' ? faded : block,
             isSelected && 'bg-primary text-on-primary focus-visible:outline-on-primary',
@@ -125,19 +129,31 @@ export function AppointmentBlock({
         </TooltipTrigger>
         <TooltipContent>{label}</TooltipContent>
       </Tooltip>
-      {bufferMinutes > 0 && (
-        <div
-          style={{ height: bufferMinutes * PIXELS_PER_MINUTE }}
-          className={cn(
-            'flex items-center overflow-hidden rounded-b-tile px-2 text-label-md tabular-nums',
-            isSelected
-              ? 'bg-primary-tint text-on-primary-tint'
-              : 'bg-surface-container-low text-on-surface-variant',
-          )}
-        >
-          {bufferMinutes >= 10 && `${bufferMinutes} min buffer`}
-        </div>
+      <Buffer minutes={bufferMinutes} isSelected={isSelected} className="rounded-b-tile" />
+    </div>
+  );
+}
+
+interface BufferProps {
+  minutes: number;
+  isSelected: boolean;
+  className: string;
+}
+
+function Buffer({ minutes, isSelected, className }: BufferProps) {
+  if (minutes <= 0) return null;
+  return (
+    <div
+      style={{ height: minutes * PIXELS_PER_MINUTE }}
+      className={cn(
+        'flex items-center overflow-hidden px-2 text-label-md tabular-nums',
+        isSelected
+          ? 'bg-primary-tint text-on-primary-tint'
+          : 'bg-surface-container-low text-on-surface-variant',
+        className,
       )}
+    >
+      {minutes >= 10 && `${minutes} min buffer`}
     </div>
   );
 }
@@ -150,6 +166,7 @@ interface CancelledBlockProps {
   minutes: number;
   /** Something else happens at that time and needs the room: only an icon. */
   isNarrow?: boolean;
+  isSelected?: boolean;
   onSelect?: () => void;
 }
 
@@ -158,6 +175,7 @@ export function CancelledBlock({
   entries,
   minutes,
   isNarrow = false,
+  isSelected = false,
   onSelect,
 }: CancelledBlockProps) {
   const label = entries.length > 1 ? `${entries.length} cancelled` : 'Cancelled';
@@ -171,6 +189,7 @@ export function CancelledBlock({
         render={
           <button
             type="button"
+            aria-pressed={isSelected}
             aria-label={isNarrow ? `${label}: ${details}` : undefined}
             onClick={onSelect}
             style={{ height: minutes * PIXELS_PER_MINUTE }}
@@ -182,6 +201,7 @@ export function CancelledBlock({
           isNarrow && 'flex-col items-center gap-0.5 rounded-sm pt-2',
           !isNarrow &&
             (isOneLine ? 'items-center gap-1 rounded-sm px-2' : 'flex-col rounded-tile p-2'),
+          isSelected && 'bg-primary text-on-primary focus-visible:outline-on-primary',
         )}
       >
         {isNarrow ? (

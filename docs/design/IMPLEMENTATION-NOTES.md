@@ -62,6 +62,12 @@ There is no mock for this page. It uses the parts of the booking page.
 - The side panel opens only when an appointment is selected.
 - With more than five staff, keep a minimum column width and scroll sideways. The time column and staff names stay fixed.
 - On mobile, show one staff member at a time with a switcher.
+- The week view, which has no mock, shows one person with a column for each day, all in the colour of that person. Today's heading has the accent colour, and only that column has the current-time line. On phones the week scrolls sideways and opens at today.
+- A buffer before an appointment looks like the one after it.
+- The hours go from the first start to the last end of work, and further when an appointment is outside them. The grid opens an hour before now, or before the first appointment on other days.
+- An appointment that crosses midnight is on both days, with its real times.
+- Below 1024px the side panel is a modal. Several cancelled appointments that are shown as one open together.
+- The view, date and person are in the address, so reload, Back and links work. Today is left out.
 
 ## Schedule editor
 

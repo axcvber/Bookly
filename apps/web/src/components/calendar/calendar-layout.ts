@@ -9,6 +9,7 @@ export interface TimeSpan {
 export interface CalendarEntry extends TimeSpan {
   id: string;
   isCancelled: boolean;
+  bufferBeforeMinutes?: number;
   bufferMinutes?: number;
 }
 
@@ -49,7 +50,10 @@ export function arrangeColumn<T extends CalendarEntry>(entries: T[], timeOff: Ti
     .filter((entry) => !entry.isCancelled)
     .map((entry) => ({
       entry,
-      taken: { start: entry.start, end: entry.end + (entry.bufferMinutes ?? 0) },
+      taken: {
+        start: entry.start - (entry.bufferBeforeMinutes ?? 0),
+        end: entry.end + (entry.bufferMinutes ?? 0),
+      },
     }));
   const busy = [...active.map(({ taken }) => taken), ...timeOff];
   return {

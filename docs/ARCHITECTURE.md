@@ -114,6 +114,8 @@ Admins cannot invite, change or remove an owner, make anyone an owner, or change
 
 The role is read on every request, so removing someone takes effect at once. Changes to a team lock the business row, so that two owners cannot remove each other at the same moment.
 
+In the calendar, people with the role Staff see the name and phone of their own customers, so that they can call someone who is late. The API leaves the email out. The calendar also never says why someone has time off.
+
 Staff limits are enforced by API guards and tested; RLS enforces the tenant boundary. A staff profile can exist without a login. Owners and admins connect it with a member of the team; a login belongs to one profile at most. When the member leaves or deletes their account, the database clears the connection and the profile stays. Archiving a profile frees its login, but does not end the member's access.
 
 ## 6. Scheduling

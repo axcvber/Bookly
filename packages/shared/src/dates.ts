@@ -11,6 +11,16 @@ export function dateIn(timeZone: string, moment: Date): string {
   return `${part('year')}-${part('month')}-${part('day')}`;
 }
 
+/** What the clock of a time zone shows at this moment, in minutes after midnight. */
+export function minuteIn(timeZone: string, moment: Date): number {
+  const parts = new Intl.DateTimeFormat('en', {
+    ...{ timeZone, numberingSystem: 'latn', hourCycle: 'h23' },
+    ...{ hour: '2-digit', minute: '2-digit' },
+  }).formatToParts(moment);
+  const part = (type: string) => Number(parts.find((item) => item.type === type)?.value);
+  return part('hour') * 60 + part('minute');
+}
+
 const DAY = 86_400_000;
 
 /** The date this many days later. */

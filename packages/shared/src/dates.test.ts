@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { addDays, countDays, dateIn, weekdayOf } from './dates.js';
+import { addDays, countDays, dateIn, minuteIn, weekdayOf } from './dates.js';
 
 it.each([
   ['Pacific/Kiritimati', '2026-12-31T10:00:00Z', '2027-01-01'],
@@ -8,6 +8,17 @@ it.each([
   ['UTC', '2026-03-05T00:00:00Z', '2026-03-05'],
 ])('knows the date in %s at %s', (timeZone, moment, date) => {
   expect(dateIn(timeZone, new Date(moment))).toBe(date);
+});
+
+it.each([
+  ['UTC', '2026-12-28T00:00:00Z', 0],
+  ['Europe/Copenhagen', '2026-12-28T08:30:00Z', 570],
+  ['Asia/Kathmandu', '2026-12-28T18:14:00Z', 1439],
+  // The clocks go back at 03:00, so 02:30 comes twice.
+  ['Europe/Copenhagen', '2027-10-31T00:30:00Z', 150],
+  ['Europe/Copenhagen', '2027-10-31T01:30:00Z', 150],
+])('knows the time in %s at %s', (timeZone, moment, minute) => {
+  expect(minuteIn(timeZone, new Date(moment))).toBe(minute);
 });
 
 it.each([

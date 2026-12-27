@@ -62,8 +62,8 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 
 **Goal:** a business can run its day in Bookly.
 
-- [ ] **4.1 Calendar.** Day and week views by staff member, filtered by role. Design: `calendar-desktop`.
-- [ ] **4.2 Manual bookings.** Create, move, cancel, mark no-show.
+- [x] **4.1 Calendar.** Day and week views by staff member, filtered by role. Design: `calendar-desktop`.
+- [ ] **4.2 Manual bookings.** Create, move, cancel, mark no-show. A no-show frees its time, so decide how the calendar draws a new appointment at the same time.
 - [ ] **4.3 Live updates.** Private Realtime channel per tenant that triggers a reload. Test that another tenant cannot subscribe.
 - [ ] **4.4 Notifications.** `notifications` table, worker, retries, failure list, reminder times per business.
 - [ ] **4.5 Emails.** Confirmation, reminder, reschedule and cancellation templates, `.ics` file, manage link (the worker needs `BOOKING_LINK_SECRET`). Also the team invitation email; until then the owner copies the invite link. Also emails about time off: to owners and admins when someone asks, and to that person about the decision.

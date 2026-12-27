@@ -68,6 +68,7 @@ describe('every route', () => {
       'DELETE /businesses/{tenantId}/staff/{staffId}/time-off/{timeOffId}',
       'GET /businesses/{tenantId}/booking-page',
       'GET /businesses/{tenantId}/booking-page/availability',
+      'GET /businesses/{tenantId}/calendar',
       'GET /businesses/{tenantId}/holidays',
       'GET /businesses/{tenantId}/invitations',
       'GET /businesses/{tenantId}/members',

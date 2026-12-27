@@ -21,6 +21,8 @@ interface DatePickerProps {
   max?: string;
   /** Shows a button with an icon and this name, instead of a field with the day. */
   buttonLabel?: string;
+  /** `neutral` on white panels. */
+  buttonVariant?: 'surface' | 'neutral';
   /** To send it with a form. */
   name?: string;
   /** Names the calendar. */
@@ -46,22 +48,25 @@ const toText = (date: Date) =>
 
 /** Unless `buttonLabel` is set, put it in a Field. */
 function DatePicker(props: DatePickerProps) {
-  const { value, onChange, today, min, max, buttonLabel, name, label, id, ...control } = props;
+  const { value, onChange, today, min, max, buttonLabel, buttonVariant = 'surface' } = props;
+  const { name, label, id, 'aria-describedby': describedBy, 'aria-invalid': isInvalid } = props;
   const [isOpen, setIsOpen] = useState(false);
   const valueId = useId();
   const day = value ? formatDay(value, today, 'en-GB') : 'Choose a day';
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       {buttonLabel ? (
-        <PopoverTrigger render={<Button variant="surface" size="icon" aria-label={buttonLabel} />}>
+        <PopoverTrigger
+          render={<Button variant={buttonVariant} size="icon" aria-label={buttonLabel} />}
+        >
           <CalendarIcon aria-hidden />
         </PopoverTrigger>
       ) : (
         <PopoverTrigger
           id={id}
-          {...control}
+          aria-invalid={isInvalid}
           // The label of the field replaces the text of the button, so this adds it again.
-          aria-describedby={cn(valueId, control['aria-describedby'])}
+          aria-describedby={cn(valueId, describedBy)}
           className={cn(
             controlClass,
             'flex h-control-height cursor-pointer items-center justify-between gap-gutter-sm text-left hover:bg-accent',

@@ -24,6 +24,7 @@ import { DaySelector } from '@/components/booking/day-selector';
 import { ServiceTile } from '@/components/booking/service-tile';
 import { StaffOption } from '@/components/booking/staff-option';
 import { timeGrid, TimeTile } from '@/components/booking/time-tile';
+import { AppointmentDetails } from '@/components/calendar/appointment-details';
 import { CalendarGrid } from '@/components/calendar/calendar-grid';
 import { ArchivedList } from '@/components/dashboard/archived-list';
 import { toDayHours, type DayHours } from '@/components/schedule/day-hours';
@@ -70,7 +71,7 @@ import { ImageField } from '@/components/ui/image-field';
 import { accentPresets } from '@/lib/theme/accent-presets';
 import { cn } from '@/lib/cn';
 import { formatMoney } from '@/lib/format';
-import { busyStaff, photos, staff, overlaps } from '../_lib/data';
+import { busyStaff, details, photos, staff, overlaps, week } from '../_lib/data';
 
 const accents = [
   { value: 'default', label: 'Deep Jade' },
@@ -786,13 +787,13 @@ function OverlayExamples() {
 }
 
 function CalendarExamples() {
-  const [selected, setSelected] = useState<string | null>('m2');
-  const day = { dayStart: 480, dayEnd: 1200, locale: 'en-GB', selectedId: selected };
+  const [selected, setSelected] = useState(['m2']);
+  const day = { dayStart: 480, dayEnd: 1200, locale: 'en-GB', selectedIds: selected };
   return (
     <Section title="Calendar">
       <CalendarGrid
         label="Tuesday 22 December"
-        staff={staff}
+        columns={staff}
         now={680}
         onSelect={setSelected}
         {...day}
@@ -800,11 +801,38 @@ function CalendarExamples() {
       <Example title="More staff than colours, long names, short and overlapping appointments">
         <CalendarGrid
           label="Busy day"
-          staff={busyStaff}
+          columns={busyStaff}
           onSelect={setSelected}
           {...day}
           className="max-h-[720px]"
         />
+      </Example>
+      <Example title="A week of one person, with buffers before, a holiday and time off">
+        <CalendarGrid
+          label="21 – 27 December"
+          columns={week}
+          now={680}
+          startAt={680}
+          onSelect={setSelected}
+          {...day}
+          className="max-h-[720px]"
+        />
+      </Example>
+      <Example title="The selected appointment">
+        <div className="grid items-start gap-gutter-lg sm:grid-cols-2 xl:grid-cols-4">
+          {details.map((appointment) => (
+            <Panel
+              key={appointment.id}
+              title={`Appointment: ${appointment.status}`}
+              showTitle={false}
+            >
+              <AppointmentDetails
+                appointment={appointment}
+                statusLabel={appointment.status === 'held' ? 'Held, 8 min' : undefined}
+              />
+            </Panel>
+          ))}
+        </div>
       </Example>
     </Section>
   );

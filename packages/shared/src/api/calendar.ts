@@ -87,3 +87,12 @@ export const calendarResponseSchema = z.object({
   hours: z.object({ startMin: z.int(), endMin: z.int() }).nullable(),
 });
 export type CalendarResponse = z.output<typeof calendarResponseSchema>;
+
+/** Lets a browser hear that the calendar of one business changed. Never what changed. */
+export const livePassResponseSchema = z.object({
+  token: z.string(),
+  channel: z.string(),
+  /** Not a moment: the clock of the browser can be wrong. */
+  expiresInSec: z.int().positive(),
+});
+export type LivePassResponse = z.output<typeof livePassResponseSchema>;

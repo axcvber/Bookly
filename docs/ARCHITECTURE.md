@@ -102,6 +102,7 @@ packages/evals        assistant eval suite
 - `withTenant(tenantId, fn)` opens a transaction, calls `set_config('app.tenant_id', ..., true)` and passes the transaction client to `fn`. It is the only way to reach tenant tables, and it cannot be nested.
 - Foreign keys between tenant tables include `tenant_id`, because foreign key checks ignore RLS. For example, `(tenant_id, staff_id)` references `staff(tenant_id, id)`.
 - A few lookups happen before the tenant is known: slug to tenant, user to memberships, invitation token to invitation, manage token to appointment, Stripe account to tenant, due notifications, and due appointments (holds that ran out and confirmed appointments that ended). Each is a narrow `SECURITY DEFINER` function with a fixed `search_path` that returns only IDs and routing data.
+- Live updates need rights in Realtime's schema, which `infra/database/realtime.sql` grants as `supabase_admin`: `bookly_app` may only add signals for calendars, and a browser may only listen to the channel in its pass.
 - Demos are the one thing that needs more: deleting businesses and accounts. Only the `bookly-demos` container has the password of `bookly_migrator` and the secret of Supabase Auth for that. It is not reachable from outside, and `bookly_app` cannot read the `demos` table.
 
 | Role | Can do |
@@ -442,7 +443,8 @@ The visual design is in `docs/design/`. Pages without a mock are built from the 
 - There is no bot check. Someone with many addresses can get around the limits per visitor. Cloudflare Turnstile can be added if that happens.
 - Public responses never include customer data or reasons for busy times. The public API routes are under `/public/businesses/:slug` and, for whoever has the link of an appointment, `/public/appointments/:token`. Like the rest of the API, they are not reachable from the internet: browsers only talk to the web app.
 - Export and erase for customer data. Erasing anonymises the customer and keeps financial records.
-- Realtime sends only a "calendar changed" signal on a private channel per tenant. The browser then reloads through the API, which applies role checks.
+- Realtime sends only a "calendar changed" signal on a private channel per tenant. The browser then reloads through the API, which applies role checks. Triggers on `appointments` and `time_off` add the signal in the same transaction as the change. If that fails, the change is still saved.
+- To listen, a browser gets a pass from the API: a token for one business, valid for 10 minutes. It is signed with `REALTIME_JWT_SECRET`, which is not the secret of Supabase Auth, so a login does not work at Realtime and a pass works nowhere else. Someone who leaves a team can notice for up to 10 minutes more that something changed, but not what.
 - Every API route needs a login unless it is marked public, and routes for one business only answer its members. The API documentation is switched off in production.
 - Links in sign-in emails open a page with a button, so mail scanners cannot use them up, and they work on any device. A new password needs such a link, signs out all other devices and is confirmed by email.
 - Signing in and resetting a password never tell whether an address has an account. Signing up does, on purpose: Supabase sends no email then, and people would wait for one. It does not say how the person signed up.
@@ -450,14 +452,14 @@ The visual design is in `docs/design/`. Pages without a mock are built from the 
 - Whoever has the link of an appointment can see, move and cancel it. It never shows the name, email or phone of the customer: people can book with the email of someone else, and would see what is saved about that person. Opening the link changes nothing, so mail scanners cannot cancel anything. The token is not written to our logs.
 - Whoever has `BOOKING_LINK_SECRET` can open every manage link. If it leaks, replace it and also rewrite `manage_token_hash` of all appointments: links are found by their hash, so the old ones work until then. Links in emails that were already sent stop working.
 - An invitation works once, for 7 days, and only for the email address it was sent to.
-- The database and the Dokploy panel are not open to the public internet. Of Supabase, only `/auth/v1/authorize` and `/auth/v1/callback` are public, for signing in with Google.
+- The database and the Dokploy panel are not open to the public internet. Of Supabase, only `/auth/v1/authorize` and `/auth/v1/callback` are public, for signing in with Google, and `/realtime/v1/websocket`, for live updates.
 - A Content Security Policy with a nonce per request: only our own scripts run. So every page is rendered per request.
 
 ## 14. Deployment
 
 - One VPS with 8 GB RAM running Dokploy, shared with another app: Supabase, Redis, `web`, `api` and `worker`. Every container has a memory limit, and at least 2 GB stay free. Images are built on GitHub, not on the server.
-- Supabase runs without Storage. Realtime starts with step 4.3. Studio only runs locally.
-- One Compose app (`infra/dokploy/`). Supabase's gateway, Studio, Edge Runtime and imgproxy are left out; a small Caddy puts Supabase Auth under `/auth/v1`.
+- Supabase runs without Storage. Studio only runs locally. No other service waits for Realtime: without it, calendars only load again when someone returns to them.
+- One Compose app (`infra/dokploy/`). Supabase's gateway, Studio, Edge Runtime and imgproxy are left out; a small Caddy puts Supabase Auth under `/auth/v1` and Realtime under `/realtime/v1`.
 - GitHub Actions runs checks, builds images, pushes them to GHCR and triggers Dokploy.
 - Migrations run as a separate one-off container before the new versions start. If one fails, the site is down until it is fixed or `IMAGE_TAG` goes back; this is accepted for v1. They must work with the previous app version, so a rollback is safe.
 - No backups in v1: if the server is lost, so is the database. Files are safe, because they are in R2.

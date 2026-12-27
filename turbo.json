@@ -79,6 +79,8 @@
         "S3_SECRET_ACCESS_KEY",
         "FILES_URL",
         "BOOKING_LINK_SECRET",
+        "REALTIME_JWT_SECRET",
+        "REALTIME_URL",
         "API_PORT",
         "API_DOCS",
         "JWT_KEYS"

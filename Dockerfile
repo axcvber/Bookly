@@ -55,7 +55,8 @@ USER root
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates openssl postgresql-client \
   && rm -rf /var/lib/apt/lists/*
 USER node
-COPY infra/dokploy/auth-role.sql infra/database/roles.sql sql/
+COPY infra/dokploy/auth-role.sql infra/dokploy/realtime-access.sh infra/database/roles.sql \
+  infra/database/realtime.sql sql/
 COPY --from=build-server /repo/scripts/migrate.ts scripts/migrate.ts
 COPY --from=build-server /out/db packages/db
 CMD ["sh", "-c", "psql -qX -h bookly-db -U supabase_admin -d postgres -f sql/auth-role.sql -f sql/roles.sql && node scripts/migrate.ts"]

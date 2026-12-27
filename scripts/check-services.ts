@@ -1,7 +1,7 @@
 // Proves that the local services work the way the project relies on.
 // "Healthy" containers are not enough: this uses them like the apps will.
 import { execFile } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 import { promisify } from 'node:util';
 
 const run = promisify(execFile);
@@ -10,6 +10,7 @@ const mailpit = 'http://localhost:8025';
 const composeFile = `${import.meta.dirname}/../infra/local/compose.yml`;
 const publishableKey = required('SUPABASE_PUBLISHABLE_KEY');
 const secretKey = required('SUPABASE_SECRET_KEY');
+const realtimeSecret = required('REALTIME_JWT_SECRET');
 
 function required(name: string): string {
   const value = process.env[name];
@@ -90,7 +91,11 @@ async function signUpAndLogIn() {
 }
 
 function joinRealtimeChannel(): Promise<void> {
-  const url = `${supabase.replace('http', 'ws')}/realtime/v1/websocket?vsn=1.0.0&apikey=${publishableKey}`;
+  const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  const exp = Math.floor(Date.now() / 1000) + 60;
+  const body = `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode({ role: 'authenticated', exp })}`;
+  const pass = `${body}.${createHmac('sha256', realtimeSecret).update(body).digest('base64url')}`;
+  const url = `ws://localhost:8001/realtime/v1/websocket?vsn=1.0.0&apikey=${pass}`;
   return new Promise((resolve, reject) => {
     const socket = new WebSocket(url);
     const finish = (error?: Error) => {

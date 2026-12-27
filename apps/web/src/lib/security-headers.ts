@@ -8,10 +8,18 @@ interface Options {
   development: boolean;
   /** Where the images of businesses come from. */
   filesUrl: string;
+  /** Where open calendars listen for changes. */
+  realtimeUrl: string;
 }
 
 /** What the browser may load and do on our pages. */
-export function contentSecurityPolicy({ nonce, https, development, filesUrl }: Options): string {
+export function contentSecurityPolicy({
+  nonce,
+  https,
+  development,
+  filesUrl,
+  realtimeUrl,
+}: Options): string {
   return [
     `default-src 'self'`,
     // React needs eval in development, for readable errors.
@@ -19,6 +27,7 @@ export function contentSecurityPolicy({ nonce, https, development, filesUrl }: O
     // The calendar places appointments with inline styles.
     `style-src 'self' 'unsafe-inline'`,
     `img-src 'self' blob: data: ${new URL(filesUrl).origin}`,
+    `connect-src 'self' ${new URL(realtimeUrl).origin}`,
     `font-src 'self'`,
     `object-src 'none'`,
     `base-uri 'none'`,

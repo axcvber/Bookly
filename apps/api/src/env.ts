@@ -25,6 +25,8 @@ const envSchema = z.object({
   S3_SECRET_ACCESS_KEY: z.string(),
   // Makes the links with which customers manage a booking.
   BOOKING_LINK_SECRET: z.string().min(32),
+  // Signs the passes for live updates. Realtime has the same one.
+  REALTIME_JWT_SECRET: z.string().min(32),
   // Where browsers load the files.
   FILES_URL: httpUrlSchema,
 });

@@ -1,17 +1,23 @@
 import {
   calendarQuerySchema,
   calendarResponseSchema,
+  livePassResponseSchema,
   type CalendarQuery,
   type CalendarResponse,
+  type LivePassResponse,
 } from '@bookly/shared';
-import { Controller, Get, Param, Query } from '@nestjs/common';
+import { Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { CurrentUser, type AuthenticatedUser } from '../auth/current-user.js';
 import { Endpoint } from '../openapi/endpoint.decorator.js';
 import { CalendarService } from './calendar.service.js';
+import { LivePassService } from './live-pass.service.js';
 
 @Controller('businesses/:tenantId/calendar')
 export class CalendarController {
-  constructor(private readonly calendar: CalendarService) {}
+  constructor(
+    private readonly calendar: CalendarService,
+    private readonly passes: LivePassService,
+  ) {}
 
   @Get()
   @Endpoint({
@@ -27,5 +33,15 @@ export class CalendarController {
     @Query({ schema: calendarQuerySchema }) query: CalendarQuery,
   ): Promise<CalendarResponse> {
     return this.calendar.get({ tenantId, userId: user.id }, query);
+  }
+
+  @Post('live-pass')
+  @Endpoint({
+    summary: 'A pass for Realtime, to hear for a few minutes when the calendar changes.',
+    roles: ['owner', 'admin', 'staff'],
+    response: livePassResponseSchema,
+  })
+  issueLivePass(@Param('tenantId') tenantId: string): Promise<LivePassResponse> {
+    return this.passes.issue(tenantId);
   }
 }

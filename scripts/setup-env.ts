@@ -56,11 +56,13 @@ const migratorValues: Record<string, string> = {
   MIGRATION_DATABASE_URL: `${migratorUrl}/postgres?schema=app`,
   SHADOW_DATABASE_URL: `${migratorUrl}/bookly_shadow?schema=app`,
 };
-// In both files, so they can only be added together.
+// In both files, so each group can only be added together.
 const storageValues: Record<string, string> = {
   S3_ACCESS_KEY_ID: hex(16),
   S3_SECRET_ACCESS_KEY: hex(32),
 };
+const realtimeValues: Record<string, string> = { REALTIME_JWT_SECRET: hex(32) };
+const sharedValues = { ...storageValues, ...realtimeValues };
 // Only in the .env of the apps.
 const appValues: Record<string, string> = { BOOKING_LINK_SECRET: hex(32) };
 const publishableKey = opaqueKey('sb_publishable_');
@@ -102,6 +104,9 @@ if (process.argv.includes('--production')) {
     JWT_KEYS: jwtKeys,
     SUPABASE_PUBLISHABLE_KEY: publishableKey,
     ...appValues,
+    ...realtimeValues,
+    REALTIME_SECRET_KEY_BASE: hex(32),
+    REALTIME_DB_ENC_KEY: hex(8),
   });
   create(target, content);
   console.log('Created infra/dokploy/.env. See infra/dokploy/README.md for the next steps.');
@@ -123,11 +128,14 @@ function addMissing(): void {
   let added = false;
   const inFile = (target: string, name: string) =>
     new RegExp(`^${name}=`, 'm').test(readFileSync(target, 'utf8'));
-  const found = Object.values(targets).flatMap((target) =>
-    Object.keys(storageValues).map((name) => inFile(target, name)),
-  );
-  if (found.includes(true) && found.includes(false)) {
-    throw new Error('Some S3_ variables are missing. Remove the rest and run again.');
+  for (const group of [storageValues, realtimeValues]) {
+    const names = Object.keys(group);
+    const found = Object.values(targets).flatMap((target) =>
+      names.map((name) => inFile(target, name)),
+    );
+    if (found.includes(true) && found.includes(false)) {
+      throw new Error(`Some of ${names.join(', ')} are missing. Remove the rest and run again.`);
+    }
   }
   for (const target of Object.values(targets)) {
     const current = readFileSync(target, 'utf8');
@@ -143,7 +151,7 @@ function addMissing(): void {
     }
 
     const lines = missing.map(({ name, value }) => {
-      const filled = migratorValues[name] ?? storageValues[name] ?? appValues[name] ?? value;
+      const filled = migratorValues[name] ?? sharedValues[name] ?? appValues[name] ?? value;
       if (filled === '' && !optional.has(name)) {
         throw new Error(`${name} is missing in ${target} and has to match other secrets there.`);
       }
@@ -160,14 +168,14 @@ function addMissing(): void {
 const app = fill(`${targets.app}.example`, {
   DATABASE_URL: `postgresql://bookly_app:${appPassword}@localhost:5432/postgres`,
   SUPABASE_PUBLISHABLE_KEY: publishableKey,
-  ...storageValues,
+  ...sharedValues,
   ...appValues,
 });
 const services = fill(`${targets.services}.example`, {
   POSTGRES_PASSWORD: hex(16),
   BOOKLY_APP_PASSWORD: appPassword,
   ...migratorValues,
-  ...storageValues,
+  ...sharedValues,
   JWT_SECRET: jwtSecret,
   JWT_KEYS: jwtKeys,
   JWT_JWKS: `'${JSON.stringify({ keys: [publicJwk, legacyJwk] })}'`,

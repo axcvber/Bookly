@@ -2,7 +2,7 @@
 
 import { useEffect, useOptimistic, useState, useTransition } from 'react';
 import { dateIn, minuteIn, type BookingChoicesResponse } from '@bookly/shared';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { XIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { AppointmentDetails } from '@/components/calendar/appointment-details';
@@ -14,9 +14,11 @@ import { Panel } from '@/components/ui/panel';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useNow } from '@/hooks/use-now';
 import { useRefreshOnReturn } from '@/hooks/use-refresh-on-return';
+import { timesKey } from '@/hooks/use-times';
 import { cn } from '@/lib/cn';
 import type { LoadedCalendar } from '../_lib/load-calendar';
 import { pathOf, rangeOf, type CalendarPlace } from '../_lib/place';
+import { useLiveCalendar } from '../_lib/use-live-calendar';
 import { AppointmentButtons } from './appointment-buttons';
 import { AppointmentDialog, type AppointmentPlace } from './appointment-dialog';
 import { titleOf, Toolbar } from './toolbar';
@@ -47,6 +49,12 @@ function CalendarView({ businessId, calendar, choices }: CalendarProps) {
   const [isOpen, setIsOpen] = useState(false);
   const isWide = useMediaQuery('(min-width: 64rem)');
   useRefreshOnReturn();
+  const queries = useQueryClient();
+  useLiveCalendar(businessId, () => {
+    router.refresh();
+    // The free times of an open form. What is typed there stays.
+    void queries.invalidateQueries({ queryKey: [timesKey] });
+  });
 
   const now = useNow(calendar.now);
   const runOut = Object.keys(holds).filter((id) => (holds[id] ?? 0) <= now).length;

@@ -27,6 +27,9 @@ alter role bookly_app with
 select format('grant create on database %I to bookly_migrator', current_database())
 \gexec
 
+-- For Realtime's own tables. It creates only the tables itself.
+create schema if not exists _realtime authorization supabase_admin;
+
 -- Lets memberships point at a login. It does not allow reading auth.users.
 grant usage on schema auth to bookly_migrator;
 grant references (id) on table auth.users to bookly_migrator;

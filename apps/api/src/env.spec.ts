@@ -14,6 +14,7 @@ const valid = {
   S3_SECRET_ACCESS_KEY: 'secret',
   FILES_URL: 'http://localhost:8000/files',
   BOOKING_LINK_SECRET: 'x'.repeat(32),
+  REALTIME_JWT_SECRET: 'x'.repeat(32),
 };
 
 describe('validateEnv', () => {

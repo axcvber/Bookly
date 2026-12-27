@@ -9,6 +9,7 @@
 !turbo.json
 !eslint.config.js
 !infra/dokploy/auth-role.sql
+!infra/dokploy/realtime-access.sh
 !infra/dokploy/Caddyfile
 !infra/database
 !infra/local/email-templates

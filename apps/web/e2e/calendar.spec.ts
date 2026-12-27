@@ -240,3 +240,49 @@ test('staff mark a no-show, and take it back', async ({ page, accounts }) => {
   await panel.getByRole('button', { name: 'Undo no-show' }).click();
   await expect(block).toContainText('Completed');
 });
+
+test('an open calendar shows what a customer books meanwhile', async ({ page, accounts }) => {
+  const owner = await accounts.createUser();
+  const { id, slug } = await accounts.createBusiness(owner, 'Atelier Nord');
+  const { id: serviceId } = await accounts.createService(owner, id, 'Haircut');
+  await accounts.createStaff(owner, id, 'Maren', { serviceIds: [serviceId] });
+  await accounts.publish(owner, id);
+  const listening = page.waitForEvent('websocket');
+  await page.goto(`/login?next=${encodeURIComponent(`/app/calendar?date=${tuesday}`)}`);
+  await signIn(page, owner);
+  await expect(column(page, 'Maren')).toBeVisible();
+  const socket = await listening;
+  // The answer to joining the channel.
+  await socket.waitForEvent('framereceived', ({ payload }) => String(payload).includes('"ok"'));
+  await page.waitForLoadState('networkidle');
+
+  // Typed meanwhile, and still there afterwards.
+  await clickUntil(button(page, 'New appointment'), picker(page));
+  await field(page, 'Customer').fill('Signe Hald');
+
+  // On another device.
+  const customer = await page.context().browser()?.newContext();
+  const booking = await customer?.newPage();
+  if (!booking) throw new Error('There is no browser');
+  await booking.goto(`/b/${slug}`);
+  await booking.waitForLoadState('networkidle');
+  const day = booking.locator(`label:has(input[value="${tuesday}"])`);
+  await expect(booking.getByRole('radiogroup', { name: 'Time', exact: true })).toBeVisible();
+  // At the weekend it opens in this week already.
+  if ((await day.count()) === 0) await button(booking, 'Next week').click();
+  await day.click();
+  await booking.locator('label').filter({ hasText: '10:15' }).click();
+  await booking
+    .getByRole('region', { name: 'Booking summary' })
+    .getByRole('button', { name: 'Continue' })
+    .click();
+  await field(booking, 'Name').fill('Freja Lund');
+  await field(booking, 'Email').fill('freja@bookly.test');
+  await button(booking, 'Book appointment').click();
+  await expect(booking.getByText('Your appointment is booked')).toBeVisible();
+
+  const block = page.locator('button', { hasText: 'Freja Lund' });
+  await expect(block).toBeAttached();
+  await expect(field(page, 'Customer')).toHaveValue('Signe Hald');
+  await customer?.close();
+});

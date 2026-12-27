@@ -122,6 +122,60 @@ services:
     mem_limit: 128m
     logging: *logging
 
+  # Tells open calendars that something changed. Nothing waits for it: without it
+  # everything works, only not live.
+  bookly-realtime:
+    image: supabase/realtime:v2.190.20
+    restart: unless-stopped
+    # After it, because it creates the schema for Realtime's own tables.
+    depends_on: { bookly-migrate: { condition: service_completed_successfully } }
+    environment:
+      PORT: 4000
+      DB_HOST: bookly-db
+      DB_PORT: 5432
+      DB_USER: supabase_admin
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_NAME: postgres
+      DB_AFTER_CONNECT_QUERY: SET search_path TO _realtime
+      DB_ENC_KEY: ${REALTIME_DB_ENC_KEY:?}
+      # Not the secret of Auth: Realtime accepts only the passes of our API.
+      API_JWT_SECRET: ${REALTIME_JWT_SECRET:?}
+      METRICS_JWT_SECRET: ${REALTIME_JWT_SECRET}
+      SECRET_KEY_BASE: ${REALTIME_SECRET_KEY_BASE:?}
+      # Between nodes of a cluster. There is only this one.
+      RELEASE_COOKIE: ${REALTIME_SECRET_KEY_BASE}
+      ERL_AFLAGS: -proto_dist inet_tcp
+      GEN_RPC_SOCKET_IP: 127.0.0.1
+      CLUSTER_STRATEGIES: ''
+      RLIMIT_NOFILE: '10000'
+      APP_NAME: realtime
+      SEED_SELF_HOST: 'true'
+      RUN_JANITOR: 'true'
+      DISABLE_HEALTHCHECK_LOGGING: 'true'
+    healthcheck:
+      test: [CMD, curl, -sSf, -o, /dev/null, http://localhost:4000/healthcheck]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    mem_limit: 512m
+    logging: *logging
+
+  # Sets up who may use Realtime's table, then exits. Realtime creates the table when
+  # it starts, so bookly-migrate would be too early.
+  bookly-realtime-access:
+    <<: *app
+    image: ghcr.io/axcvber/bookly-migrate:${IMAGE_TAG:-main}
+    command: [sh, sql/realtime-access.sh]
+    restart: 'no'
+    depends_on: { bookly-migrate: { condition: service_completed_successfully } }
+    environment:
+      PGHOST: bookly-db
+      PGUSER: supabase_admin
+      PGDATABASE: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    mem_limit: 64m
+
   # Puts Supabase Auth under /auth/v1, where its client library expects it, and
   # hands it our email templates. Port 8000 is for our apps, 8001 for the internet.
   bookly-auth-proxy:
@@ -144,6 +198,7 @@ services:
       REDIS_URL: redis://bookly-redis:6379
       DATABASE_URL: postgresql://bookly_app:${BOOKLY_APP_PASSWORD}@bookly-db:5432/postgres
       BOOKING_LINK_SECRET: ${BOOKING_LINK_SECRET:?}
+      REALTIME_JWT_SECRET: ${REALTIME_JWT_SECRET}
       # Images of businesses, in Cloudflare R2.
       S3_ENDPOINT: ${S3_ENDPOINT:?}
       S3_REGION: auto
@@ -201,6 +256,7 @@ services:
       SUPABASE_URL: http://bookly-auth-proxy:8000
       SUPABASE_PUBLIC_URL: ${PUBLIC_URL}
       SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY:?}
+      REALTIME_URL: ${REALTIME_URL:?}
       FILES_URL: ${FILES_URL}
     mem_limit: 768m
 

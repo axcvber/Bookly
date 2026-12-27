@@ -114,10 +114,10 @@ services:
       DB_NAME: postgres
       DB_AFTER_CONNECT_QUERY: SET search_path TO _realtime
       DB_ENC_KEY: ${REALTIME_DB_ENC_KEY}
-      API_JWT_SECRET: ${JWT_SECRET}
-      API_JWT_JWKS: ${JWT_JWKS}
+      # Not the secret of Auth: Realtime accepts only the passes of our API.
+      API_JWT_SECRET: ${REALTIME_JWT_SECRET:?Run pnpm env:setup}
       SECRET_KEY_BASE: ${SECRET_KEY_BASE}
-      METRICS_JWT_SECRET: ${JWT_SECRET}
+      METRICS_JWT_SECRET: ${REALTIME_JWT_SECRET}
       ERL_AFLAGS: -proto_dist inet_tcp
       GEN_RPC_SOCKET_IP: 127.0.0.1
       CLUSTER_STRATEGIES: ''
@@ -126,13 +126,10 @@ services:
       SEED_SELF_HOST: 'true'
       RUN_JANITOR: 'true'
       DISABLE_HEALTHCHECK_LOGGING: 'true'
-      ANON_KEY: ${ANON_KEY}
     volumes:
       - ./supabase/realtime/docker-entrypoint.sh:/docker-entrypoint.sh:ro
     healthcheck:
-      test:
-        - CMD-SHELL
-        - 'curl -sSfL --head -o /dev/null -H "Authorization: Bearer $$ANON_KEY" http://localhost:4000/api/tenants/realtime-dev/health'
+      test: [CMD, curl, -sSf, -o, /dev/null, http://localhost:4000/healthcheck]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -218,6 +215,17 @@ services:
     image: axllent/mailpit:v1.35.1
     restart: unless-stopped
     ports: ['127.0.0.1:8025:8025']
+
+  # The way in for browsers, as in production. Supabase's gateway does not accept
+  # the passes for live updates.
+  auth-proxy:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    ports: ['127.0.0.1:8001:8001']
+    environment:
+      AUTH_HOST: auth:9999
+      REALTIME_HOST: realtime:4000
+    volumes: ['../dokploy/Caddyfile:/etc/caddy/Caddyfile:ro']
 
   # Auth can only load its email templates from a web address.
   email-templates:

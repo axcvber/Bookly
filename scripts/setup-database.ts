@@ -9,21 +9,26 @@ for (const name of ['BOOKLY_MIGRATOR_PASSWORD', 'BOOKLY_APP_PASSWORD', 'SUPABASE
 }
 
 const psql = ['psql', '-qX', '-U', 'supabase_admin', '-h', 'localhost', '-d', 'postgres'];
-execFileSync(
-  'docker',
-  [
-    ...['compose', '-f', `${root}/infra/local/compose.yml`, 'exec', '-T'],
-    // Names only: docker reads the values from the environment, so they do not
-    // show up in the process list.
-    ...['-e', 'BOOKLY_MIGRATOR_PASSWORD', '-e', 'BOOKLY_APP_PASSWORD'],
-    ...['db', ...psql, '-v', 'shadow_database=bookly_shadow'],
-  ],
-  {
-    input: readFileSync(`${root}/infra/database/roles.sql`),
-    stdio: ['pipe', 'inherit', 'inherit'],
-  },
-);
+function runSql(file: string): void {
+  execFileSync(
+    'docker',
+    [
+      ...['compose', '-f', `${root}/infra/local/compose.yml`, 'exec', '-T'],
+      // Names only: docker reads the values from the environment, so they do not
+      // show up in the process list.
+      ...['-e', 'BOOKLY_MIGRATOR_PASSWORD', '-e', 'BOOKLY_APP_PASSWORD'],
+      ...['db', ...psql, '-v', 'shadow_database=bookly_shadow'],
+    ],
+    {
+      input: readFileSync(`${root}/infra/database/${file}`),
+      stdio: ['pipe', 'inherit', 'inherit'],
+    },
+  );
+}
+runSql('roles.sql');
 console.log('The roles bookly_migrator and bookly_app are ready');
+runSql('realtime.sql');
+console.log('Live updates are allowed');
 
 const bucket = 'bookly';
 const response = await fetch('http://localhost:8000/storage/v1/bucket', {

@@ -73,6 +73,7 @@ There is no mock for this page. It uses the parts of the booking page.
 - An appointment that crosses midnight is on both days, with its real times.
 - Below 1024px the side panel is a modal. Several cancelled appointments that are shown as one open together.
 - The view, date and person are in the address, so reload, Back and links work. Today is left out.
+- It updates by itself when an appointment or time off changes. What is open or typed stays. There is no sign of whether it is connected.
 
 ## Schedule editor
 

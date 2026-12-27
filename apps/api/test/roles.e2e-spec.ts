@@ -200,6 +200,7 @@ const access: Record<
     ...{ owner: 200, admin: 200, staff: 200 },
     path: () => '/calendar?from=2099-12-28&to=2099-12-28',
   },
+  'POST /calendar/live-pass': { owner: 200, admin: 200, staff: 200 },
   'GET /appointments/choices': { owner: 200, admin: 200, staff: 200 },
   'GET /appointments/times': {
     ...{ owner: 200, admin: 200, staff: 200 },

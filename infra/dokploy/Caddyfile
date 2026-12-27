@@ -5,7 +5,7 @@
 # For our own apps, inside the private network: all of Supabase Auth.
 :8000 {
 	handle_path /auth/v1/* {
-		reverse_proxy bookly-auth:9999
+		reverse_proxy {$AUTH_HOST:bookly-auth:9999}
 	}
 	handle_path /email-templates/* {
 		root /srv
@@ -13,17 +13,24 @@
 	}
 }
 
-# For the internet: only what signing in with Google needs. The addresses are
-# fixed here, because a path such as /auth/v1/callback%2f..%2fadmin gets past the
+# For the internet: only what signing in with Google and live updates need. The
+# addresses are fixed here, because a path such as /auth/v1/callback%2f..%2fadmin gets past the
 # rules of Traefik.
 :8001 {
 	handle /auth/v1/authorize {
 		rewrite /authorize
-		reverse_proxy bookly-auth:9999
+		reverse_proxy {$AUTH_HOST:bookly-auth:9999}
 	}
 	handle /auth/v1/callback {
 		rewrite /callback
-		reverse_proxy bookly-auth:9999
+		reverse_proxy {$AUTH_HOST:bookly-auth:9999}
+	}
+	# Realtime finds its settings by the first part of the host name.
+	handle /realtime/v1/websocket {
+		rewrite /socket/websocket
+		reverse_proxy {$REALTIME_HOST:bookly-realtime:4000} {
+			header_up Host realtime-dev.bookly
+		}
 	}
 	handle {
 		respond 404

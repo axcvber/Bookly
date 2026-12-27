@@ -11,15 +11,16 @@ One Compose app with everything Bookly needs. After CI passes on `main`, `.githu
 5. **Images.** Set up Cloudflare R2, see below.
 6. **Dokploy.** Create a Compose app from this repository, branch `main`, compose path `infra/dokploy/docker-compose.yml`.
 7. **Environment.** Run `pnpm env:production` and copy the file with `pbcopy < infra/dokploy/.env`. Paste it into the Environment tab and fill in the Resend, Google and R2 values there. Keep the file in a password manager, then delete it.
-8. **Domains.** Add three, all with the host `bookly.axlisovsky.dev`, HTTPS and Let's Encrypt:
+8. **Domains.** Add four, all with the host `bookly.axlisovsky.dev`, HTTPS and Let's Encrypt:
 
-   | Service             | Path                 | Port |
-   | ------------------- | -------------------- | ---- |
-   | `bookly-web`        | `/`                  | 3000 |
-   | `bookly-auth-proxy` | `/auth/v1/authorize` | 8001 |
-   | `bookly-auth-proxy` | `/auth/v1/callback`  | 8001 |
+   | Service             | Path                     | Port |
+   | ------------------- | ------------------------ | ---- |
+   | `bookly-web`        | `/`                      | 3000 |
+   | `bookly-auth-proxy` | `/auth/v1/authorize`     | 8001 |
+   | `bookly-auth-proxy` | `/auth/v1/callback`      | 8001 |
+   | `bookly-auth-proxy` | `/realtime/v1/websocket` | 8001 |
 
-   Never use port 8000 here: it opens all of Supabase Auth. Port 8001 only knows these two addresses, for signing in with Google.
+   Never use port 8000 here: it opens all of Supabase Auth. Port 8001 only knows these three addresses, for signing in with Google and for live updates.
 
 9. **Deploy** once by hand.
 10. **Automatic deployments.** Add these secrets to the repository on GitHub: `DOKPLOY_DEPLOY_URL` (the webhook address of this app), `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` (the service token that passes Cloudflare Access).
@@ -79,6 +80,26 @@ Dokploy's own Docker cleanup, in the settings of the web server, deletes images 
 The limits count visitors by the address that Traefik passes on. After the first deployment, open a booking page and look into the log of `bookly-api`. The line _The address of a visitor is missing or private_ means that the limits per visitor do not work: Traefik does not see the real address either, for example because Docker replaces it.
 
 With Cloudflare's proxy instead of _DNS only_, Traefik sees Cloudflare as the visitor, and many people would share one limit. Then `apps/web/src/lib/visitor-address.ts` has to use `CF-Connecting-IP`, and the server must accept requests only from Cloudflare.
+
+## Live updates
+
+Supabase Realtime tells open calendars that something changed. An environment from before step 4.3 needs this before the next deployment, or Docker Compose refuses to start:
+
+1. Add to the Environment tab, and keep the secrets in the password manager:
+
+   ```sh
+   REALTIME_URL=wss://bookly.axlisovsky.dev/realtime/v1
+   REALTIME_JWT_SECRET=<openssl rand -hex 32>
+   REALTIME_SECRET_KEY_BASE=<openssl rand -hex 32>
+   REALTIME_DB_ENC_KEY=<openssl rand -hex 8>
+   ```
+
+2. Add the fourth domain of the table above.
+3. Check with `free -m` that at least 2.5 GB are available: Realtime may use up to 512 MB.
+
+After the deployment, `bookly-realtime-access` has to end with code 0. Without it nobody may listen. If live updates do not work, everything else still does. To try again, deploy again.
+
+These three secrets can be changed at any time.
 
 ## Links to manage a booking
 

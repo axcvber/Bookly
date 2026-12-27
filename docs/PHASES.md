@@ -114,7 +114,7 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 - [ ] **7.1 Observability review.** Logs, health checks and alerts cover every service, and logs contain no customer data.
 - [ ] **7.2 Security review.** Headers, permissions, secrets, dependency audit, attempts to cross tenants and roles.
 - [ ] **7.3 Load test.** k6 on availability and booking; record p50 and p95 on the VPS.
-- [ ] **7.4 End-to-end tests.** Playwright for the flows in §12.
+- [ ] **7.4 End-to-end tests.** Check that the browser tests cover the flows in §12. Add only what is missing.
 - [ ] **7.5 Public demo.** An access code in front of the whole app, on top of the login, which the demo command from 2.6 issues and revokes with each demo; also codes without a demo. Decide whether the public booking page needs one. Attempts to enter a code are limited like signing in: extend `POST /public/auth-attempts` from 3.7. Stripe test card hint, no emails to unverified addresses.
 - [ ] **7.6 Landing page.** Product summary, pricing, how to get a demo account.
 - [ ] **7.7 Diagrams.** Check that the Excalidraw diagrams from earlier steps still match the app. Sources (`.excalidraw`) and SVGs are in `docs/diagrams/`.

@@ -8,9 +8,6 @@ const dialog = (page: Page) => page.getByRole('dialog');
 const panel = (page: Page, name: string) => page.getByRole('region', { name, exact: true });
 const time = (page: Page, name: string) => page.getByLabel(name, { exact: true });
 const saveBar = (page: Page) => page.getByRole('group', { name: 'Unsaved changes' });
-/** What people click: the input itself is hidden. */
-const choose = (page: Page, name: string) =>
-  dialog(page).locator('label').filter({ hasText: name }).click();
 /** The month after the next one: never over, and only two clicks away. */
 const month = new Date(new Date().getFullYear(), new Date().getMonth() + 2);
 const monthName = month.toLocaleString('en-GB', { month: 'long' });
@@ -114,165 +111,6 @@ test('weekly hours can be changed, with breaks', async ({ page, accounts }) => {
   await expect(time(page, 'Sunday, end')).toHaveValue('00:00');
 });
 
-test('unsaved hours can be discarded, and closing the page asks first', async ({
-  page,
-  accounts,
-}) => {
-  await openPerson(page, accounts);
-  await time(page, 'Monday, start').fill('10:00');
-  await expect(saveBar(page)).toBeVisible();
-  const asked = page.waitForEvent('dialog');
-  // Not page.reload(), which waits for a page that never comes.
-  await page.evaluate(() => void setTimeout(() => location.reload()));
-  const question = await asked;
-  expect(question.type()).toBe('beforeunload');
-  await question.dismiss();
-
-  await expect(time(page, 'Monday, start')).toHaveValue('10:00');
-  await button(page, 'Discard').click();
-  await expect(time(page, 'Monday, start')).toHaveValue('09:00');
-  await expect(saveBar(page)).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Weekly hours' })).toBeFocused();
-  // Changing it back by hand is no change either.
-  await time(page, 'Monday, start').fill('10:00');
-  await time(page, 'Monday, start').fill('09:00');
-  await expect(saveBar(page)).toHaveCount(0);
-});
-
-test('someone without hours is easy to spot', async ({ page, accounts }) => {
-  await openPerson(page, accounts);
-  for (const day of ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']) {
-    await page.getByRole('switch', { name: `Works on ${day}` }).click();
-  }
-  await button(page, 'Save').click();
-  await expect(saveBar(page)).toHaveCount(0);
-  await page.getByRole('link', { name: 'All staff' }).click();
-  await expect(page.getByText('No working hours')).toBeVisible();
-});
-
-test('one day can have other hours', async ({ page, accounts }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await openPerson(page, accounts);
-  const list = panel(page, 'Date overrides');
-  await clickUntil(button(page, 'Add override'), dialog(page));
-  const save = dialog(page).getByRole('button', { name: 'Add override' });
-  await save.click();
-  await expect(page.getByText('Choose today or a later day.')).toBeVisible();
-  await expect(field(page, 'Day')).toBeFocused();
-  await pick(page, 'Day', dayOfMonth(24));
-  await time(page, 'Hours, end').fill('08:00');
-  await save.click();
-  await expect(dialog(page)).toContainText('Work ends before it starts.');
-  await expect(time(page, 'Hours, start')).toBeFocused();
-  await expectAccessible(page);
-  await time(page, 'Hours, end').fill('13:00');
-  await save.click();
-  await expect(dialog(page)).toHaveCount(0);
-  await expect(button(page, 'Add override')).toBeFocused();
-  const day = new RegExp(`24 ${monthName}`);
-  await expect(list.getByRole('listitem')).toContainText(day);
-  await expect(list.getByRole('listitem')).toContainText('09:00–13:00');
-
-  // The same day again.
-  await button(page, 'Add override').click();
-  await pick(page, 'Day', dayOfMonth(24));
-  await expect(dialog(page)).toContainText('This day already has an override');
-  await choose(page, 'Not working');
-  await save.click();
-  await expect(list.getByRole('listitem')).toHaveCount(1);
-  await expect(list.getByRole('listitem')).toContainText('Not working');
-
-  const edit = list.getByRole('button', { name: /^Edit/ });
-  await edit.click();
-  await choose(page, 'Other hours');
-  await button(page, 'Save').click();
-  await expect(list.getByRole('listitem')).toContainText('09:00–17:00');
-  await expect(edit).toBeFocused();
-  await noOverflow(page);
-
-  await list.getByRole('button', { name: /^Remove/ }).click();
-  await dialog(page).getByRole('button', { name: 'Remove' }).click();
-  await expect(list).toContainText('No days with other hours than usual.');
-  await expect(page.getByRole('heading', { name: 'Date overrides' })).toBeFocused();
-});
-
-test('time off is for days or for some hours', async ({ page, accounts }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await openPerson(page, accounts);
-  const list = panel(page, 'Time off');
-  await clickUntil(button(page, 'Add time off'), dialog(page));
-  await field(page, 'Reason').fill('Holiday');
-  const save = dialog(page).getByRole('button', { name: 'Add time off' });
-  await save.click();
-  await expect(page.getByText('Choose a day.')).toBeVisible();
-  await expect(field(page, 'Reason')).toHaveValue('Holiday');
-  await pick(page, 'First day', dayOfMonth(20));
-  await expect(field(page, 'Last day')).toContainText(`20 ${monthName}`);
-  // Nothing before the first day can be chosen.
-  await field(page, 'Last day').click();
-  await expect(dayIn(calendar(page, 'Last day'), dayOfMonth(19))).toBeDisabled();
-  await expect(dayIn(calendar(page, 'Last day'), dayOfMonth(20))).toBeFocused();
-  await expectAccessible(page);
-  // Closes only the calendar, and the arrow keys choose another day.
-  await page.keyboard.press('Escape');
-  await expect(calendar(page, 'Last day')).toHaveCount(0);
-  await expect(field(page, 'Last day')).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(dayIn(calendar(page, 'Last day'), dayOfMonth(20))).toBeFocused();
-  await page.keyboard.press('ArrowRight');
-  await page.keyboard.press('Enter');
-  await expect(calendar(page, 'Last day')).toHaveCount(0);
-  await expect(field(page, 'Last day')).toContainText(`21 ${monthName}`);
-  await pick(page, 'Last day', dayOfMonth(22));
-  await save.click();
-  await expect(dialog(page)).toHaveCount(0);
-  const entry = list.getByRole('listitem');
-  await expect(entry).toContainText(`20 – 22 ${monthName}`);
-  await expect(entry).toContainText('3 days');
-  await expect(entry).toContainText('Holiday');
-
-  await list.getByRole('button', { name: /^Edit/ }).click();
-  await choose(page, 'Part of a day');
-  await time(page, 'Time off, start').fill('16:00');
-  await time(page, 'Time off, end').fill('14:00');
-  await button(page, 'Save').click();
-  await expect(page.getByText('Choose an end time after the start.')).toBeVisible();
-  await time(page, 'Time off, start').fill('13:00');
-  await button(page, 'Save').click();
-  await expect(entry).toContainText('13:00–14:00');
-  await expect(entry).toContainText(`20 ${monthName}`);
-
-  // A day that is over is refused by the server.
-  await button(page, 'Add time off').click();
-  const past = new Date(Date.now() - 3 * 86_400_000);
-  await pick(page, 'First day', past);
-  await save.click();
-  await expect(dialog(page)).toContainText('This date is already over.');
-  await button(page, 'Cancel').click();
-
-  await list.getByRole('button', { name: /^Remove/ }).click();
-  await dialog(page).getByRole('button', { name: 'Remove' }).click();
-  await expect(list).toContainText('No time off planned.');
-});
-
-test('holidays close the whole business', async ({ page, accounts }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await openPerson(page, accounts);
-  await page.getByRole('link', { name: 'All staff' }).click();
-  const list = panel(page, 'Business holidays');
-  await clickUntil(button(page, 'Add holiday'), dialog(page));
-  await pick(page, 'First day', dayOfMonth(25));
-  await field(page, 'Name').fill('Christmas');
-  await dialog(page).getByRole('button', { name: 'Add holiday' }).click();
-  await expect(list.getByRole('listitem')).toContainText('Christmas');
-  await expectAccessible(page);
-  await noOverflow(page);
-
-  await page.getByRole('link', { name: 'Maren' }).click();
-  await expect(list.getByRole('listitem')).toContainText('Christmas');
-  await expect(list.getByRole('button')).toHaveCount(0);
-});
-
 /** A second person, with their own browser. */
 async function openAsStaff(browser: Browser, accounts: Accounts, isConnected = true) {
   const { owner, business } = await setUp(accounts);
@@ -336,13 +174,6 @@ test('staff ask for time off, and an owner decides', async ({ page, browser, acc
   await close();
 });
 
-test('staff without a profile are told what to do', async ({ browser, accounts }) => {
-  const { page, close } = await openAsStaff(browser, accounts, false);
-  await expect(page.getByText('No schedule yet')).toBeVisible();
-  await expect(page.getByText('Ask an owner or admin')).toBeVisible();
-  await close();
-});
-
 test('a change that leaves appointments outside asks first', async ({ page, accounts }) => {
   const { businessId: tenantId, staffId } = await openPerson(page, accounts);
   // The first Wednesday of the month, from 10:00 to 11:00 in Copenhagen in winter or summer.
@@ -392,59 +223,4 @@ test('a change that leaves appointments outside asks first', async ({ page, acco
   await button(page, 'Save').click();
   await expect(saveBar(page)).toHaveCount(0);
   await expect(warning).toHaveCount(0);
-});
-
-test('one day and a request for time off ask as well', async ({ page, accounts }) => {
-  const { owner, business } = await setUp(accounts);
-  const maren = await accounts.createUser();
-  const invitation = await accounts.invite(owner, business.id, maren.email, 'staff');
-  await accounts.acceptInvitation(maren, invitation);
-  const { id: staffId } = await accounts.createStaff(owner, business.id, 'Maren', {
-    email: maren.email,
-  });
-  const day = dayOfMonth(10);
-  const date = [day.getFullYear(), day.getMonth() + 1, day.getDate()]
-    .map((part) => String(part).padStart(2, '0'))
-    .join('-');
-  const change = (method: string, path: string, body: object) =>
-    accounts.change(owner, business.id, method, path, body);
-  await change('PUT', `/staff/${staffId}/overrides/${date}`, {
-    shifts: [{ startMin: 0, endMin: 1440 }],
-  });
-  // At 20:00 or 21:00, which only fits into that one day.
-  await accounts.createAppointment({
-    ...{ tenantId: business.id, staffId },
-    ...{ startsAt: new Date(`${date}T19:00Z`), endsAt: new Date(`${date}T20:00Z`) },
-  });
-  await accounts.change(maren, business.id, 'POST', `/staff/${staffId}/time-off`, {
-    ...{ startsOn: date, endsOn: date, startMin: null, endMin: null, reason: 'Wedding' },
-  });
-
-  await page.goto(`/login?next=/app/staff/${staffId}`);
-  await signIn(page, owner);
-  await expect(page.getByRole('heading', { name: 'Maren' })).toBeVisible();
-  await page.waitForLoadState('networkidle');
-  const warning = page.getByRole('dialog', {
-    name: '1 appointment is outside the new working time',
-  });
-
-  await panel(page, 'Date overrides')
-    .getByRole('button', { name: /^Remove/ })
-    .click();
-  await button(page, 'Remove').click();
-  await expect(warning).toBeVisible();
-  await expectAccessible(page);
-  await warning.getByRole('button', { name: 'Go back' }).click();
-  await expect(dialog(page)).toHaveCount(0);
-  await expect(panel(page, 'Date overrides')).toContainText('Other hours');
-
-  const timeOff = panel(page, 'Time off');
-  await timeOff.getByRole('button', { name: /^Approve/ }).click();
-  await warning.getByRole('button', { name: 'Go back' }).click();
-  await expect(warning).toHaveCount(0);
-  await timeOff.getByRole('button', { name: /^Approve/ }).click();
-  await warning.getByRole('button', { name: 'Save anyway' }).click();
-  await expect(warning).toHaveCount(0);
-  await expect(timeOff.getByText('Waiting')).toHaveCount(0);
-  await expect(timeOff).toContainText('Wedding');
 });

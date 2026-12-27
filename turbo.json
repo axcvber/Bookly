@@ -37,7 +37,7 @@
       ]
     },
     "@bookly/worker#test": {
-      "dependsOn": ["^build"],
+      "dependsOn": ["^build", "@bookly/db#test"],
       "cache": false,
       "passThroughEnv": [
         "DATABASE_URL",
@@ -47,7 +47,7 @@
       ]
     },
     "@bookly/domain#test": {
-      "dependsOn": ["^build"],
+      "dependsOn": ["^build", "@bookly/worker#test"],
       "cache": false,
       "passThroughEnv": [
         "DATABASE_URL",
@@ -57,7 +57,7 @@
       ]
     },
     "@bookly/api#test": {
-      "dependsOn": ["^build"],
+      "dependsOn": ["^build", "@bookly/domain#test"],
       "cache": false,
       "passThroughEnv": [
         "DATABASE_URL",

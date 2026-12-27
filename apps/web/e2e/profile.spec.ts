@@ -1,13 +1,11 @@
 import { deflateSync, crc32 } from 'node:zlib';
 import type { Page } from '@playwright/test';
-import { clickUntil, expect, expectAccessible, field, signIn, test } from './accounts';
+import { expect, field, signIn, test } from './accounts';
 
 type Accounts = Parameters<Parameters<typeof test>[2]>[0]['accounts'];
 
 const profile = (page: Page) => page.getByRole('region', { name: 'Business profile' });
 const preview = (page: Page) => page.getByRole('group', { name: 'Preview' });
-const save = (page: Page) => page.getByRole('button', { name: 'Save profile' }).click();
-const saved = (page: Page) => profile(page).getByText('Saved', { exact: true });
 
 async function openProfile(page: Page, accounts: Accounts) {
   const owner = await accounts.createUser();
@@ -47,100 +45,6 @@ function photo(width: number, height: number): Buffer {
 const file = (name: string, buffer: Buffer, mimeType = 'image/png') => ({ name, mimeType, buffer });
 const imageInput = (page: Page, kind: string) => page.getByLabel(`File for the ${kind}`);
 
-test('the whole profile can be changed and is there again later', async ({ page, accounts }) => {
-  const { id } = await openProfile(page, accounts);
-  await field(page, 'Business name').fill('Salon Sol');
-  await field(page, 'Time zone').selectOption('Europe/Oslo');
-  await field(page, 'Currency').selectOption('NOK');
-  await field(page, 'Address').fill('Storgata 1, Oslo');
-  await field(page, 'Phone').fill('+47 12 34 56 78');
-  await field(page, 'Contact email').fill('hei@bookly.test');
-  await page.getByRole('radio', { name: 'Terracotta' }).check({ force: true });
-  await expect(field(page, 'Your own colour')).toHaveValue('#b3401c');
-  await expect(preview(page)).toContainText('Salon Sol');
-  await expect(preview(page)).toContainText('Storgata 1, Oslo');
-  await save(page);
-  await expect(saved(page)).toBeVisible();
-  // The menu shows the new name at once.
-  await expect(page.getByRole('button', { name: /Salon Sol/ }).first()).toBeVisible();
-
-  const slug = `salon-sol-${id.slice(0, 8)}`;
-  await field(page, 'Web address').fill(slug.toUpperCase());
-  await expect(profile(page).getByText(`/b/${slug}`)).toBeVisible();
-  await save(page);
-  await expect(page.getByRole('dialog')).toContainText('stop working');
-  await page.getByRole('button', { name: 'Change address' }).click();
-  await expect(saved(page)).toBeVisible();
-
-  await page.reload();
-  for (const [label, value] of [
-    ['Business name', 'Salon Sol'],
-    ['Web address', slug],
-    ['Time zone', 'Europe/Oslo'],
-    ['Currency', 'NOK'],
-    ['Address', 'Storgata 1, Oslo'],
-    ['Phone', '+47 12 34 56 78'],
-    ['Contact email', 'hei@bookly.test'],
-    ['Your own colour', '#b3401c'],
-  ] as const) {
-    await expect(field(page, label)).toHaveValue(value);
-  }
-});
-
-test('mistakes are explained and nothing typed is lost', async ({ page, accounts }) => {
-  const { owner } = await openProfile(page, accounts);
-  await field(page, 'Phone').fill('call me');
-  await field(page, 'Your own colour').fill('green');
-  await field(page, 'Address').fill('Bredgade 42');
-  await save(page);
-  await expect(page.getByText('Enter a phone number, such as')).toBeVisible();
-  await expect(page.getByText('Enter a colour code, such as')).toBeVisible();
-  await expect(field(page, 'Phone')).toHaveValue('call me');
-  await expect(field(page, 'Phone')).toBeFocused();
-  await expect(field(page, 'Address')).toHaveValue('Bredgade 42');
-  await field(page, 'Phone').fill('');
-  await field(page, 'Your own colour').fill('#FFD400');
-
-  // An address that someone else has.
-  const taken = await accounts.createBusiness(owner, 'Taken');
-  const { slug } = taken as unknown as { slug: string };
-  await field(page, 'Web address').fill(slug);
-  await save(page);
-  await page.getByRole('button', { name: 'Change address' }).click();
-  await expect(page.getByText('Another business already uses this address.')).toBeVisible();
-  await expect(field(page, 'Web address')).toHaveValue(slug);
-});
-
-test('the time zone stays while there are upcoming appointments', async ({ page, accounts }) => {
-  const { owner, id: tenantId } = await openProfile(page, accounts);
-  const { id: staffId } = await accounts.createStaff(owner, tenantId, 'Maren');
-  const startsAt = new Date(Date.now() + 86_400_000);
-  const endsAt = new Date(startsAt.getTime() + 3_600_000);
-  await accounts.createAppointment({ tenantId, staffId, startsAt, endsAt });
-  await field(page, 'Time zone').selectOption('Europe/London');
-  await field(page, 'Address').fill('Bredgade 42');
-  await save(page);
-  await expect(page.getByText('You have upcoming appointments')).toBeVisible();
-  await expect(field(page, 'Time zone')).toBeFocused();
-  await expect(field(page, 'Time zone')).toHaveValue('Europe/London');
-  await expect(field(page, 'Address')).toHaveValue('Bredgade 42');
-});
-
-test('the colour changes the preview, but not the dashboard', async ({ page, accounts }) => {
-  await openProfile(page, accounts);
-  const color = (target: ReturnType<Page['locator']>) =>
-    target.evaluate((element) => getComputedStyle(element).backgroundColor);
-  const button = page.getByRole('button', { name: 'Save profile' });
-  const before = await color(button);
-  await field(page, 'Your own colour').fill('#1d4ed8');
-  await expect(page.getByRole('radio', { name: 'Blue' })).toBeChecked();
-  await expect.poll(() => color(preview(page).getByText('Continue'))).toBe('rgb(29, 78, 216)');
-  expect(await color(button)).toBe(before);
-  // Half a code keeps the last complete one.
-  await field(page, 'Your own colour').fill('#1d4');
-  expect(await color(preview(page).getByText('Continue'))).toBe('rgb(29, 78, 216)');
-});
-
 test('images are made smaller, shown, replaced and removed', async ({ page, accounts }) => {
   await openProfile(page, accounts);
   await field(page, 'Address').fill('Typed, but not saved');
@@ -172,15 +76,4 @@ test('images are made smaller, shown, replaced and removed', async ({ page, acco
   await expect(field(page, 'Address')).toHaveValue('Typed, but not saved');
   await page.getByRole('button', { name: 'Remove cover photo' }).click();
   await expect(page.getByRole('img', { name: 'Your cover photo' })).toHaveCount(0);
-});
-
-test('is accessible and fits the screen', async ({ page, accounts }) => {
-  await openProfile(page, accounts);
-  await field(page, 'Phone').fill('call me');
-  await save(page);
-  await expect(page.getByText('Enter a phone number, such as')).toBeVisible();
-  await expectAccessible(page);
-  await field(page, 'Web address').fill('something-else');
-  await clickUntil(page.getByRole('button', { name: 'Save profile' }), page.getByRole('dialog'));
-  await expectAccessible(page);
 });

@@ -52,6 +52,7 @@ Check the official docs for the installed version of Prisma, Supabase, Stripe, A
 - Archive services and staff; do not delete them.
 - Migrations must work with the previous app version. Review Prisma's generated SQL before committing, because it may try to drop objects it does not know about.
 - Tests use real PostgreSQL, not mocks, for booking, tenancy and payments. Every rule above has a test that tries to break it.
+- Size the tests by risk. Rules, permissions, money, time and tenancy get unit, database or API tests. A browser test is only for a critical journey through several pages, or for what no other test can see. Each runs once: customer pages on a phone, the rest on a computer.
 - Comments explain why, not what.
 
 ## Design rules
@@ -60,7 +61,7 @@ Check the official docs for the installed version of Prisma, Supabase, Stripe, A
 - The exported HTML is a visual reference. Do not paste it into the app.
 - Use design tokens only, never raw colour values in components.
 - shadcn/ui provides behaviour and structure, not the look. Restyle each component to match the mocks as soon as it is added: height, radius, selected state, no borders or shadows. Never ship the default style. Add components only when needed, and do not use shadcn blocks or page templates.
-- Every component is shown in every state on `/dev/components` (development only). Add new ones there and to `apps/web/e2e/components.spec.ts`.
+- Every component is shown in every state on `/dev/components` (development only). Add new ones there. `apps/web/e2e/components.spec.ts` checks the whole page, so they need no test of their own.
 - Page sections are a `Panel`, list entries a `ListRow`, forms a `Form` (in modals `ModalForm`). Fields are grey because they are on white panels. Dates are chosen with `DatePicker`, never with the browser's own field. Server Actions that change something use `runChange` from `@/lib/api/run-change`.
 - Build modals from `Modal`, `ModalHeader`, `ModalForm` and `ModalFooter` in `components/ui/modal.tsx`, with `useSaveAction` for forms, and questions from `ConfirmDialog`. Never use `Dialog` directly.
 - Join classes with `cn` from `@/lib/cn`, not from the `cn` package: ours knows our token names.

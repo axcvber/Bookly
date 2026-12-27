@@ -4,6 +4,7 @@ import type {
   HolidayResponse,
   InvitationResponse,
   MemberListResponse,
+  OwnStaffResponse,
   ServiceResponse,
   StaffResponse,
   TimeOffResponse,
@@ -99,10 +100,17 @@ const day = {
 const own =
   (suffix: string, withTimeOff = false) =>
   async ({ id, users, memberIds }: Team) => {
-    const created = await api
-      .call('post', `/businesses/${id}/staff`, users.owner.token)
-      .send({ ...person, membershipId: memberIds.staff });
-    const path = `/staff/${(created.body as StaffResponse).id}`;
+    // A login belongs to one profile, so a shared team keeps the first one.
+    const found = await api.call('get', `/businesses/${id}/staff/me`, users.staff.token);
+    let { staff } = found.body as OwnStaffResponse;
+    if (!staff) {
+      const created = await api
+        .call('post', `/businesses/${id}/staff`, users.owner.token)
+        .send({ ...person, membershipId: memberIds.staff });
+      expect(created.status).toBe(201);
+      staff = created.body as StaffResponse;
+    }
+    const path = `/staff/${staff.id}`;
     if (!withTimeOff) return path + suffix;
     const requested = await api
       .call('post', `/businesses/${id}${path}/time-off`, users.staff.token)
@@ -323,6 +331,11 @@ const access: Record<
 };
 
 describe('access', () => {
+  // For calls that are refused: they change nothing, and a new team takes a while.
+  let refused: Promise<Team> | undefined;
+  const teamFor = (status: number) =>
+    [401, 403, 404].includes(status) ? (refused ??= newTeam()) : newTeam();
+
   it('is decided for every route of a business', () => {
     const prefix = '/businesses/{tenantId}';
     const routes = Object.entries(createOpenApiDocument(api.app).paths)
@@ -344,7 +357,7 @@ describe('access', () => {
       })),
     ),
   )('$route answers $status to $caller', async ({ route, caller, status }) => {
-    const team = await newTeam();
+    const team = await teamFor(status);
     const [method = '', fixedPath] = route.split(' ');
     const { path, body, file } = access[route] ?? {};
     const address = `/businesses/${team.id}${path ? await path(team) : fixedPath}`;

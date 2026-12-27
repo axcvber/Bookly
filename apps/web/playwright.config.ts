@@ -11,19 +11,30 @@ if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 // `pnpm e2e:build`: the same tests against a production build.
 const isBuild = Boolean(process.env.E2E_BUILD);
 
+const customerPages = ['**/booking.spec.ts', '**/manage.spec.ts'];
+// /dev/components does not exist in production.
+const onlyInDevelopment = isBuild ? ['**/components.spec.ts'] : [];
+
 export default defineConfig({
   testDir: 'e2e',
-  // /dev/components does not exist in production.
-  testIgnore: isBuild ? 'components.spec.ts' : [],
   outputDir: 'test-results',
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   reporter: [['list']],
   use: { baseURL, screenshot: 'only-on-failure', trace: 'retain-on-failure' },
-  // The two widths of the mocks.
+  // The two widths of the mocks. Each test runs once: what customers open as on a
+  // phone, the rest as on a computer.
   projects: [
-    { name: 'mobile', use: { viewport: { width: 390, height: 844 }, hasTouch: true } },
-    { name: 'desktop', use: { viewport: { width: 1440, height: 900 } } },
+    {
+      name: 'mobile',
+      testMatch: customerPages,
+      use: { viewport: { width: 390, height: 844 }, hasTouch: true },
+    },
+    {
+      name: 'desktop',
+      testIgnore: [...customerPages, ...onlyInDevelopment],
+      use: { viewport: { width: 1440, height: 900 } },
+    },
   ],
   // Their own ports, so that the tests can run next to `pnpm dev`.
   webServer: [

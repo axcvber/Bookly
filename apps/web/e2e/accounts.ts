@@ -55,26 +55,6 @@ function openAccounts() {
       return { email, password, token };
     },
 
-    /** Its login token stays valid for a while. */
-    async deleteUser(user: User) {
-      const me = await fetch(`${auth}/user`, {
-        headers: { apikey: testEnv('SUPABASE_PUBLISHABLE_KEY'), ...asUser(user) },
-      });
-      const { id } = (await me.json()) as { id: string };
-      const response = await fetch(`${auth}/admin/users/${id}`, {
-        method: 'DELETE',
-        headers: secret,
-      });
-      if (!response.ok) throw new Error(`${response.status} when deleting an account`);
-    },
-
-    /** Like someone who signed up with Google: confirmed, but without a password. */
-    async createUserWithoutPassword(): Promise<string> {
-      const email = this.newEmail();
-      await send(`${auth}/admin/users`, secret, { email, email_confirm: true });
-      return email;
-    },
-
     createBusiness: (owner: User, name: string) =>
       send<{ id: string; slug: string }>(`${API}/businesses`, asUser(owner), {
         name,
@@ -142,20 +122,6 @@ function openAccounts() {
         invitations: { email: string }[];
       };
       return invitations.map(({ email }) => email);
-    },
-
-    async makeOwner(owner: User, businessId: string, email: string) {
-      const path = `${API}/businesses/${businessId}/members`;
-      const { members } = (await (await fetch(path, { headers: asUser(owner) })).json()) as {
-        members: { id: string; email: string }[];
-      };
-      const member = members.find((item) => item.email === email);
-      const response = await fetch(`${path}/${member?.id}`, {
-        method: 'PATCH',
-        headers: { 'content-type': 'application/json', ...asUser(owner) },
-        body: JSON.stringify({ role: 'owner' }),
-      });
-      if (!response.ok) throw new Error(`${response.status} when making an owner`);
     },
 
     acceptInvitation: (user: User, path: string) =>

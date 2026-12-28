@@ -6,7 +6,7 @@ import {
 } from '@bookly/shared';
 import { ApiError } from '@/lib/api/client';
 import { api } from '@/lib/auth/session';
-import { rangeOf, type CalendarPlace } from './place';
+import { rangeOf, type CalendarPlace } from '@/lib/calendar/place';
 import { toColumns, type CalendarDays } from './to-columns';
 
 export interface LoadedCalendar extends CalendarDays {

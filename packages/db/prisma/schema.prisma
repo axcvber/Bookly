@@ -365,8 +365,10 @@ model Customer {
   /// In lower case. Empty for someone who walked in, or who was erased.
   email     String?
   phone     String?
-  /// Of the business. Never shown to the customer.
+  /// Of the business. Customers only get them with an export of their data.
   notes     String?
+  /// Since when nobody knows who this was. Only the appointments are left.
+  erasedAt  DateTime? @map("erased_at") @db.Timestamptz(6)
 
   tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   appointments Appointment[]

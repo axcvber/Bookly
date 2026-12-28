@@ -74,6 +74,7 @@ it('shows owners everyone, with the contact details of customers', async () => {
   ]);
   expect(appointments.map(({ id }) => id)).toEqual([hers.appointmentId, his.appointmentId]);
   expect(appointments[0]?.customer).toEqual({
+    id: expect.any(String) as string,
     ...{ name: 'Freja', phone: '+45 12', hasEmail: true, email: 'freja@bookly.test' },
   });
 });

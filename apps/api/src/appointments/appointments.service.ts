@@ -6,14 +6,12 @@ import {
   listBookingChoices,
   markNoShow,
   moveManually,
-  searchCustomers,
   undoNoShow,
   type Actor,
 } from '@bookly/domain';
 import type {
   AvailabilityResponse,
   BookingChoicesResponse,
-  CustomerSearchResponse,
   ManualBookingInput,
   ManualBookingResponse,
   ManualMoveInput,
@@ -63,10 +61,6 @@ export class AppointmentsService {
 
   undoNoShow(actor: Actor, id: string): Promise<void> {
     return undoNoShow(this.db, this.atThisMoment(actor), id);
-  }
-
-  async search(actor: Actor, query: string): Promise<CustomerSearchResponse> {
-    return { customers: await searchCustomers(this.db, actor, query) };
   }
 
   private atThisMoment(actor: Actor) {

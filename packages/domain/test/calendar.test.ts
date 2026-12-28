@@ -66,7 +66,7 @@ describe('the staff', () => {
 describe('the appointments', () => {
   it('have everything the calendar shows, with their buffers', async () => {
     const salon = await newSalon({ buffer: 15 });
-    const { id } = await salon.book({
+    const { id, customerId } = await salon.book({
       customer: { name: 'Freja', email: 'freja@bookly.test', phone: '+45 1' },
     });
     expect((await open(salon)).appointments).toEqual([
@@ -75,7 +75,10 @@ describe('the appointments', () => {
         ...{ startsAt: `${DAY}T09:00:00.000Z`, endsAt: `${DAY}T10:00:00.000Z` },
         ...{ blockedFrom: `${DAY}T09:00:00.000Z`, blockedTo: `${DAY}T10:15:00.000Z` },
         ...{ serviceId: salon.serviceId, service: 'Haircut', priceMinor: 8500, currency: 'EUR' },
-        customer: { name: 'Freja', phone: '+45 1', hasEmail: true, email: 'freja@bookly.test' },
+        customer: {
+          ...{ id: customerId, name: 'Freja', phone: '+45 1' },
+          ...{ hasEmail: true, email: 'freja@bookly.test' },
+        },
       },
     ]);
   });

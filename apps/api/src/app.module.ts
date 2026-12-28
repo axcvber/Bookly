@@ -11,6 +11,7 @@ import { AuthModule } from './auth/auth.module.js';
 import { BookingModule } from './booking/booking.module.js';
 import { BusinessesModule } from './businesses/businesses.module.js';
 import { CalendarModule } from './calendar/calendar.module.js';
+import { CustomersModule } from './customers/customers.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { validateEnv } from './env.js';
 import { ErrorsFilter, InvalidInputError } from './errors/errors.filter.js';
@@ -52,6 +53,7 @@ const validationPipe = new StandardSchemaValidationPipe({
     SchedulesModule,
     CalendarModule,
     AppointmentsModule,
+    CustomersModule,
     NotificationsModule,
     BookingModule,
     ManageModule,

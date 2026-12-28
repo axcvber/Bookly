@@ -220,7 +220,7 @@ async function findCustomer(
   if (!('id' in customer)) return findOrCreateCustomer(tx, tenantId, customer);
   const found = await tx.customer.findFirst({
     where: {
-      ...{ tenantId, id: customer.id },
+      ...{ tenantId, id: customer.id, erasedAt: null },
       // The same people that they can find.
       ...(!viewer.isManager && {
         appointments: { some: { staffId: { in: viewer.own ? [viewer.own] : [] } } },

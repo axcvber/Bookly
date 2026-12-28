@@ -17,7 +17,7 @@ import { useRefreshOnReturn } from '@/hooks/use-refresh-on-return';
 import { timesKey } from '@/hooks/use-times';
 import { cn } from '@/lib/cn';
 import type { LoadedCalendar } from '../_lib/load-calendar';
-import { pathOf, rangeOf, type CalendarPlace } from '../_lib/place';
+import { pathOf, rangeOf, type CalendarPlace } from '@/lib/calendar/place';
 import { useLiveCalendar } from '../_lib/use-live-calendar';
 import { AppointmentButtons } from './appointment-buttons';
 import { AppointmentDialog, type AppointmentPlace } from './appointment-dialog';

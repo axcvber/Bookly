@@ -9,7 +9,15 @@ export * from './image.js';
 export * from './invitations.js';
 export * from './manage.js';
 export * from './manual-bookings.js';
-export * from './customer-search.js';
+export { searchCustomers } from './customer-search.js';
+export { eraseCustomer, exportCustomer } from './customer-data.js';
+export {
+  getCustomer,
+  listCustomers,
+  setCustomerNotes,
+  updateCustomer,
+  type CustomerActor,
+} from './customers.js';
 export { hashToken, invitationToken, manageToken } from './link-token.js';
 export * from './members.js';
 export {

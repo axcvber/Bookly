@@ -16,7 +16,7 @@ import { TextLink } from '@/components/ui/text-link';
 import { accentPresets, DEFAULT_ACCENT, isAccent } from '@/lib/theme/accent-presets';
 import { updateProfile } from '@/lib/business/update-profile';
 import { removeImage, saveImage } from '../_lib/profile-actions';
-import { SaveRow } from './save-row';
+import { SaveRow } from '@/components/dashboard/save-row';
 
 interface ProfileFormProps {
   profile: ProfileResponse;

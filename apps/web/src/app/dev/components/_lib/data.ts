@@ -326,7 +326,7 @@ const signe: AppointmentInfo = {
   ...{ email: 'signe@example.com', service: 'Architectural haircut', price: '€85' },
   ...{ staff: 'Maren', staffId: 'maren', serviceId: 'haircut' },
   startsAt: '2026-12-22T10:30:00Z',
-  hasEmail: true,
+  ...{ hasEmail: true, customerId: 'signe' },
 };
 export const details: AppointmentInfo[] = [
   signe,

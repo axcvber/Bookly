@@ -59,7 +59,7 @@ describe('an appointment', () => {
       ...{ length: '10 min buffer + 45 min + 15 min buffer', service: 'Haircut', price: '€85' },
       ...{ customer: 'Signe Hald', phone: '+45 1', email: 'signe@example.com', staff: 'maren' },
       ...{ staffId: 'maren', serviceId: 'haircut', startsAt: '2026-12-22T10:30:00Z' },
-      hasEmail: true,
+      ...{ hasEmail: true, customerId: null },
     });
   });
 

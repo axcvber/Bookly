@@ -288,6 +288,21 @@ export async function createSampleBusiness(
     },
   );
 
+  await db.withTenant(id, async (tx) => {
+    // Before their first appointment.
+    const createdAt = new Date(now.getTime() - 14 * DAY);
+    await tx.customer.updateMany({ where: { tenantId: id }, data: { createdAt } });
+    for (const [name, notes] of [
+      [
+        'Signe Hald',
+        'Allergic to ammonia, so only colour without it. Likes the seat by the window.',
+      ],
+      ['Emil Toft', 'Often ten minutes late.'],
+    ] as const) {
+      await tx.customer.updateMany({ where: { tenantId: id, name }, data: { notes } });
+    }
+  });
+
   // For the list of emails that were not sent. Set by hand, because nothing is sent to
   // the addresses of demos.
   await db.withTenant(id, (tx) =>

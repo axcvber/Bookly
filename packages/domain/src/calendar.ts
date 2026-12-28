@@ -55,7 +55,7 @@ export async function getCalendar(
       orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
       include: {
         service: { select: { name: true } },
-        customer: { select: { name: true, phone: true, email: true } },
+        customer: { select: { id: true, name: true, phone: true, email: true, erasedAt: true } },
       },
     });
     const inRange = found.filter(
@@ -110,10 +110,16 @@ interface Row {
   priceMinor: number;
   currency: string;
   service: { name: string };
-  customer: { name: string; phone: string | null; email: string | null };
+  customer: {
+    id: string;
+    name: string;
+    phone: string | null;
+    email: string | null;
+    erasedAt: Date | null;
+  };
 }
 
-function toAppointment(row: Row, withEmail: boolean): Calendar['appointments'][number] {
+function toAppointment(row: Row, isManager: boolean): Calendar['appointments'][number] {
   const { id, staffId, serviceId, priceMinor, currency, customer } = row;
   const status = row.status as Calendar['appointments'][number]['status'];
   return {
@@ -123,7 +129,8 @@ function toAppointment(row: Row, withEmail: boolean): Calendar['appointments'][n
     holdExpiresAt: status === 'held' ? (row.holdExpiresAt?.toISOString() ?? null) : null,
     customer: {
       ...{ name: customer.name, phone: customer.phone, hasEmail: customer.email !== null },
-      ...(withEmail && { email: customer.email }),
+      ...(isManager && { email: customer.email }),
+      ...(isManager && !customer.erasedAt && { id: customer.id }),
     },
   };
 }

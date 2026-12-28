@@ -117,6 +117,8 @@ The role is read on every request, so removing someone takes effect at once. Cha
 
 In the calendar, people with the role Staff book, move and cancel appointments with themselves and mark no-shows, but cannot give an appointment to a colleague. They find only customers who had an appointment with them. They see the name and phone of these customers, so that they can call someone who is late. The API leaves the email out. The calendar also never says why someone has time off.
 
+Notes and the page of a customer are only for owners and admins, because notes can say something about someone's health.
+
 Staff limits are enforced by API guards and tested; RLS enforces the tenant boundary. A staff profile can exist without a login. Owners and admins connect it with a member of the team; a login belongs to one profile at most. When the member leaves or deletes their account, the database clears the connection and the profile stays. Archiving a profile frees its login, but does not end the member's access.
 
 ## 6. Scheduling
@@ -397,7 +399,7 @@ All tables have `id`, `created_at` and, except where noted, `tenant_id`.
 | `working_hours` | staff_id, weekday (1 is Monday), start_min, end_min |
 | `schedule_overrides` | staff_id, date, start_min, end_min, closed |
 | `time_off` | staff_id (empty for the whole business), starts_on, ends_on, start_min, end_min, reason, status (pending, approved or declined) |
-| `customers` | name, email (optional, for people who walk in or were erased), phone, notes; unique on tenant and email |
+| `customers` | name, email (optional, for people who walk in or were erased), phone, notes, erased_at; unique on tenant and email |
 | `appointments` | staff_id, service_id, customer_id, status, starts_at, ends_at, blocked_from, blocked_to, hold_expires_at, price_minor, deposit_minor (from step 5.3 on), currency, policy_snapshot, source, manage_token_hash, idempotency_key |
 | `appointment_events` | appointment_id, type, actor, data |
 | `payments` | appointment_id, stripe_payment_intent_id, amount_minor, status |
@@ -460,7 +462,11 @@ The visual design is in `docs/design/`. Pages without a mock are built from the 
 - The counters are in Redis, with keyed hashes instead of addresses and emails. When Redis is down, nothing is limited and an error is logged, so that people can still book.
 - There is no bot check. Someone with many addresses can get around the limits per visitor. Cloudflare Turnstile can be added if that happens.
 - Public responses never include customer data or reasons for busy times. The public API routes are under `/public/businesses/:slug` and, for whoever has the link of an appointment, `/public/appointments/:token`. Like the rest of the API, they are not reachable from the internet: browsers only talk to the web app.
-- Export and erase for customer data. Erasing anonymises the customer and keeps financial records.
+- Owners and admins can export everything about one customer as a JSON file. It says whether the customer, the business or the system did something, but not which person of the team.
+- They can also erase a customer. The name becomes "Erased customer", and the email, phone and notes are deleted, which a check in the database keeps that way. The appointments stay with their price, for the calendar and the records of the business. Their manage links stop working and emails that wait are not sent.
+- Erasing is refused while an appointment is held or not over, and for up to 5 minutes while the email about a cancellation waits. It locks the business row, which every booking shares, so nobody can book for someone who is being erased.
+- Erasing does not reach emails that were already sent, exported files, the log of Resend or older backups.
+- The audit log says which fields of a customer changed, who exported and who erased, but never what was in the fields.
 - Realtime sends only a "calendar changed" signal on a private channel per tenant. The browser then reloads through the API, which applies role checks. Triggers on `appointments` and `time_off` add the signal in the same transaction as the change. If that fails, the change is still saved.
 - To listen, a browser gets a pass from the API: a token for one business, valid for 10 minutes. It is signed with `REALTIME_JWT_SECRET`, which is not the secret of Supabase Auth, so a login does not work at Realtime and a pass works nowhere else. Someone who leaves a team can notice for up to 10 minutes more that something changed, but not what.
 - Every API route needs a login unless it is marked public, and routes for one business only answer its members. The API documentation is switched off in production.

@@ -67,7 +67,7 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 - [x] **4.3 Live updates.** Private Realtime channel per tenant that triggers a reload. Test that another tenant cannot subscribe.
 - [x] **4.4 Notifications.** `notifications` table, worker, retries, failure list, reminder times per business.
 - [x] **4.5 Emails.** Confirmation, reminder, reschedule and cancellation templates, `.ics` file, manage link (the worker needs `BOOKING_LINK_SECRET`). Then change the question before cancelling in the calendar, which says that Bookly does not tell the customer. Also the team invitation email; until then the owner copies the invite link. Also emails about time off: to owners and admins when someone asks, and to that person about the decision.
-- [ ] **4.6 Customers.** List, detail, notes, history, no-show count, export and erase.
+- [x] **4.6 Customers.** List, detail, notes, history, no-show count, export and erase.
 
 **Gate:** rescheduling sends exactly one reminder at the new time; the calendar updates live in a second browser.
 
@@ -79,7 +79,7 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 
 - [ ] **5.1 Webhook base.** Separate endpoints for Connect and Billing, signature checks, `stripe_events`, idempotent jobs.
 - [ ] **5.2 Connect onboarding.** Connect a test account, show its status, block paid services until it is ready.
-- [ ] **5.3 Paid bookings.** Decide again about the bot check, because unpaid holds block a calendar. Payment mode and deposit per service (new columns and form fields), and the deposit copied onto the appointment (`deposit_minor`). A booking policy for whether a late cancellation keeps the deposit. Deposit and full payment, hold countdown, confirmation by webhook only. Diagram: paid booking flow.
+- [ ] **5.3 Paid bookings.** A payment that arrives late must not bring back an appointment of a customer who was erased. Decide again about the bot check, because unpaid holds block a calendar. Payment mode and deposit per service (new columns and form fields), and the deposit copied onto the appointment (`deposit_minor`). A booking policy for whether a late cancellation keeps the deposit. Deposit and full payment, hold countdown, confirmation by webhook only. Diagram: paid booking flow.
 - [ ] **5.4 Failure cases.** Failed payment, abandoned payment, late payment, duplicate and out-of-order events.
 - [ ] **5.5 Refunds.** Policy-based and manual refunds, with emails.
 - [ ] **5.6 Subscriptions.** Free, Pro and Business. Checkout, Customer Portal, switching between paid plans, failed renewals, cancellation.

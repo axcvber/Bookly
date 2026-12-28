@@ -8,7 +8,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Select } from '@/components/ui/select';
 import { cn } from '@/lib/cn';
 import { formatDay, formatDays } from '@/lib/format';
-import { rangeOf, type CalendarPlace } from '../_lib/place';
+import { rangeOf, type CalendarPlace } from '@/lib/calendar/place';
 
 interface ToolbarProps {
   place: CalendarPlace;

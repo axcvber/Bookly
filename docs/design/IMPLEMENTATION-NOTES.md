@@ -75,6 +75,16 @@ There is no mock for this page. It uses the parts of the booking page.
 - The view, date and person are in the address, so reload, Back and links work. Today is left out.
 - It updates by itself when an appointment or time off changes. What is open or typed stays. There is no sign of whether it is connected.
 
+## Customers
+
+There is no mock for these pages. They use the lists and panels of the dashboard.
+
+- The list is sorted by name, 50 at a time with "Show more". The search is not in the address, because it can be a name or phone number.
+- Each entry shows the next appointment, or else the last one that took place. No-shows appear only if there are any.
+- The page of a customer has the contact details and numbers, notes, what is upcoming, what is past or cancelled, and "Customer's data" with export and erase. Each appointment links to its day in the calendar.
+- The side panel of the calendar has "See customer" for owners and admins, but not for someone who was erased.
+- While something is booked, "Erase customer" lists it instead of asking. The question before erasing says what stays.
+
 ## Emails and reminders
 
 - Settings has "Reminders", with up to three times. No reminder at all is possible. The limit per plan comes with step 5.7.

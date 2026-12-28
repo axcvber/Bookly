@@ -7,11 +7,11 @@ import {
 import { Body, Controller, Param, Post } from '@nestjs/common';
 import { CurrentUser, type AuthenticatedUser } from '../auth/current-user.js';
 import { Endpoint } from '../openapi/endpoint.decorator.js';
-import { AppointmentsService } from './appointments.service.js';
+import { CustomersService } from './customers.service.js';
 
 @Controller('businesses/:tenantId/customers')
 export class CustomerSearchController {
-  constructor(private readonly appointments: AppointmentsService) {}
+  constructor(private readonly customers: CustomersService) {}
 
   // Not GET: names and phone numbers would be in addresses, which proxies log.
   @Post('search')
@@ -26,6 +26,6 @@ export class CustomerSearchController {
     @Param('tenantId') tenantId: string,
     @Body({ schema: customerSearchSchema }) { query }: CustomerSearchInput,
   ): Promise<CustomerSearchResponse> {
-    return this.appointments.search({ tenantId, userId: user.id }, query);
+    return this.customers.search({ tenantId, userId: user.id }, query);
   }
 }

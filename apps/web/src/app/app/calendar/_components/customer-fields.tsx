@@ -1,24 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Combobox, type Suggestion } from '@/components/ui/combobox';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { useSettled } from '@/hooks/use-settled';
 import type { FormState } from '@/lib/forms/form-state';
 import { findCustomers } from '../_lib/appointment-actions';
 
 /** For `invalidateQueries`, after a booking that can have added someone. */
 export const customersKey = 'customers';
-
-/** Stays the same until nothing was typed for a moment. */
-function useSettled(value: string): string {
-  const [settled, setSettled] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setSettled(value), 250);
-    return () => clearTimeout(timer);
-  }, [value]);
-  return settled;
-}
 
 interface CustomerFieldsProps {
   businessId: string;

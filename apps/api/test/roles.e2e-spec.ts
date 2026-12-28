@@ -140,6 +140,16 @@ const appointment =
   };
 let appointments = 0;
 
+/** Someone whose appointments are all over. */
+const customer =
+  (suffix = '') =>
+  async ({ id: tenantId }: Team) => {
+    const { id } = await api.db.withTenant(tenantId, (tx) =>
+      tx.customer.create({ data: { tenantId, name: 'Freja' } }),
+    );
+    return `/customers/${id}${suffix}`;
+  };
+
 const failedEmail = (suffix: string) => async (team: Team) => {
   const appointmentId = (await appointment('')(team)).split('/').at(-1) ?? '';
   const { id } = await addFailedNotification(api.db, { tenantId: team.id, appointmentId });
@@ -247,6 +257,32 @@ const access: Record<
   'POST /customers/search': {
     ...{ owner: 200, admin: 200, staff: 200 },
     body: { query: 'freja' },
+  },
+  'POST /customers/list': {
+    ...{ owner: 200, admin: 200, staff: 403 },
+    body: { query: '' },
+  },
+  'GET /customers/{customerId}': {
+    ...{ owner: 200, admin: 200, staff: 403 },
+    path: customer(),
+  },
+  'PATCH /customers/{customerId}': {
+    ...{ owner: 204, admin: 204, staff: 403 },
+    path: customer(),
+    body: { name: 'Freja Lund', email: null, phone: null },
+  },
+  'PUT /customers/{customerId}/notes': {
+    ...{ owner: 204, admin: 204, staff: 403 },
+    path: customer('/notes'),
+    body: { notes: 'Likes tea' },
+  },
+  'GET /customers/{customerId}/export': {
+    ...{ owner: 200, admin: 200, staff: 403 },
+    path: customer('/export'),
+  },
+  'POST /customers/{customerId}/erase': {
+    ...{ owner: 204, admin: 204, staff: 403 },
+    path: customer('/erase'),
   },
   'GET /reminders': { owner: 200, admin: 200, staff: 403 },
   'PUT /reminders': {

@@ -65,6 +65,8 @@ export const calendarResponseSchema = z.object({
       priceMinor: z.int(),
       currency: z.string(),
       customer: z.object({
+        /** For the page about them. Left out for people with the role staff, and once erased. */
+        id: z.uuid().optional(),
         name: z.string(),
         phone: z.string().nullable(),
         /** Whether they get emails from us. */

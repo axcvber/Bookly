@@ -12,7 +12,7 @@ import { loadSetup } from '@/lib/business/load-setup';
 import { Calendar } from './_components/calendar';
 import { SetupCard } from './_components/setup-card';
 import { loadCalendar, loadChoices } from './_lib/load-calendar';
-import { readPlace } from './_lib/place';
+import { readPlace } from '@/lib/calendar/place';
 
 export const metadata: Metadata = { title: 'Calendar' };
 

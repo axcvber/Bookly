@@ -8,7 +8,7 @@ import { Form } from '@/components/ui/form';
 import { Panel } from '@/components/ui/panel';
 import { Select } from '@/components/ui/select';
 import { saveReminders } from '../_lib/reminder-actions';
-import { SaveRow } from './save-row';
+import { SaveRow } from '@/components/dashboard/save-row';
 
 const HOUR = 60;
 const DAY = 24 * HOUR;

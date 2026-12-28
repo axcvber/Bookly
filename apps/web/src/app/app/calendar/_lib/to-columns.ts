@@ -14,7 +14,7 @@ import type {
 } from '@/components/calendar/calendar-grid';
 import { staffColor } from '@/components/calendar/staff-colors';
 import { formatDay, formatDuration, formatPrice, formatRange, formatTime } from '@/lib/format';
-import { rangeOf, type CalendarView } from './place';
+import { rangeOf, type CalendarView } from '@/lib/calendar/place';
 
 const LOCALE = 'en-GB';
 const MINUTE = 60_000;
@@ -179,7 +179,7 @@ function toDetails(
     day: formatDay(dateIn(timezone, new Date(startsAt)), today, LOCALE),
     length: length.filter(Boolean).join(' + '),
     ...{ customer: customer.name, phone: customer.phone, email: customer.email ?? null },
-    hasEmail: customer.hasEmail,
+    ...{ hasEmail: customer.hasEmail, customerId: customer.id ?? null },
     price: formatPrice(appointment.priceMinor, appointment.currency, LOCALE),
   };
 }

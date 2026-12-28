@@ -63,6 +63,22 @@ export async function planBooked(
   await tx.notification.createMany({ data: rows, skipDuplicates: true });
 }
 
+/** For someone who has an email address only now. Safe to repeat. */
+export async function planReminders(
+  tx: TenantTx,
+  { tenantId, customerId }: { tenantId: string; customerId: string },
+  now: Date,
+): Promise<void> {
+  const upcoming = await tx.appointment.findMany({
+    where: { tenantId, customerId, status: 'confirmed', startsAt: { gt: now } },
+    orderBy: { id: 'asc' },
+  });
+  for (const appointment of upcoming) {
+    const data = await remindersFor(tx, appointment, now);
+    await tx.notification.createMany({ data, skipDuplicates: true });
+  }
+}
+
 export async function planMoved(
   tx: TenantTx,
   before: Appointment,

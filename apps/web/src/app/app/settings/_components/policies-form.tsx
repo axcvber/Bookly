@@ -9,7 +9,7 @@ import { Panel } from '@/components/ui/panel';
 import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { savePolicies } from '../_lib/policy-actions';
-import { SaveRow } from './save-row';
+import { SaveRow } from '@/components/dashboard/save-row';
 
 type NumberField = 'slotIntervalMin' | 'minNoticeMin' | 'maxDaysAhead' | 'freeCancellationMin';
 

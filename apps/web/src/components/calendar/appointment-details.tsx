@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import { statuses, type AppointmentStatus } from '@/components/calendar/appointment-block';
 import { Badge } from '@/components/ui/badge';
+import { TextLink } from '@/components/ui/text-link';
 import { cn, focusRing } from '@/lib/cn';
 
 /** Everything is written on the server, which knows the time zone of the business. */
@@ -20,6 +21,8 @@ export interface AppointmentInfo {
   /** For example "45 min + 15 min buffer" */
   length: string;
   customer: string;
+  /** For the page about them. Null for people who may not open it, and once erased. */
+  customerId: string | null;
   phone: string | null;
   /** Null as well for people who may not see it. */
   email: string | null;
@@ -30,7 +33,7 @@ export interface AppointmentInfo {
   staff: string;
 }
 
-const variants = {
+export const statusVariants = {
   held: 'neutral',
   confirmed: 'default',
   completed: 'neutral',
@@ -53,11 +56,12 @@ export function AppointmentDetails({
   statusLabel?: string | undefined;
 }) {
   const { status, time, day, length, customer, phone, email, service, price, staff } = appointment;
+  const { customerId } = appointment;
   const { icon: Icon, label } = statuses[status];
   const isGone = status === 'cancelled';
   return (
     <div className="flex flex-col gap-gutter-md">
-      <Badge variant={variants[status]}>
+      <Badge variant={statusVariants[status]}>
         <Icon aria-hidden />
         {statusLabel ?? label}
       </Badge>
@@ -82,6 +86,11 @@ export function AppointmentDetails({
           <a href={`mailto:${email}`} className={contactLink}>
             {email}
           </a>
+        )}
+        {customerId && (
+          <TextLink href={`/app/customers/${customerId}`} className="w-fit">
+            See customer
+          </TextLink>
         )}
       </Box>
       <Box label="Service">

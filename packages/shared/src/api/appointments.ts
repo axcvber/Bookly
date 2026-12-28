@@ -108,19 +108,3 @@ export const bookingChoicesResponseSchema = z.object({
   staff: z.array(z.object({ id: z.uuid(), name: z.string() })),
 });
 export type BookingChoicesResponse = z.output<typeof bookingChoicesResponseSchema>;
-
-export const customerSearchSchema = z.object({ query: z.string().trim().min(2).max(100) });
-export type CustomerSearchInput = z.output<typeof customerSearchSchema>;
-
-export const customerSearchResponseSchema = z.object({
-  customers: z.array(
-    z.object({
-      id: z.uuid(),
-      name: z.string(),
-      phone: z.string().nullable(),
-      /** Left out for people with the role staff. */
-      email: z.string().nullable().optional(),
-    }),
-  ),
-});
-export type CustomerSearchResponse = z.output<typeof customerSearchResponseSchema>;

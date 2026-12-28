@@ -1,7 +1,8 @@
 import type { Database } from '@bookly/db';
-import { DomainError, settleAppointment } from '@bookly/domain';
+import { settleAppointment } from '@bookly/domain';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { DATABASE } from '../database/database.constants.js';
+import { codeOf } from '../code-of.js';
 
 const MAX_PER_RUN = 500;
 
@@ -25,13 +26,4 @@ export class AppointmentsService {
       }
     }
   }
-}
-
-/** Never the message: a database error can quote customer data. */
-export function codeOf(error: unknown): string {
-  if (error instanceof DomainError) return error.code;
-  if (!(error instanceof Error)) return 'unknown error';
-  return 'code' in error && typeof error.code === 'string'
-    ? `${error.name} ${error.code}`
-    : error.name;
 }

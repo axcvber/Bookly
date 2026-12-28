@@ -1,23 +1,29 @@
 import {
+  dateIn,
   invitationListResponseSchema,
   memberListResponseSchema,
   policiesSchema,
   profileResponseSchema,
+  remindersSchema,
   serviceListResponseSchema,
   type BusinessResponse,
+  type NotificationType,
 } from '@bookly/shared';
 import type { Metadata } from 'next';
 import { PageHeading } from '@/components/dashboard/page-heading';
 import { currencies, timezones } from '@/components/business/region-options';
+import { loadFailedEmails } from '@/lib/business/load-failed-emails';
 import { loadSetup } from '@/lib/business/load-setup';
 import { LAST_STEP, nextStep } from '@/lib/business/setup';
-import { formatDate } from '@/lib/format';
+import { formatDate, formatDay, formatTime } from '@/lib/format';
 import { getEnv } from '@/lib/server-env';
 import { api, requireBusiness } from '@/lib/auth/session';
 import { teamActions } from './_lib/team';
+import { FailedEmails } from './_components/failed-emails';
 import { OnlineBooking } from './_components/online-booking';
 import { PoliciesForm } from './_components/policies-form';
 import { ProfileForm } from './_components/profile-form';
+import { RemindersForm } from './_components/reminders-form';
 import { Team } from './_components/team';
 
 export const metadata: Metadata = { title: 'Settings' };
@@ -30,9 +36,11 @@ export default async function SettingsPage() {
   return (
     <div className="flex flex-col gap-gutter-lg">
       <PageHeading>Settings</PageHeading>
+      <FailedEmailsSection business={business} />
       <OnlineBookingSection business={business} />
       <ProfileSection business={business} />
       <PoliciesSection business={business} />
+      <RemindersSection business={business} />
       <TeamSection business={business} />
     </div>
   );
@@ -74,6 +82,42 @@ async function ProfileSection({ business: { id } }: { business: BusinessResponse
 async function PoliciesSection({ business: { id } }: { business: BusinessResponse }) {
   const policies = await api(`/businesses/${id}/policies`, { response: policiesSchema });
   return <PoliciesForm key={id} businessId={id} saved={policies} />;
+}
+
+async function RemindersSection({ business: { id } }: { business: BusinessResponse }) {
+  const { offsetsMin } = await api(`/businesses/${id}/reminders`, { response: remindersSchema });
+  return <RemindersForm key={id} businessId={id} saved={offsetsMin} />;
+}
+
+const emailNames: Record<NotificationType, string> = {
+  ...{ confirmation: 'Confirmation', reminder: 'Reminder' },
+  ...{ rescheduled: 'New time', cancelled: 'Cancellation' },
+};
+
+async function FailedEmailsSection({ business }: { business: BusinessResponse }) {
+  const { id, timezone } = business;
+  const failed = await loadFailedEmails(id);
+  const today = dateIn(timezone, new Date());
+  return (
+    <FailedEmails
+      key={id}
+      businessId={id}
+      emails={failed.map(({ id: emailId, type, recipient, service, staff, ...email }) => {
+        const startsAt = new Date(email.startsAt);
+        const day = formatDay(dateIn(timezone, startsAt), today, 'en-GB');
+        const to = recipient.kind === 'customer' ? recipient.name : recipient.email;
+        return {
+          id: emailId,
+          title: `${emailNames[type]} to ${to}`,
+          appointment: `${service} with ${staff}, ${day}, ${formatTime(startsAt, timezone, 'en-GB')}`,
+          phone: recipient.kind === 'customer' ? recipient.phone : null,
+          reason: email.isAddressRefused
+            ? 'The email address does not work.'
+            : 'We tried several times, but sending did not work.',
+        };
+      })}
+    />
+  );
 }
 
 async function TeamSection({ business: { id, role, timezone } }: { business: BusinessResponse }) {

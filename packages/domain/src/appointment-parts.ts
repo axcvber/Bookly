@@ -6,6 +6,7 @@ import { changeStatus, readLocked, type AppointmentActor } from './appointment-s
 import type { BookingBusiness } from './availability.js';
 import { DomainError } from './errors.js';
 import { hashManageToken, manageToken } from './manage-token.js';
+import { planBooked } from './notifications.js';
 
 // What online and manual bookings have in common. Only for this package.
 
@@ -49,6 +50,7 @@ export async function insertAppointment(
   await tx.appointmentEvent.create({
     data: { tenantId, appointmentId: id, type: 'created', actor, data: asked },
   });
+  if (status === 'confirmed') await planBooked(tx, appointment, { actor, now });
   return appointment;
 }
 
@@ -95,9 +97,9 @@ export async function expireStaleHolds(
 export async function settle(tx: TenantTx, id: string, now: Date): Promise<void> {
   const { status, holdExpiresAt, endsAt } = await readLocked(tx, id);
   if (status === 'held' && holdExpiresAt && holdExpiresAt <= now) {
-    await changeStatus(tx, id, 'expired', { actor: 'system' });
+    await changeStatus(tx, id, 'expired', { actor: 'system', now });
   } else if (status === 'confirmed' && endsAt <= now) {
-    await changeStatus(tx, id, 'completed', { actor: 'system' });
+    await changeStatus(tx, id, 'completed', { actor: 'system', now });
   }
 }
 

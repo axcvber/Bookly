@@ -31,6 +31,7 @@ import { findTimesOrNext } from './booking-page.js';
 import { DomainError } from './errors.js';
 import { lockStaff, shareBusiness } from './lock.js';
 import type { Actor } from './members.js';
+import { planMoved } from './notifications.js';
 import { findViewer, mayUse, type Viewer } from './viewer.js';
 
 // What the people of a business do in the calendar. Owners and admins may change every
@@ -275,6 +276,7 @@ export async function moveManually(
         data: { from, to },
       },
     });
+    await planMoved(tx, before, appointment, { actor: actorOf(context), now });
     return appointment;
   });
 }
@@ -298,7 +300,7 @@ export async function markNoShow(db: Database, context: ManualContext, id: strin
     await findManaged(tx, context, id);
     const { startsAt } = await readLocked(tx, id);
     if (context.now < startsAt) throw notChangeable();
-    await changeStatus(tx, id, 'no_show', { actor: actorOf(context) });
+    await changeStatus(tx, id, 'no_show', { actor: actorOf(context), now: context.now });
   });
 }
 
@@ -318,7 +320,7 @@ export async function undoNoShow(db: Database, context: ManualContext, id: strin
     const isOver = before.endsAt <= now;
     if (!isOver) await expireStaleHolds(tx, { ...before, now });
     const status = isOver ? 'completed' : 'confirmed';
-    await changeStatus(tx, id, status, { actor: actorOf(context) });
+    await changeStatus(tx, id, status, { actor: actorOf(context), now });
   });
 }
 

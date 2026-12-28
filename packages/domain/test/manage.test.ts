@@ -80,7 +80,7 @@ describe('the link of an appointment', () => {
   it('calls a no-show only over, and knows holds and cancelled ones', async () => {
     const { show, tenantId, appointment, book } = await bookedSalon();
     await db.withTenant(tenantId, (tx) =>
-      changeStatus(tx, appointment.id, 'no_show', { actor: 'system' }),
+      changeStatus(tx, appointment.id, 'no_show', { actor: 'system', now }),
     );
     expect((await show()).state).toBe('over');
     const held = await book({ startsAt: iso('10:00') }, { status: 'held' });

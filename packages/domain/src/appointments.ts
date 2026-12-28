@@ -26,6 +26,7 @@ import {
 } from './appointment-parts.js';
 import { DomainError } from './errors.js';
 import { lockCustomer, lockStaff, shareBusiness } from './lock.js';
+import { planMoved } from './notifications.js';
 import { onlineBookingOff } from './publishing.js';
 
 const MINUTE = 60_000;
@@ -181,7 +182,7 @@ export async function confirmAppointment(
     // The people of the business can take a no-show back, but no payment does.
     if (before.status === 'no_show') throw notChangeable();
     if (before.status === 'expired') await expireStaleHolds(tx, { ...before, now });
-    return changeStatus(tx, id, 'confirmed', { actor: 'system' });
+    return changeStatus(tx, id, 'confirmed', { actor: 'system', now });
   });
 }
 
@@ -219,7 +220,7 @@ export async function cancelIn(
   }
   if (actor === 'customer' && now >= before.startsAt) throw notChangeable();
   const isFree = actor !== 'customer' || isWithinFreeTime(before, now);
-  const appointment = await changeStatus(tx, id, 'cancelled', { actor, data: { isFree } });
+  const appointment = await changeStatus(tx, id, 'cancelled', { actor, now, data: { isFree } });
   return { appointment, isFree };
 }
 
@@ -262,6 +263,7 @@ export async function rescheduleAppointment(
     await tx.appointmentEvent.create({
       data: { tenantId, appointmentId: id, type: 'rescheduled', actor, data: { from, to } },
     });
+    await planMoved(tx, before, appointment, { actor, now });
     return appointment;
   });
 }

@@ -19,6 +19,7 @@
   "dependencies": {
     "@bookly/db": "workspace:*",
     "@bookly/domain": "workspace:*",
+    "@bookly/emails": "workspace:*",
     "@bookly/shared": "workspace:*",
     "@nestjs/common": "12.7.4",
     "@nestjs/config": "12.1.1",

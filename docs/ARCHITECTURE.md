@@ -307,7 +307,21 @@ On every plan: double-booking protection, booking policies, manage links, confir
 - The worker checks every minute, claims due rows with `FOR UPDATE SKIP LOCKED` and sends them with an idempotency key.
 - Reminder times are set per business within the plan's limit. The default is 24 hours before. A reminder whose time has already passed is skipped.
 - Rescheduling or cancelling cancels pending reminders. The worker also rechecks the appointment status just before sending.
-- Failed sends are retried with backoff and then shown in the dashboard.
+- An email is claimed for 5 minutes and sent outside of any transaction, so a crash loses nothing. The idempotency key is the ID of the notification. Resend knows it for 24 hours, and all attempts are within that time: after 1, 5 and 30 minutes, 2 and 6 hours.
+- An address that Resend refuses fails at once. When Resend's quota is used up, emails wait an hour without losing an attempt. If the next attempt would be after the start of the appointment, it fails right away, so that the business can still call.
+- What failed is shown in Settings, and above the calendar, until someone tries again, dismisses it, or the appointment starts. "Sent" means that Resend took it: emails that bounce later are not shown.
+- The text is written when it is sent, from the current data. The table has no address, name or text.
+
+| What happens | Customer, if there is an email | Business, only if the customer did it |
+| --- | --- | --- |
+| Booked or paid | Confirmation, reminders | New booking |
+| Moved | New time, new reminders | Moved, also to the person who had it before |
+| Cancelled | Cancellation | Cancelled |
+
+- At the business, the person with the appointment gets it. If they have no login, all owners do.
+- A move before the confirmation was sent changes that one instead of adding an email. Someone at the business who never heard of an appointment is not told that it is gone.
+- Emails to customers never contain a customer's name: anyone can book with the email of someone else and choose the name.
+- Nothing is sent to the addresses of demos, because they do not exist.
 - Emails contain an `.ics` file and a manage link.
 
 ## 9. AI features
@@ -386,7 +400,7 @@ All tables have `id`, `created_at` and, except where noted, `tenant_id`.
 | `refunds` | payment_id, stripe_refund_id, amount_minor, reason, status |
 | `subscriptions` | stripe_customer_id, stripe_subscription_id, plan, status, current_period_end |
 | `stripe_events` (no `tenant_id`) | stripe_event_id (unique), source, type, processed_at, error |
-| `notifications` | appointment_id, type, channel, send_at, status, attempts |
+| `notifications` | appointment_id, type, channel, membership_id (empty for the customer), offset_min, starts_at, send_at, status, attempts, error_code, sent_at |
 | `assistant_sessions`, `assistant_messages` | kind (booking, setup, insights), user_id or verified_customer_id, role, content, tokens, cost |
 | `pending_actions` | session_id, type, payload, expires_at, executed_at |
 | `audit_log` | actor, action, target, data |

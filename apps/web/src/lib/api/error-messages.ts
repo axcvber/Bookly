@@ -41,6 +41,7 @@ const messages: Record<string, string> = {
   OUTSIDE_WORKING_TIME: 'This is outside the working time.',
   TIME_DOES_NOT_EXIST: 'The clocks go forward on this day and skip this time. Choose another one.',
   CUSTOMER_NOT_FOUND: 'This customer does not exist any more. Enter the details again.',
+  NOTIFICATION_NOT_FOUND: 'This email does not exist any more.',
   TOO_MANY_BOOKINGS:
     'There are already several open bookings with this email address. Contact the business to book more.',
   ONLINE_BOOKING_OFF: 'This business does not take online bookings right now.',

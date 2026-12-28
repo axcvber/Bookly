@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { AppointmentsModule } from './appointments/appointments.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { validateEnv } from './env.js';
+import { NotificationsModule } from './notifications/notifications.module.js';
 import { RedisModule } from './redis/redis.module.js';
 
 @Module({
@@ -11,6 +12,7 @@ import { RedisModule } from './redis/redis.module.js';
     DatabaseModule,
     RedisModule,
     AppointmentsModule,
+    NotificationsModule,
   ],
 })
 export class AppModule {}

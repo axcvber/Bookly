@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import {
+  addFailedNotification,
   addTestAppointment,
   loadTestEnv,
   openTestDatabase,
@@ -104,6 +105,15 @@ function openAccounts() {
       const database = openTestDatabase();
       try {
         return await addTestAppointment(database.db, appointment);
+      } finally {
+        await database.cleanUp([]);
+      }
+    },
+
+    async createFailedEmail(tenantId: string, appointmentId: string) {
+      const database = openTestDatabase();
+      try {
+        return await addFailedNotification(database.db, { tenantId, appointmentId });
       } finally {
         await database.cleanUp([]);
       }

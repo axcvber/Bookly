@@ -1,10 +1,27 @@
-import { appDatabaseUrlSchema, parseEnv, redisUrlSchema, type EnvSource } from '@bookly/shared';
+import {
+  appDatabaseUrlSchema,
+  httpUrlSchema,
+  parseEnv,
+  redisUrlSchema,
+  type EnvSource,
+} from '@bookly/shared';
 import { z } from 'zod';
 
-const envSchema = z.object({
-  DATABASE_URL: appDatabaseUrlSchema,
-  REDIS_URL: redisUrlSchema,
-});
+const envSchema = z
+  .object({
+    DATABASE_URL: appDatabaseUrlSchema,
+    REDIS_URL: redisUrlSchema,
+    /** The address that emails come from. The name in front of it is the business. */
+    EMAIL_FROM: z.email(),
+    /** Sends real emails. */
+    RESEND_API_KEY: z.string().startsWith('re_').optional(),
+    /** Only keeps them, for development. */
+    MAILPIT_URL: httpUrlSchema.optional(),
+  })
+  .refine(({ RESEND_API_KEY, MAILPIT_URL }) => !RESEND_API_KEY !== !MAILPIT_URL, {
+    path: ['RESEND_API_KEY'],
+    message: 'set either this or MAILPIT_URL',
+  });
 
 export type Env = z.output<typeof envSchema>;
 

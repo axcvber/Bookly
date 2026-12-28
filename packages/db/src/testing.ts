@@ -87,3 +87,20 @@ export function addTestAppointment(
     });
   });
 }
+
+/** An email about this appointment that could not be sent to the customer. */
+export function addFailedNotification(
+  db: Database,
+  { tenantId, appointmentId }: { tenantId: string; appointmentId: string },
+): Promise<{ id: string }> {
+  return db.withTenant(tenantId, async (tx) => {
+    const { startsAt } = await tx.appointment.findUniqueOrThrow({ where: { id: appointmentId } });
+    return tx.notification.create({
+      data: {
+        ...{ tenantId, appointmentId, type: 'confirmation', status: 'failed', attempts: 1 },
+        ...{ startsAt, sendAt: new Date(), errorCode: 'ADDRESS_REFUSED' },
+      },
+      select: { id: true },
+    });
+  });
+}

@@ -100,6 +100,7 @@ it('only the approved functions are SECURITY DEFINER, and each is locked down', 
   expect(rows).toEqual([
     { name: 'app.find_appointment_by_manage_token_hash(text)', ...lockedDown },
     { name: 'app.find_due_appointments(timestamp with time zone,integer)', ...lockedDown },
+    { name: 'app.find_due_notifications(timestamp with time zone,integer)', ...lockedDown },
     { name: 'app.find_invitation_by_token_hash(text)', ...lockedDown },
     { name: 'app.find_memberships_by_user(uuid)', ...lockedDown },
     { name: 'app.find_tenant_id_by_slug(text)', ...lockedDown },

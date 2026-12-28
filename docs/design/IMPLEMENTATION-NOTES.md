@@ -75,6 +75,12 @@ There is no mock for this page. It uses the parts of the booking page.
 - The view, date and person are in the address, so reload, Back and links work. Today is left out.
 - It updates by itself when an appointment or time off changes. What is open or typed stays. There is no sign of whether it is connected.
 
+## Emails and reminders
+
+- Settings has "Reminders", with up to three times. No reminder at all is possible. The limit per plan comes with step 5.7.
+- "Emails not sent" is the first section of Settings, only when there are any. Each entry says who did not get what, why, and the phone number to call. After the last one it stays until the page loads again, so that the focus has a place.
+- Owners and admins see above the calendar how many could not be sent, with a link there.
+
 ## Schedule editor
 
 - Breaks have editable start and end fields, plus "Add break" and remove. They are behind a button with their number, such as "Breaks 2", and open below it, under the hours of the day. A break with a mistake opens the list by itself.

@@ -5,7 +5,9 @@ import Link from 'next/link';
 import { PageHeading } from '@/components/dashboard/page-heading';
 import { buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
+import { Notice } from '@/components/ui/notice';
 import { requireBusiness } from '@/lib/auth/session';
+import { loadFailedEmails } from '@/lib/business/load-failed-emails';
 import { loadSetup } from '@/lib/business/load-setup';
 import { Calendar } from './_components/calendar';
 import { SetupCard } from './_components/setup-card';
@@ -21,8 +23,9 @@ export default async function CalendarPage({ searchParams }: PageProps<'/app/cal
   const { business } = await requireBusiness();
   const isStaff = business.role === 'staff';
   const place = readPlace(await searchParams, dateIn(business.timezone, new Date()));
-  const [setup, calendar, choices] = await Promise.all([
+  const [setup, failed, calendar, choices] = await Promise.all([
     isStaff ? null : loadSetup(business.id),
+    isStaff ? [] : loadFailedEmails(business.id),
     loadCalendar(business.id, place),
     loadChoices(business.id),
   ]);
@@ -30,6 +33,21 @@ export default async function CalendarPage({ searchParams }: PageProps<'/app/cal
     <div className="flex flex-col gap-gutter-lg">
       {calendar.staff.length === 0 && <PageHeading>Calendar</PageHeading>}
       {setup && !setup.isPublished && <SetupCard setup={setup} />}
+      {failed.length > 0 && (
+        <Notice
+          tone="error"
+          title={
+            failed.length === 1
+              ? 'An email could not be sent'
+              : `${failed.length} emails could not be sent`
+          }
+          action={
+            <Link href="/app/settings#emails" className={buttonVariants({ variant: 'surface' })}>
+              See which
+            </Link>
+          }
+        />
+      )}
       {calendar.staff.length > 0 ? (
         // After switching the business, nothing may stay open.
         <Calendar key={business.id} businessId={business.id} {...{ calendar, choices }} />

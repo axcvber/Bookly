@@ -10,8 +10,14 @@ export {
   type DatabaseOptions,
   type AppointmentRef,
   type InvitationRef,
+  type NotificationRef,
   type TenantTx,
   type UserMembership,
 } from './database.js';
 export type { Appointment } from './generated/client.js';
-export type { AppointmentSource, AppointmentStatus, MemberRole } from './generated/enums.js';
+export type {
+  AppointmentSource,
+  AppointmentStatus,
+  MemberRole,
+  NotificationType,
+} from './generated/enums.js';

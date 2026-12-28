@@ -65,7 +65,7 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 - [x] **4.1 Calendar.** Day and week views by staff member, filtered by role. Design: `calendar-desktop`.
 - [x] **4.2 Manual bookings.** Create, move, cancel, mark no-show and undo it.
 - [x] **4.3 Live updates.** Private Realtime channel per tenant that triggers a reload. Test that another tenant cannot subscribe.
-- [ ] **4.4 Notifications.** `notifications` table, worker, retries, failure list, reminder times per business.
+- [x] **4.4 Notifications.** `notifications` table, worker, retries, failure list, reminder times per business.
 - [ ] **4.5 Emails.** Confirmation, reminder, reschedule and cancellation templates, `.ics` file, manage link (the worker needs `BOOKING_LINK_SECRET`). Then change the question before cancelling in the calendar, which says that Bookly does not tell the customer. Also the team invitation email; until then the owner copies the invite link. Also emails about time off: to owners and admins when someone asks, and to that person about the decision.
 - [ ] **4.6 Customers.** List, detail, notes, history, no-show count, export and erase.
 

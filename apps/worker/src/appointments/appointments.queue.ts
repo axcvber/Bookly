@@ -7,7 +7,8 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { Queue, Worker } from 'bullmq';
 import type { Env } from '../env.js';
-import { AppointmentsService, codeOf } from './appointments.service.js';
+import { codeOf } from '../code-of.js';
+import { AppointmentsService } from './appointments.service.js';
 
 export const QUEUE = 'appointments';
 const SETTLE = 'settle';

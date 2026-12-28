@@ -10,7 +10,7 @@ import type {
   TimeOffResponse,
 } from '@bookly/shared';
 import { createOpenApiDocument } from '../src/openapi/openapi.js';
-import { addTestAppointment } from '@bookly/db/testing';
+import { addFailedNotification, addTestAppointment } from '@bookly/db/testing';
 import { png } from './images.js';
 import { startApi, type HttpMethod, type TestApi, type TestUser } from './api.js';
 
@@ -140,6 +140,12 @@ const appointment =
   };
 let appointments = 0;
 
+const failedEmail = (suffix: string) => async (team: Team) => {
+  const appointmentId = (await appointment('')(team)).split('/').at(-1) ?? '';
+  const { id } = await addFailedNotification(api.db, { tenantId: team.id, appointmentId });
+  return `/notifications/${id}${suffix}`;
+};
+
 const someTime = { date: '2099-12-28', startMin: 600, isOutsideAccepted: true };
 const staffIdOf = async (team: Team) => (await own('')(team)).split('/').at(-1);
 
@@ -241,6 +247,20 @@ const access: Record<
   'POST /customers/search': {
     ...{ owner: 200, admin: 200, staff: 200 },
     body: { query: 'freja' },
+  },
+  'GET /reminders': { owner: 200, admin: 200, staff: 403 },
+  'PUT /reminders': {
+    ...{ owner: 200, admin: 200, staff: 403 },
+    body: { offsetsMin: [1440] },
+  },
+  'GET /notifications/failed': { owner: 200, admin: 200, staff: 403 },
+  'POST /notifications/{notificationId}/retry': {
+    ...{ owner: 204, admin: 204, staff: 403 },
+    path: failedEmail('/retry'),
+  },
+  'POST /notifications/{notificationId}/dismiss': {
+    ...{ owner: 204, admin: 204, staff: 403 },
+    path: failedEmail('/dismiss'),
   },
   'GET /policies': { owner: 200, admin: 200, staff: 403 },
   'PUT /policies': {

@@ -318,7 +318,7 @@ describe('the states', () => {
         );
         const before = (await salon.events(id)).length;
         const change = db.withTenant(tenantId, (tx) =>
-          changeStatus(tx, id, to, { actor: 'system' }),
+          changeStatus(tx, id, to, { actor: 'system', now }),
         );
         const isAllowed = allowed.includes(`${from}>${to}`);
         expect(canChange(from, to)).toBe(isAllowed);

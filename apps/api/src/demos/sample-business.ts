@@ -22,6 +22,7 @@ import {
   setImage,
   setOverride,
   setPublished,
+  setReminders,
   setServiceActive,
   setStaffPhoto,
   setWeeklyHours,
@@ -196,6 +197,7 @@ export async function createSampleBusiness(
   });
 
   await setPublished(db, moment, true);
+  await setReminders(db, actor, { offsetsMin: [2880, 120] });
 
   const DAY = 86_400_000;
   /**
@@ -261,7 +263,7 @@ export async function createSampleBusiness(
   await book('Emil Toft', [haircut, soren], 1, 5);
   await book('Freja Lund', [haircut, nadia], 2, 3);
   await book('Victor Dahl', [scalp, null], 2, 6);
-  await book('Clara Winther', [trim, null], 3, 8);
+  const unreachable = await book('Clara Winther', [trim, null], 3, 8);
   await book('Oskar Friis', [scissorCut, soren], 5, 4);
   await book('Liv Hansen', [balayage, null], 7, 10);
   await book('Alma Krogh', [scalp, maren], 9, 2);
@@ -280,6 +282,15 @@ export async function createSampleBusiness(
       price: { minor: prices.get(trim) ?? 0, currency },
       idempotencyKey: randomUUID(),
     },
+  );
+
+  // For the list of emails that were not sent. Set by hand, because nothing is sent to
+  // the addresses of demos.
+  await db.withTenant(id, (tx) =>
+    tx.notification.updateMany({
+      where: { appointmentId: unreachable, membershipId: null, type: 'confirmation' },
+      data: { status: 'failed', attempts: 1, errorCode: 'ADDRESS_REFUSED' },
+    }),
   );
 
   const cancelled = await book('Liv Hansen', [haircut, nadia], 4, 6);

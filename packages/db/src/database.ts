@@ -34,6 +34,11 @@ export interface AppointmentRef {
   tenantId: string;
 }
 
+export interface NotificationRef {
+  notificationId: string;
+  tenantId: string;
+}
+
 export interface Database {
   /**
    * Runs `fn` in a transaction that sees and changes only this tenant's rows.
@@ -54,6 +59,9 @@ export interface Database {
 
   /** Holds that ran out and confirmed appointments that ended, of every business. */
   findDueAppointments(now: Date, limit: number): Promise<AppointmentRef[]>;
+
+  /** What has to be sent by now, of every business. The longest wait comes first. */
+  findDueNotifications(now: Date, limit: number): Promise<NotificationRef[]>;
 
   disconnect(): Promise<void>;
 }
@@ -133,6 +141,12 @@ export function databaseFrom(prisma: PrismaClient): Database {
       return prisma.$queryRaw<AppointmentRef[]>`
         select appointment_id as "appointmentId", tenant_id as "tenantId"
         from app.find_due_appointments(${now.toISOString()}::timestamptz, ${limit}::int)`;
+    },
+
+    findDueNotifications(now, limit) {
+      return prisma.$queryRaw<NotificationRef[]>`
+        select notification_id as "notificationId", tenant_id as "tenantId"
+        from app.find_due_notifications(${now.toISOString()}::timestamptz, ${limit}::int)`;
     },
 
     disconnect: () => prisma.$disconnect(),

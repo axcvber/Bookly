@@ -53,6 +53,39 @@ enum AppointmentSource {
   @@schema("app")
 }
 
+enum NotificationType {
+  confirmation
+  reminder
+  rescheduled
+  cancelled
+
+  @@map("notification_type")
+  @@schema("app")
+}
+
+enum NotificationChannel {
+  email
+
+  @@map("notification_channel")
+  @@schema("app")
+}
+
+enum NotificationStatus {
+  pending
+  /// Someone took it. Due again if they do not finish.
+  sending
+  sent
+  /// Given up. The business sees it.
+  failed
+  /// No longer needed, for example after the appointment moved
+  cancelled
+  /// The business has seen that it failed
+  dismissed
+
+  @@map("notification_status")
+  @@schema("app")
+}
+
 model Tenant {
   id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -85,6 +118,8 @@ model Tenant {
   /// Until how long before the start customers can cancel for free, or move it
   freeCancellationMin    Int     @default(1440) @map("free_cancellation_min")
   customersCanReschedule Boolean @default(true) @map("customers_can_reschedule")
+  /// How long before the start customers get reminders. For new and moved appointments.
+  reminderOffsetsMin     Int[]   @default([1440]) @map("reminder_offsets_min")
 
   memberships       Membership[]
   invitations       Invitation[]
@@ -98,6 +133,7 @@ model Tenant {
   customers         Customer[]
   appointments      Appointment[]
   appointmentEvents AppointmentEvent[]
+  notifications     Notification[]
   auditLog          AuditLogEntry[]
 
   @@map("tenants")
@@ -113,9 +149,10 @@ model Membership {
   /// Confirmed address at the time of joining. The app cannot read auth.users.
   email     String
 
-  tenant Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  user   AuthUser @relation(fields: [userId], references: [id], onDelete: Cascade)
-  staff  Staff?
+  tenant        Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user          AuthUser       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  staff         Staff?
+  notifications Notification[]
 
   @@unique([tenantId, userId])
   /// For composite foreign keys, which keep rows within one business.
@@ -358,11 +395,12 @@ model Appointment {
   /// From the request that created it, so that repeating it creates nothing new
   idempotencyKey  String            @map("idempotency_key") @db.Uuid
 
-  tenant   Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  staff    Staff              @relation(fields: [tenantId, staffId], references: [tenantId, id], onDelete: NoAction, onUpdate: NoAction)
-  service  Service            @relation(fields: [tenantId, serviceId], references: [tenantId, id], onDelete: NoAction, onUpdate: NoAction)
-  customer Customer           @relation(fields: [tenantId, customerId], references: [tenantId, id], onDelete: NoAction, onUpdate: NoAction)
-  events   AppointmentEvent[]
+  tenant        Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  staff         Staff              @relation(fields: [tenantId, staffId], references: [tenantId, id], onDelete: NoAction, onUpdate: NoAction)
+  service       Service            @relation(fields: [tenantId, serviceId], references: [tenantId, id], onDelete: NoAction, onUpdate: NoAction)
+  customer      Customer           @relation(fields: [tenantId, customerId], references: [tenantId, id], onDelete: NoAction, onUpdate: NoAction)
+  events        AppointmentEvent[]
+  notifications Notification[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, idempotencyKey])
@@ -393,6 +431,41 @@ model AppointmentEvent {
 
   @@index([tenantId, appointmentId, createdAt])
   @@map("appointment_events")
+  @@schema("app")
+}
+
+/// An email about an appointment. Written together with the change, sent by the worker.
+/// It has no address, name or text: those are read when it is sent.
+model Notification {
+  id            String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenantId      String              @map("tenant_id") @db.Uuid
+  appointmentId String              @map("appointment_id") @db.Uuid
+  type          NotificationType
+  channel       NotificationChannel @default(email)
+  /// Who gets it. Empty for the customer.
+  membershipId  String?             @map("membership_id") @db.Uuid
+  /// Only for reminders
+  offsetMin     Int?                @map("offset_min")
+  /// When the appointment started at that time
+  startsAt      DateTime            @map("starts_at") @db.Timestamptz(6)
+  /// While it is being sent: when to try again if nobody finishes
+  sendAt        DateTime            @map("send_at") @db.Timestamptz(6)
+  status        NotificationStatus  @default(pending)
+  attempts      Int                 @default(0)
+  /// Why the last attempt failed. Never a text from outside: it can quote addresses.
+  errorCode     String?             @map("error_code")
+  sentAt        DateTime?           @map("sent_at") @db.Timestamptz(6)
+
+  tenant      Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  appointment Appointment @relation(fields: [tenantId, appointmentId], references: [tenantId, id], onDelete: Cascade, onUpdate: NoAction)
+  membership  Membership? @relation(fields: [tenantId, membershipId], references: [tenantId, id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([tenantId, appointmentId])
+  @@index([tenantId, membershipId])
+  /// For find_due_notifications
+  @@index([status, sendAt])
+  @@map("notifications")
   @@schema("app")
 }
 

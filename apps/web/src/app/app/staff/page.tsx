@@ -3,13 +3,17 @@ import { ownStaffResponseSchema } from '@bookly/shared';
 import { IdCardIcon } from 'lucide-react';
 import { EmptyPage } from '@/components/dashboard/empty-page';
 import { api, requireBusiness } from '@/lib/auth/session';
+import { sectionLabel } from '../_lib/dashboard-menu';
 import { OwnSchedule } from './_components/own-schedule';
 import { StaffList } from './_components/staff-list';
 import { TimeOff } from './_components/time-off';
 import { loadHolidays, loadRequests, loadSchedule } from './_lib/load-schedule';
 import { loadStaff } from './_lib/load-staff';
 
-export const metadata: Metadata = { title: 'Staff' };
+export async function generateMetadata(): Promise<Metadata> {
+  const { business } = await requireBusiness();
+  return { title: sectionLabel('staff', business.role) };
+}
 
 // The page arrives complete, without a placeholder.
 export const instant = false;
@@ -30,7 +34,7 @@ export default async function StaffPage() {
       );
     }
     return (
-      <EmptyPage section="Staff" icon={IdCardIcon} title="No schedule yet">
+      <EmptyPage section="Schedule" icon={IdCardIcon} title="No schedule yet">
         Ask an owner or admin to connect your login with your staff profile. Your working hours and
         time off then show here.
       </EmptyPage>

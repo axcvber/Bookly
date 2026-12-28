@@ -218,6 +218,14 @@ export const test = base.extend<Fixtures>({
 export const field = (page: Page, label: string) =>
   page.getByLabel(label, { exact: true }).filter({ visible: true });
 
+/** Opens a list and takes the option with exactly this text. */
+export async function chooseOption(page: Page, label: string, option: string) {
+  const list = page.getByRole('listbox');
+  await clickUntil(field(page, label), list);
+  await page.getByRole('option', { name: option, exact: true }).click();
+  await expect(list).toHaveCount(0);
+}
+
 export async function signIn(page: Page, { email, password }: Pick<User, 'email' | 'password'>) {
   await field(page, 'Email').fill(email);
   await field(page, 'Password').fill(password);
@@ -230,7 +238,7 @@ export async function signIn(page: Page, { email, password }: Pick<User, 'email'
  */
 export async function clickUntil(button: Locator, popup: Locator) {
   // A menu that is still fading out does not count.
-  const result = popup.and(button.page().locator('[data-open]'));
+  const result = popup.and(button.page().locator('[data-open], [data-open] *'));
   await expect(async () => {
     // Short, because before the styles load it can find the button of the other
     // screen size, which then stays hidden.

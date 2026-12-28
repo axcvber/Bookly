@@ -145,18 +145,16 @@ function AppointmentForm({ businessId, timezone, today, choices, moving, ...prop
                 {...control}
                 name="serviceId"
                 value={serviceId}
-                onChange={(event) => setServiceId(event.target.value)}
-              >
-                {choices.services.map(({ id, name, durationMin, priceMinor }) => (
-                  <option key={id} value={id}>
-                    {[
-                      name,
-                      formatDuration(durationMin),
-                      formatPrice(priceMinor, choices.currency, LOCALE),
-                    ].join(' · ')}
-                  </option>
-                ))}
-              </Select>
+                onValueChange={setServiceId}
+                options={choices.services.map(({ id, name, durationMin, priceMinor }) => ({
+                  value: id,
+                  label: [
+                    name,
+                    formatDuration(durationMin),
+                    formatPrice(priceMinor, choices.currency, LOCALE),
+                  ].join(' · '),
+                }))}
+              />
             )}
           </Field>
         )}
@@ -167,14 +165,9 @@ function AppointmentForm({ businessId, timezone, today, choices, moving, ...prop
                 {...control}
                 name="staffId"
                 value={staffId}
-                onChange={(event) => setWanted(event.target.value)}
-              >
-                {staff.map(({ id, name }) => (
-                  <option key={id} value={id}>
-                    {name}
-                  </option>
-                ))}
-              </Select>
+                onValueChange={setWanted}
+                options={staff.map(({ id, name }) => ({ value: id, label: name }))}
+              />
             )}
           </Field>
           <Field label="Day" error={state.fields?.['date']}>

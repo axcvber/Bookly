@@ -69,11 +69,12 @@ function InviteForm(props: { businessId: string }) {
               {...control}
               name="role"
               value={role}
-              onChange={(event) => setRole(event.target.value)}
-            >
-              <option value="staff">Staff</option>
-              <option value="admin">Admin</option>
-            </Select>
+              onValueChange={setRole}
+              options={[
+                { value: 'staff', label: 'Staff' },
+                { value: 'admin', label: 'Admin' },
+              ]}
+            />
           )}
         </Field>
       </ModalForm>

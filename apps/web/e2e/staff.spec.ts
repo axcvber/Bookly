@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { clickUntil, expect, field, signIn, test } from './accounts';
+import { chooseOption, clickUntil, expect, field, signIn, test } from './accounts';
 
 type Accounts = Parameters<Parameters<typeof test>[2]>[0]['accounts'];
 
@@ -27,7 +27,7 @@ test('someone can be added, with a photo, a login and services', async ({ page, 
   await clickUntil(button(page, 'Add staff member'), dialog(page));
   await field(page, 'Name').fill('Maren Lindholm');
   await field(page, 'Job title').fill('Senior stylist');
-  await field(page, 'Login').selectOption(owner.email);
+  await chooseOption(page, 'Login', owner.email);
   await expect(tick(page, 'Haircut')).toBeChecked();
   await tile(page, 'Colour').click();
   await dialog(page).getByRole('button', { name: 'Add staff member' }).click();
@@ -66,5 +66,6 @@ test('someone can be added, with a photo, a login and services', async ({ page, 
   // A login belongs to one person.
   await page.getByRole('link', { name: 'All staff' }).click();
   await clickUntil(button(page, 'Add staff member'), dialog(page));
-  await expect(field(page, 'Login').getByRole('option')).toHaveText(['No login']);
+  await clickUntil(field(page, 'Login'), page.getByRole('listbox'));
+  await expect(page.getByRole('option')).toHaveText(['No login']);
 });

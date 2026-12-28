@@ -11,6 +11,7 @@ import { staffClasses, type StaffColor } from '@/components/calendar/staff-color
 import { Avatar } from '@/components/ui/avatar';
 import {
   arrangeColumn,
+  blockHeight,
   hoursBetween,
   place,
   type TimeSpan,
@@ -273,7 +274,7 @@ function Column({
         <div
           key={span.start}
           className="absolute inset-x-0 overflow-hidden rounded-tile bg-surface-container p-gutter-md text-on-surface-variant"
-          style={place(span, dayStart)}
+          style={{ top: top(span.start), height: blockHeight(span.end - span.start) }}
         >
           <p className="flex items-center gap-1.5 text-body-strong">
             <CalendarOffIcon className="size-4.5 shrink-0" aria-hidden />

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, expectAccessible, field, test } from './accounts';
+import { chooseOption, expect, expectAccessible, field, test } from './accounts';
 
 const heading = (page: Page, name: string) => page.getByRole('heading', { level: 1, name });
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -25,8 +25,8 @@ test('a new owner gets from signing up to a first booking', async ({ page, brows
 
   await expect(page.getByText('Step 1 of 4')).toBeVisible();
   await field(page, 'Business name').fill('Atelier Nord');
-  await field(page, 'Time zone').selectOption('Europe/Copenhagen');
-  await field(page, 'Currency').selectOption('EUR');
+  await chooseOption(page, 'Time zone', 'Europe/Copenhagen');
+  await chooseOption(page, 'Currency', 'EUR – Euro');
   await button(page, 'Create business').click();
 
   await expect(page).toHaveURL('/onboarding/services');

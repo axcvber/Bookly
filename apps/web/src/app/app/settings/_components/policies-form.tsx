@@ -61,15 +61,10 @@ export function PoliciesForm({ businessId, saved }: { businessId: string; saved:
           <Select
             {...control}
             name={name}
-            value={policies[name]}
-            onChange={(event) => change({ [name]: Number(event.target.value) })}
-          >
-            {options.map((value) => (
-              <option key={value} value={value}>
-                {write(value)}
-              </option>
-            ))}
-          </Select>
+            value={String(policies[name])}
+            onValueChange={(value) => change({ [name]: Number(value) })}
+            options={options.map((value) => ({ value: String(value), label: write(value) }))}
+          />
         )}
       </Field>
     );

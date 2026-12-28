@@ -166,7 +166,7 @@ function StaffRow({ person, index, count, choices, heading, announce }: StaffRow
         returnFocusTo={heading}
       >
         Customers can no longer book them. A connected login is disconnected, but can still sign in:
-        remove it in the settings if you want that to end.
+        remove it in Settings, under Team, if you want that to end.
       </ConfirmDialog>
     </ListRow>
   );

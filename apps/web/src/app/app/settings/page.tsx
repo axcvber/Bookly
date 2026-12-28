@@ -1,7 +1,5 @@
 import {
   dateIn,
-  invitationListResponseSchema,
-  memberListResponseSchema,
   policiesSchema,
   profileResponseSchema,
   remindersSchema,
@@ -11,21 +9,19 @@ import {
   type NotificationType,
 } from '@bookly/shared';
 import type { Metadata } from 'next';
-import { PageHeading } from '@/components/dashboard/page-heading';
 import { currencies, timezones } from '@/components/business/region-options';
 import { loadFailedEmails } from '@/lib/business/load-failed-emails';
 import { loadSetup } from '@/lib/business/load-setup';
 import { LAST_STEP, nextStep } from '@/lib/business/setup';
-import { formatDate, formatDay, formatDays, formatTime } from '@/lib/format';
+import { formatDay, formatDays, formatTime } from '@/lib/format';
 import { getEnv } from '@/lib/server-env';
 import { api, requireBusiness } from '@/lib/auth/session';
-import { teamActions } from './_lib/team';
 import { FailedEmails } from './_components/failed-emails';
 import { OnlineBooking } from './_components/online-booking';
 import { PoliciesForm } from './_components/policies-form';
 import { ProfileForm } from './_components/profile-form';
 import { RemindersForm } from './_components/reminders-form';
-import { Team } from './_components/team';
+import { SettingsHeading } from './_components/settings-heading';
 
 export const metadata: Metadata = { title: 'Settings' };
 
@@ -36,13 +32,12 @@ export default async function SettingsPage() {
   const { business } = await requireBusiness('owner', 'admin');
   return (
     <div className="flex flex-col gap-gutter-lg">
-      <PageHeading>Settings</PageHeading>
+      <SettingsHeading current="General" />
       <FailedEmailsSection business={business} />
       <OnlineBookingSection business={business} />
       <ProfileSection business={business} />
       <PoliciesSection business={business} />
       <RemindersSection business={business} />
-      <TeamSection business={business} />
     </div>
   );
 }
@@ -123,35 +118,6 @@ async function FailedEmailsSection({ business }: { business: BusinessResponse })
         reason: isAddressRefused
           ? 'The email address does not work.'
           : 'We tried several times, but sending did not work.',
-      }))}
-    />
-  );
-}
-
-async function TeamSection({ business: { id, role, timezone } }: { business: BusinessResponse }) {
-  const [{ members }, { invitations }] = await Promise.all([
-    api(`/businesses/${id}/members`, { response: memberListResponseSchema }),
-    api(`/businesses/${id}/invitations`, { response: invitationListResponseSchema }),
-  ]);
-  const owners = members.filter((member) => member.role === 'owner').length;
-  const day = (iso: string) => formatDate(iso, timezone, 'en-GB');
-  return (
-    <Team
-      businessId={id}
-      members={members.map((member) => ({
-        id: member.id,
-        email: member.email,
-        role: member.role,
-        isYou: member.isYou,
-        joined: day(member.joinedAt),
-        actions: teamActions(role, member, owners),
-      }))}
-      invitations={invitations.map((invitation) => ({
-        id: invitation.id,
-        email: invitation.email,
-        role: invitation.role,
-        isExpired: invitation.isExpired,
-        expires: day(invitation.expiresAt),
       }))}
     />
   );

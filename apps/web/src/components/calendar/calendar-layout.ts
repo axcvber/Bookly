@@ -1,4 +1,9 @@
 export const PIXELS_PER_MINUTE = 2;
+/** Between one block and the next, so that they do not look like one. */
+const GAP = 4;
+
+/** Blocks start at the real time and end slightly early. */
+export const blockHeight = (minutes: number) => Math.max(0, minutes * PIXELS_PER_MINUTE - GAP);
 
 /** Times are minutes after midnight on the business's wall clock. */
 export interface TimeSpan {

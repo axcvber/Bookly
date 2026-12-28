@@ -71,7 +71,8 @@ test.describe('calendar', () => {
         const outer = await block.boundingBox();
         const inner = await block.getByText(name, { exact: true }).boundingBox();
         if (!outer || !inner) throw new Error(`${name} is not visible`);
-        expect(inner.x, name).toBeLessThan(outer.x + outer.width);
+        // What has no room is still there, but beside the block.
+        expect(inner.x + inner.width, name).toBeLessThanOrEqual(outer.x + outer.width);
         expect(inner.y, name).toBeGreaterThanOrEqual(outer.y);
         expect(inner.y + inner.height, name).toBeLessThanOrEqual(outer.y + outer.height);
       }

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { clickUntil, expect, field, signIn, test } from './accounts';
+import { chooseOption, clickUntil, expect, field, signIn, test } from './accounts';
 
 type Accounts = Parameters<Parameters<typeof test>[2]>[0]['accounts'];
 
@@ -26,7 +26,7 @@ async function choose(page: Page, name: string, action: string) {
 async function addService(page: Page, values: Record<string, string>, category?: string) {
   await clickUntil(button(page, 'Add service').first(), dialog(page));
   for (const [label, value] of Object.entries(values)) await field(page, label).fill(value);
-  if (category) await field(page, 'Category').selectOption(category);
+  if (category) await chooseOption(page, 'Category', category);
   await dialog(page).getByRole('button', { name: 'Add service' }).click();
   await expect(dialog(page)).toHaveCount(0);
 }

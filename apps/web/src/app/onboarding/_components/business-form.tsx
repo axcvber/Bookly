@@ -55,7 +55,7 @@ export function BusinessForm({ timezones, currencies, isFirst }: BusinessFormPro
           timezones={timezones}
           placeholder="Choose a time zone"
           value={timezone}
-          onChange={(event) => setChosen(event.target.value)}
+          onValueChange={setChosen}
           error={state.fields?.['timezone']}
           required
         />

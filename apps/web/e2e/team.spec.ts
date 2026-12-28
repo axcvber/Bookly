@@ -1,5 +1,5 @@
 import type { Browser, Page } from '@playwright/test';
-import { clickUntil, expect, field, signIn, test } from './accounts';
+import { chooseOption, clickUntil, expect, field, signIn, test } from './accounts';
 
 type Accounts = Parameters<Parameters<typeof test>[2]>[0]['accounts'];
 type User = Awaited<ReturnType<Accounts['createUser']>>;
@@ -10,7 +10,7 @@ const roleButton = (page: Page, email: string) =>
   row(page, email).getByRole('button', { name: `change ${email}` });
 
 async function openSettings(page: Page, user: User) {
-  await page.goto('/login?next=/app/settings');
+  await page.goto('/login?next=/app/settings/team');
   await signIn(page, user);
   await expect(page.getByRole('heading', { name: 'Team' })).toBeVisible();
 }
@@ -26,10 +26,10 @@ async function openBusinessMenu(page: Page, name: string) {
 }
 
 /** Sends the form and returns the path of the new link. */
-async function inviteThroughPage(page: Page, email: string, role = 'staff') {
+async function inviteThroughPage(page: Page, email: string, role = 'Staff') {
   await clickUntil(page.getByRole('button', { name: 'Invite someone' }), page.getByRole('dialog'));
   await field(page, 'Email').fill(email);
-  await field(page, 'Role').selectOption(role);
+  await chooseOption(page, 'Role', role);
   await page.getByRole('button', { name: 'Send invitation' }).click();
   return linkInDialog(page);
 }
@@ -77,7 +77,7 @@ test('changing a role and removing someone take effect at once', async ({
 
   await chooseFromRole(page, colleague.email, 'menuitemradio', 'Admin');
   await expect(roleButton(page, colleague.email)).toContainText('Admin');
-  await other.goto('/app/settings');
+  await other.goto('/app/settings/team');
   await expect(other.getByRole('heading', { name: 'Team' })).toBeVisible();
 
   await chooseFromRole(page, colleague.email, 'menuitem', 'Remove from team');

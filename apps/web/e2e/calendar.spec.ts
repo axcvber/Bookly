@@ -1,6 +1,14 @@
 import { addDays, dateIn, weekdayOf } from '@bookly/shared';
 import type { Page } from '@playwright/test';
-import { clickUntil, expect, expectAccessible, field, signIn, test } from './accounts';
+import {
+  chooseOption,
+  clickUntil,
+  expect,
+  expectAccessible,
+  field,
+  signIn,
+  test,
+} from './accounts';
 
 type Accounts = Parameters<Parameters<typeof test>[2]>[0]['accounts'];
 
@@ -68,7 +76,7 @@ test('an owner goes through days and weeks, and opens an appointment', async ({
   const [, , day] = tuesday.split('-').map(Number);
   const tuesdays = column(page, `Tue ${day}`);
   await expect(tuesdays.getByRole('button', { name: /^10:00–11:00/ })).toBeVisible();
-  await field(page, 'Staff member').selectOption('Soren');
+  await chooseOption(page, 'Staff member', 'Soren');
   await expect(tuesdays.getByRole('button', { name: /^12:00–13:00/ })).toBeVisible();
   await expect(tuesdays.getByRole('button')).toHaveCount(1);
   await expectAccessible(page);
@@ -169,7 +177,7 @@ test('an owner books someone who calls, moves the appointment and cancels it', a
 
   // Again, found by phone number, in the evening when nobody works.
   await button(page, 'New appointment').click();
-  await field(page, 'With').selectOption('Soren');
+  await chooseOption(page, 'With', 'Soren');
   await field(page, 'Time').fill('19:00');
   await field(page, 'Customer').pressSequentially('2841');
   await expect(page.getByRole('option', { name: /Signe Hald/ })).toBeVisible();
@@ -192,7 +200,7 @@ test('an owner books someone who calls, moves the appointment and cancels it', a
   await panel.getByRole('button', { name: 'Reschedule' }).click();
   const move = page.getByRole('dialog', { name: 'Move appointment' });
   await expect(move).toContainText('19:00–19:45, with Soren');
-  await field(page, 'With').selectOption('Maren');
+  await chooseOption(page, 'With', 'Maren');
   await field(page, 'Time').fill('10:30');
   await move.getByRole('button', { name: 'Move appointment' }).click();
   await expect(move.getByText('is in the way')).toBeVisible();

@@ -180,7 +180,7 @@ test.describe('dashboard', () => {
     await page.goto('/login');
     await signIn(page, staff);
     await expect(heading(page, 'Calendar')).toBeVisible();
-    await expect(sections(page).getByRole('link')).toHaveText(['Calendar', 'Staff']);
+    await expect(sections(page).getByRole('link')).toHaveText(['Calendar', 'Schedule']);
     for (const path of ['customers', 'services', 'analytics', 'settings']) {
       await page.goto(`/app/${path}`);
       await expect(page.getByText('Page not found')).toBeVisible();

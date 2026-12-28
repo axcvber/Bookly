@@ -17,6 +17,10 @@ export const sections = {
 
 export type Section = keyof typeof sections;
 
+/** People with the role staff only find their own schedule there. */
+export const sectionLabel = (section: Section, role: Role): string =>
+  section === 'staff' && role === 'staff' ? 'Schedule' : sections[section].label;
+
 export const sectionsFor = (role: Role): Section[] =>
   (Object.keys(sections) as Section[]).filter((key) => sections[key].roles.includes(role));
 

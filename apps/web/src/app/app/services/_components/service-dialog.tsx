@@ -67,14 +67,15 @@ function ServiceForm({ onSaved, ...props }: FormProps) {
         {categories.length > 0 && (
           <Field label="Category" error={state.fields?.['categoryId']}>
             {(control) => (
-              <Select {...control} name="categoryId" defaultValue={service?.categoryId ?? ''}>
-                <option value="">No category</option>
-                {categories.map(({ id, name }) => (
-                  <option key={id} value={id}>
-                    {name}
-                  </option>
-                ))}
-              </Select>
+              <Select
+                {...control}
+                name="categoryId"
+                defaultValue={service?.categoryId ?? ''}
+                options={[
+                  { value: '', label: 'No category' },
+                  ...categories.map(({ id, name }) => ({ value: id, label: name })),
+                ]}
+              />
             )}
           </Field>
         )}

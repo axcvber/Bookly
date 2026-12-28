@@ -432,7 +432,8 @@ All tables have `id`, `created_at` and, except where noted, `tenant_id`.
 | Services | `/app/services` | Admin, Owner |
 | Staff and schedules | `/app/staff`, `/app/staff/[id]` | Admin, Owner; Staff for their own schedule and time off |
 | Analytics with insights chat | `/app/analytics` | Admin, Owner |
-| Settings: business, policies, team | `/app/settings` | Admin, Owner |
+| Settings: business, policies, reminders | `/app/settings` | Admin, Owner |
+| Settings: team | `/app/settings/team` | Admin, Owner |
 | Settings: payments, plan | `/app/settings/payments`, `/app/settings/plan` | Owner |
 
 The addresses under `/app` do not name the business. The chosen one is in a cookie, which counts only if the user belongs to it. Forms carry the ID of the business they were opened for.

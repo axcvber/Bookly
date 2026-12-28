@@ -1,4 +1,4 @@
-import { expect, expectAccessible, field, signIn, test } from './accounts';
+import { chooseOption, expect, expectAccessible, field, signIn, test } from './accounts';
 
 test('an owner changes the reminders and deals with an email that was not sent', async ({
   page,
@@ -24,9 +24,9 @@ test('an owner changes the reminders and deals with an email that was not sent',
   await expectAccessible(page);
 
   const reminders = page.getByRole('region', { name: 'Reminders' });
-  await expect(field(page, 'Reminder 1')).toHaveValue('1440');
+  await expect(field(page, 'Reminder 1')).toHaveText('24 hours before');
   await reminders.getByRole('button', { name: 'Add reminder' }).click();
-  await field(page, 'Reminder 2').selectOption('2 hours before');
+  await chooseOption(page, 'Reminder 2', '2 hours before');
   await reminders.getByRole('button', { name: 'Save reminders' }).click();
   await expect(reminders.getByRole('status')).toHaveText('Saved');
 
@@ -35,7 +35,7 @@ test('an owner changes the reminders and deals with an email that was not sent',
   await expect(list.getByRole('heading')).toBeFocused();
 
   await page.reload();
-  await expect(field(page, 'Reminder 1')).toHaveValue('1440');
-  await expect(field(page, 'Reminder 2')).toHaveValue('120');
+  await expect(field(page, 'Reminder 1')).toHaveText('24 hours before');
+  await expect(field(page, 'Reminder 2')).toHaveText('2 hours before');
   await expect(list).toHaveCount(0);
 });

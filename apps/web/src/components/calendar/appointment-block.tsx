@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { staffClasses, type StaffColor } from '@/components/calendar/staff-colors';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { PIXELS_PER_MINUTE } from '@/components/calendar/calendar-layout';
+import { blockHeight, PIXELS_PER_MINUTE } from '@/components/calendar/calendar-layout';
 import { cn } from '@/lib/cn';
 
 export type AppointmentStatus = 'held' | 'confirmed' | 'completed' | 'no_show' | 'cancelled';
@@ -74,13 +74,18 @@ export function AppointmentBlock({
               type="button"
               aria-pressed={isSelected}
               onClick={onSelect}
-              style={{ height: minutes * PIXELS_PER_MINUTE }}
+              style={{
+                height: bufferMinutes > 0 ? minutes * PIXELS_PER_MINUTE : blockHeight(minutes),
+              }}
             />
           }
           className={cn(
             'relative flex w-full cursor-pointer gap-1 overflow-hidden rounded-tile text-left transition-colors duration-150 ease-enter',
             'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
-            isOneLine ? 'items-center rounded-sm px-2' : 'p-2',
+            isOneLine
+              ? 'items-center rounded-sm px-2'
+              : // 30 minutes have room for two lines, but only with less space around them.
+                cn('px-2', isShort ? 'py-1.5' : 'py-2'),
             bufferBeforeMinutes > 0 && 'rounded-t-none',
             bufferMinutes > 0 && 'rounded-b-none',
             status === 'completed' ? faded : block,
@@ -129,7 +134,7 @@ export function AppointmentBlock({
         </TooltipTrigger>
         <TooltipContent>{label}</TooltipContent>
       </Tooltip>
-      <Buffer minutes={bufferMinutes} isSelected={isSelected} className="rounded-b-tile" />
+      <Buffer minutes={bufferMinutes} isSelected={isSelected} className="rounded-b-tile" isLast />
     </div>
   );
 }
@@ -138,13 +143,15 @@ interface BufferProps {
   minutes: number;
   isSelected: boolean;
   className: string;
+  /** At the end of the block. */
+  isLast?: boolean;
 }
 
-function Buffer({ minutes, isSelected, className }: BufferProps) {
+function Buffer({ minutes, isSelected, className, isLast = false }: BufferProps) {
   if (minutes <= 0) return null;
   return (
     <div
-      style={{ height: minutes * PIXELS_PER_MINUTE }}
+      style={{ height: isLast ? blockHeight(minutes) : minutes * PIXELS_PER_MINUTE }}
       className={cn(
         'flex items-center overflow-hidden px-2 text-label-md tabular-nums',
         isSelected
@@ -201,7 +208,7 @@ export function CancelledBlock({
             aria-pressed={isSelected}
             aria-label={isNarrow ? `${label}: ${details}` : undefined}
             onClick={onSelect}
-            style={{ height: minutes * PIXELS_PER_MINUTE }}
+            style={{ height: blockHeight(minutes) }}
           />
         }
         className={cn(
@@ -209,7 +216,9 @@ export function CancelledBlock({
           'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
           isNarrow && 'flex-col items-center gap-0.5 rounded-sm pt-2',
           !isNarrow &&
-            (isOneLine ? 'items-center gap-1 rounded-sm px-2' : 'flex-col rounded-tile p-2'),
+            (isOneLine
+              ? 'items-center gap-1 rounded-sm px-2'
+              : cn('flex-col rounded-tile px-2', hasStatusLine ? 'py-2' : 'py-1.5')),
           isSelected && 'bg-primary text-on-primary focus-visible:outline-on-primary',
         )}
       >

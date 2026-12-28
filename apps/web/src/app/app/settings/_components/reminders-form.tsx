@@ -51,19 +51,13 @@ export function RemindersForm({ businessId, saved }: { businessId: string; saved
                   <Select
                     name="offsetMin"
                     aria-label={`Reminder ${index + 1}`}
-                    value={offset}
-                    onChange={(event) => change(offsets.with(index, Number(event.target.value)))}
-                  >
-                    {all.map((minutes) => (
-                      <option
-                        key={minutes}
-                        value={minutes}
-                        disabled={minutes !== offset && offsets.includes(minutes)}
-                      >
-                        {writeLength(minutes)} before
-                      </option>
-                    ))}
-                  </Select>
+                    value={String(offset)}
+                    onValueChange={(value) => change(offsets.with(index, Number(value)))}
+                    options={all.map((minutes) => ({
+                      ...{ value: String(minutes), label: `${writeLength(minutes)} before` },
+                      disabled: minutes !== offset && offsets.includes(minutes),
+                    }))}
+                  />
                 </div>
                 <Button
                   variant="ghost"

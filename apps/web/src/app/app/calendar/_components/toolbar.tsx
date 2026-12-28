@@ -80,14 +80,9 @@ export function Toolbar({ place, onChange, today, staff, onAdd }: ToolbarProps) 
           <Select
             aria-label="Staff member"
             value={staffId ?? staff[0]?.id}
-            onChange={(event) => onChange({ ...place, staffId: event.target.value })}
-          >
-            {staff.map(({ id, name }) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </Select>
+            onValueChange={(id) => onChange({ ...place, staffId: id })}
+            options={staff.map(({ id, name }) => ({ value: id, label: name }))}
+          />
         </div>
       )}
       <div

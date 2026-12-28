@@ -12,6 +12,9 @@ Behaviour and corrections that the mocks do not show. Where a mock and this file
 - Every screen needs loading, empty, error, disabled and focus states.
 - Icons are Lucide. The Material Symbols in the mocks show the meaning, not the exact drawing.
 - A business accent goes through `accentTokens()`, which keeps every pair readable. Use `primary-strong` for accent-coloured text, icons and focus rings on light surfaces.
+- Lists to choose from are our own `Select`, not the one of the browser. With more than 20 entries they have a search field.
+- For people with the role Staff, the menu says "Schedule" instead of "Staff", because they only find their own schedule there.
+- The pages of the settings are tabs next to the heading.
 - A modal on top of another one dims the one below.
 - Nothing loops, so there are no spinners: a busy button says what it does, for example "Saving…".
 - Dates and times follow the business locale and time zone.
@@ -50,7 +53,7 @@ There is no mock for this page. It uses the parts of the booking page.
 
 ## Calendar
 
-- Position and size blocks from real start and end times.
+- Position and size blocks from real start and end times. They end 4px early, so that two in a row do not look like one.
 - Blocks of 45 minutes or less show only the time and customer name. Text is never cut off. The exceptions are blocks of 30 minutes or less, where a long name ends with "…", and blocks under 30 minutes, which show only the name.
 - When a longer block is full, the service is left out first. Status text comes before it. Screen readers always get everything.
 - Confirmed: single check icon. Completed: double check icon, with the block slightly faded.

@@ -186,6 +186,13 @@ export const busyStaff: CalendarColumn[] = [
         status: 'held',
         statusLabel: 'Held, 2 min',
       },
+      {
+        id: 't5',
+        ...span('12:15', '12:45'),
+        customer: 'Bo Dam',
+        service: 'Fringe trim',
+        status: 'cancelled',
+      },
     ],
   },
   {

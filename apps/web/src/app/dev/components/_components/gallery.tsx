@@ -469,18 +469,27 @@ function FormExamples() {
         </Field>
         <Field label="Time zone">
           {(control) => (
-            <Select {...control} defaultValue="Europe/Copenhagen">
-              <option>Europe/Copenhagen</option>
-              <option>America/Argentina/ComodRivadavia</option>
-            </Select>
+            <Select
+              {...control}
+              defaultValue="Europe/Copenhagen"
+              // Long enough for the search field.
+              options={Intl.supportedValuesOf('timeZone').map((zone) => ({
+                value: zone,
+                label: zone,
+              }))}
+            />
           )}
         </Field>
         <Field label="Currency" error="Choose a currency.">
           {(control) => (
-            <Select {...control} defaultValue="">
-              <option value="">Choose a currency</option>
-              <option>EUR</option>
-            </Select>
+            <Select
+              {...control}
+              placeholder="Choose a currency"
+              options={[
+                { value: 'EUR', label: 'Euro' },
+                { value: 'DKK', label: 'Danish krone', disabled: true },
+              ]}
+            />
           )}
         </Field>
         <Field label="First day">
@@ -537,9 +546,12 @@ function FormExamples() {
         />
         <Field label="Country">
           {(control) => (
-            <Select {...control} disabled>
-              <option>Denmark</option>
-            </Select>
+            <Select
+              {...control}
+              defaultValue="dk"
+              options={[{ value: 'dk', label: 'Denmark' }]}
+              disabled
+            />
           )}
         </Field>
       </div>

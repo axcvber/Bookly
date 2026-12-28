@@ -100,20 +100,21 @@ function StaffForm({ onSaved, ...props }: FormProps) {
         </Field>
         <Field
           label="Login"
-          description="Connects this person with someone who signs in to Bookly. You can invite people in the settings."
+          description="Connects this person with someone who signs in to Bookly. You can invite people in Settings, under Team."
           error={state.fields?.['membershipId']}
         >
           {(control) => (
-            <Select {...control} name="membershipId" defaultValue={person?.membershipId ?? ''}>
-              <option value="">No login</option>
-              {logins
-                .filter(({ staffId }) => !staffId || staffId === person?.id)
-                .map(({ id, email }) => (
-                  <option key={id} value={id}>
-                    {email}
-                  </option>
-                ))}
-            </Select>
+            <Select
+              {...control}
+              name="membershipId"
+              defaultValue={person?.membershipId ?? ''}
+              options={[
+                { value: '', label: 'No login' },
+                ...logins
+                  .filter(({ staffId }) => !staffId || staffId === person?.id)
+                  .map(({ id, email }) => ({ value: id, label: email })),
+              ]}
+            />
           )}
         </Field>
         {services.length > 0 && (

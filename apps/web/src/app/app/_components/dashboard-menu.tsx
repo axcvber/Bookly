@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import type { MeResponse } from '@bookly/shared';
 import {
+  CalendarClockIcon,
   CalendarDaysIcon,
   ChartColumnIcon,
   ChevronsUpDownIcon,
@@ -35,7 +36,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn, focusRing } from '@/lib/cn';
-import { roleNames, sections, sectionsFor, type Section } from '../_lib/dashboard-menu';
+import { roleNames, sectionLabel, sectionsFor, type Section } from '../_lib/dashboard-menu';
 import { START_PAGE } from '@/lib/auth/redirect';
 import { useFreshPage } from '@/hooks/use-fresh-page';
 
@@ -104,7 +105,7 @@ function Sections({ role, onNavigate }: { role: MenuBusiness['role']; onNavigate
       {sectionsFor(role).map((section) => {
         const href = `/app/${section}` as const;
         const isCurrent = pathname === href || pathname.startsWith(`${href}/`);
-        const Icon = icons[section];
+        const Icon = section === 'staff' && role === 'staff' ? CalendarClockIcon : icons[section];
         return (
           <Link
             key={section}
@@ -118,7 +119,7 @@ function Sections({ role, onNavigate }: { role: MenuBusiness['role']; onNavigate
             )}
           >
             <Icon className="size-5 shrink-0" aria-hidden />
-            {sections[section].label}
+            {sectionLabel(section, role)}
           </Link>
         );
       })}

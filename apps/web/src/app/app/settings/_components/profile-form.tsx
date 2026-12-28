@@ -140,11 +140,13 @@ export function ProfileForm({
             <TimezoneField
               timezones={withCurrent(timezones, profile.timezone)}
               defaultValue={initial('timezone')}
+              onValueChange={() => setIsChanged(true)}
               error={state.fields?.['timezone']}
             />
             <CurrencyField
               currencies={currencies}
               defaultValue={initial('currency')}
+              onValueChange={() => setIsChanged(true)}
               error={state.fields?.['currency']}
             />
           </div>

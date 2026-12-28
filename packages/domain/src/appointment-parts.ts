@@ -5,7 +5,7 @@ import { policySnapshotSchema } from '@bookly/shared';
 import { changeStatus, readLocked, type AppointmentActor } from './appointment-states.js';
 import type { BookingBusiness } from './availability.js';
 import { DomainError } from './errors.js';
-import { hashManageToken, manageToken } from './manage-token.js';
+import { hashToken, manageToken } from './link-token.js';
 import { planBooked } from './notifications.js';
 
 // What online and manual bookings have in common. Only for this package.
@@ -44,7 +44,7 @@ export async function insertAppointment(
       holdExpiresAt: status === 'held' ? new Date(now.getTime() + HOLD_MINUTES * MINUTE) : null,
       ...{ priceMinor: service.priceMinor, currency: business.currency },
       policySnapshot: policySnapshotSchema.parse(business),
-      ...{ manageTokenHash: hashManageToken(manageToken(linkSecret, id)), idempotencyKey },
+      ...{ manageTokenHash: hashToken(manageToken(linkSecret, id)), idempotencyKey },
     },
   });
   await tx.appointmentEvent.create({

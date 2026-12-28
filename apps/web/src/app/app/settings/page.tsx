@@ -7,6 +7,7 @@ import {
   remindersSchema,
   serviceListResponseSchema,
   type BusinessResponse,
+  type FailedNotificationsResponse,
   type NotificationType,
 } from '@bookly/shared';
 import type { Metadata } from 'next';
@@ -15,7 +16,7 @@ import { currencies, timezones } from '@/components/business/region-options';
 import { loadFailedEmails } from '@/lib/business/load-failed-emails';
 import { loadSetup } from '@/lib/business/load-setup';
 import { LAST_STEP, nextStep } from '@/lib/business/setup';
-import { formatDate, formatDay, formatTime } from '@/lib/format';
+import { formatDate, formatDay, formatDays, formatTime } from '@/lib/format';
 import { getEnv } from '@/lib/server-env';
 import { api, requireBusiness } from '@/lib/auth/session';
 import { teamActions } from './_lib/team';
@@ -91,31 +92,38 @@ async function RemindersSection({ business: { id } }: { business: BusinessRespon
 
 const emailNames: Record<NotificationType, string> = {
   ...{ confirmation: 'Confirmation', reminder: 'Reminder' },
-  ...{ rescheduled: 'New time', cancelled: 'Cancellation' },
+  ...{ rescheduled: 'New time', cancelled: 'Cancellation', invitation: 'Invitation' },
+  ...{ time_off_requested: 'Request for time off', time_off_approved: 'Approved time off' },
+  time_off_declined: 'Declined time off',
 };
 
 async function FailedEmailsSection({ business }: { business: BusinessResponse }) {
   const { id, timezone } = business;
   const failed = await loadFailedEmails(id);
   const today = dateIn(timezone, new Date());
+  const describe = (about: FailedNotificationsResponse['notifications'][number]['about']) => {
+    if (about.kind === 'invitation') return 'To join your team';
+    if (about.kind === 'time_off') {
+      return `${about.staff}, ${formatDays(about.startsOn, about.endsOn, today, 'en-GB')}`;
+    }
+    const startsAt = new Date(about.startsAt);
+    const day = formatDay(dateIn(timezone, startsAt), today, 'en-GB');
+    const time = formatTime(startsAt, timezone, 'en-GB');
+    return `${about.service} with ${about.staff}, ${day}, ${time}`;
+  };
   return (
     <FailedEmails
       key={id}
       businessId={id}
-      emails={failed.map(({ id: emailId, type, recipient, service, staff, ...email }) => {
-        const startsAt = new Date(email.startsAt);
-        const day = formatDay(dateIn(timezone, startsAt), today, 'en-GB');
-        const to = recipient.kind === 'customer' ? recipient.name : recipient.email;
-        return {
-          id: emailId,
-          title: `${emailNames[type]} to ${to}`,
-          appointment: `${service} with ${staff}, ${day}, ${formatTime(startsAt, timezone, 'en-GB')}`,
-          phone: recipient.kind === 'customer' ? recipient.phone : null,
-          reason: email.isAddressRefused
-            ? 'The email address does not work.'
-            : 'We tried several times, but sending did not work.',
-        };
-      })}
+      emails={failed.map(({ id: emailId, type, recipient, about, isAddressRefused }) => ({
+        id: emailId,
+        title: `${emailNames[type]} to ${recipient.kind === 'customer' ? recipient.name : recipient.email}`,
+        about: describe(about),
+        phone: recipient.kind === 'customer' ? recipient.phone : null,
+        reason: isAddressRefused
+          ? 'The email address does not work.'
+          : 'We tried several times, but sending did not work.',
+      }))}
     />
   );
 }

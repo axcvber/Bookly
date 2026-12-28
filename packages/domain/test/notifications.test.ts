@@ -1,20 +1,29 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import {
+  acceptInvitation,
+  addTimeOff,
   bookManually,
   cancelAppointment,
+  cancelInvitation,
   cancelManually,
   claimNotification,
   confirmAppointment,
+  decideTimeOff,
   dismissNotification,
   finishNotification,
+  inviteMember,
   listFailedNotifications,
   markNoShow,
   moveManually,
+  removeTimeOff,
   rescheduleAppointment,
   retryNotification,
   setReminders,
   settleAppointment,
   undoNoShow,
+  updateTimeOff,
+  type AppointmentContent,
+  type ClaimedNotification,
   type SendResult,
 } from '../src/index.js';
 import {
@@ -73,6 +82,9 @@ async function send(salon: Salon, when: Date, result: SendResult = { outcome: 's
   return claimed;
 }
 
+const reminded = (sent: ClaimedNotification[]) =>
+  sent.filter(({ content }) => content.kind === 'appointment' && content.type === 'reminder');
+
 const cancel = (salon: Salon, id: string, when = now) =>
   cancelAppointment(db, { tenantId: salon.tenantId, actor: customer, now: when }, id);
 const move = (salon: Salon, id: string, time: string, staffId?: string, when = now) =>
@@ -83,13 +95,17 @@ const move = (salon: Salon, id: string, time: string, staffId?: string, when = n
 
 /** Gives the person at this index a login. */
 async function withLogin(salon: Salon, index: number) {
+  return (await login(salon, index)).id;
+}
+
+async function login(salon: Salon, index: number, role: 'staff' | 'admin' = 'staff') {
   const { tenantId, staffIds } = salon;
   const userId = await database.createUser();
   return db.withTenant(tenantId, async (tx) => {
-    const data = { tenantId, userId, email: `${userId}@bookly.test`, role: 'staff' } as const;
+    const data = { tenantId, userId, email: `${userId}@bookly.test`, role } as const;
     const { id } = await tx.membership.create({ data });
     await tx.staff.update({ where: { id: staffIds[index] ?? '' }, data: { membershipId: id } });
-    return id;
+    return { id, email: data.email, actor: { tenantId, userId, now } };
   });
 }
 
@@ -178,7 +194,7 @@ describe('moving', () => {
 
     expect(await send(salon, minutesLater(at('09:00'), -24 * HOUR))).toEqual([]);
     const sent = await send(salon, minutesLater(at('11:00'), -24 * HOUR));
-    expect(sent).toMatchObject([{ type: 'reminder', startsAt: at('11:00') }]);
+    expect(sent).toMatchObject([{ content: { type: 'reminder', startsAt: at('11:00') } }]);
     expect(await send(salon, minutesLater(at('11:00'), -1))).toEqual([]);
   });
 
@@ -189,7 +205,7 @@ describe('moving', () => {
     await move(salon, id, '09:00');
     expect(reminders(await rowsOf(salon, id))).toHaveLength(1);
     const sent = await send(salon, minutesLater(at('09:00'), -24 * HOUR));
-    expect(sent.filter(({ type }) => type === 'reminder')).toHaveLength(1);
+    expect(reminded(sent)).toHaveLength(1);
   });
 
   it('while the old reminder is being sent does not send that one again', async () => {
@@ -205,9 +221,7 @@ describe('moving', () => {
     // It did not arrive, and now it is about the wrong time.
     await finishNotification(db, context, email!, { outcome: 'retry', code: 'TIMEOUT' });
     const sent = await send(salon, minutesLater(at('11:00'), -24 * HOUR));
-    expect(sent.filter(({ type }) => type === 'reminder')).toMatchObject([
-      { startsAt: at('11:00') },
-    ]);
+    expect(reminded(sent)).toMatchObject([{ content: { startsAt: at('11:00') } }]);
   });
 
   it('before the confirmation was sent changes it, instead of sending a second email', async () => {
@@ -218,8 +232,8 @@ describe('moving', () => {
       ...['confirmation to customer', 'confirmation to owner', 'reminder to customer'],
     ]);
     expect(await send(salon, soon)).toMatchObject([
-      { type: 'confirmation', startsAt: at('11:00') },
-      { type: 'confirmation', startsAt: at('11:00') },
+      { content: { type: 'confirmation', startsAt: at('11:00') } },
+      { content: { type: 'confirmation', startsAt: at('11:00') } },
     ]);
   });
 
@@ -392,19 +406,16 @@ describe('sending', () => {
     const salon = await newSalon();
     const guest = { name: 'Freja', email: 'freja@demo.example', phone: null };
     await salon.book({ customer: guest });
-    expect(await send(salon, soon)).toMatchObject([{ isForCustomer: false }]);
+    expect(await send(salon, soon)).toMatchObject([{ content: { isForCustomer: false } }]);
   });
 
   it('names the customer only to the team', async () => {
     const salon = await newSalon();
     await salon.book();
     const emails = await send(salon, soon);
-    expect(emails.map(({ isForCustomer, customer: who }) => [isForCustomer, who?.name])).toEqual(
-      expect.arrayContaining([
-        [true, undefined],
-        [false, 'Freja'],
-      ]),
-    );
+    const contents = emails.map(({ content }) => content as AppointmentContent);
+    expect(contents.find(({ isForCustomer }) => isForCustomer)?.customer).toBeNull();
+    expect(contents.find(({ isForCustomer }) => !isForCustomer)?.customer?.name).toBe('Freja');
   });
 
   it('lists what failed until someone tries again, dismisses it or it is over', async () => {
@@ -420,9 +431,13 @@ describe('sending', () => {
     await fail();
     expect(await list()).toEqual([
       {
-        ...{ id: notificationId, type: 'confirmation', service: 'Haircut', staff: 'Maren' },
+        ...{ id: notificationId, type: 'confirmation' },
+        about: {
+          ...{ kind: 'appointment', service: 'Haircut', staff: 'Maren' },
+          startsAt: at('09:00').toISOString(),
+        },
         recipient: { kind: 'customer', name: 'Freja', phone: null },
-        ...{ startsAt: at('09:00').toISOString(), isAddressRefused: true },
+        isAddressRefused: true,
       },
     ]);
     expect(await list(at('09:00'))).toEqual([]);
@@ -456,5 +471,111 @@ describe('sending', () => {
         code: 'NOTIFICATION_NOT_FOUND',
       });
     }
+  });
+});
+
+describe('an invitation', () => {
+  const invite = (salon: Salon, email = 'new@bookly.test') =>
+    inviteMember(db, { ...salon.actor, now, linkSecret }, { email, role: 'staff' });
+
+  it('is sent to the address that is invited', async () => {
+    const salon = await newSalon();
+    const { id } = await invite(salon);
+    const content = { kind: 'invitation', invitationId: id, role: 'staff' };
+    expect(await send(salon, now)).toMatchObject([{ to: 'new@bookly.test', content }]);
+  });
+
+  it('is not sent after it was replaced, cancelled, used or has expired', async () => {
+    const salon = await newSalon();
+    await invite(salon);
+    const second = await invite(salon);
+    expect(await send(salon, now)).toMatchObject([{ content: { invitationId: second.id } }]);
+
+    const cancelled = await invite(salon);
+    await cancelInvitation(db, salon.actor, cancelled.id);
+    expect(await send(salon, now)).toEqual([]);
+
+    await invite(salon);
+    expect(await send(salon, minutesLater(now, 7 * 24 * HOUR))).toEqual([]);
+
+    const { token } = await invite(salon);
+    const user = { id: await database.createUser(), email: 'new@bookly.test' };
+    await acceptInvitation(db, { user, token, now });
+    expect(await send(salon, now)).toEqual([]);
+  });
+
+  it('that failed is listed until it expires', async () => {
+    const salon = await newSalon();
+    await invite(salon);
+    await send(salon, now, { outcome: 'refused', code: 'x' });
+    const list = async (when: Date) =>
+      (await listFailedNotifications(db, { tenantId: salon.tenantId, now: when })).notifications;
+    expect(await list(now)).toMatchObject([
+      {
+        ...{ type: 'invitation', about: { kind: 'invitation' } },
+        recipient: { kind: 'team', email: 'new@bookly.test' },
+      },
+    ]);
+    expect(await list(minutesLater(now, 7 * 24 * HOUR))).toEqual([]);
+  });
+});
+
+describe('time off', () => {
+  const days = { startsOn: DAY, endsOn: DAY, startMin: null, endMin: null, reason: 'Surgery' };
+  const boss = (salon: Salon) => ({ ...salon.actor, now });
+
+  /** A salon where Maren asked for time off. An admin is there, too. */
+  async function withRequest() {
+    const salon = await newSalon({ staff: 2 });
+    const maren = await login(salon, 0);
+    const admin = await login(salon, 1, 'admin');
+    const { id } = await addTimeOff(db, maren.actor, salon.staffId, days);
+    return { salon, maren, admin, id };
+  }
+
+  it('that someone asks for goes to every owner and admin, without the reason', async () => {
+    const { salon, admin } = await withRequest();
+    const sent = await send(salon, now);
+    expect(sent.map(({ to }) => to).sort()).toEqual([admin.email, 'owner@bookly.test'].sort());
+    expect(sent[0]?.content).toEqual({
+      ...{ kind: 'time_off', type: 'time_off_requested', staff: 'Maren' },
+      ...{ startsOn: DAY, endsOn: DAY, startMin: null, endMin: null },
+    });
+    expect(JSON.stringify(sent)).not.toContain('Surgery');
+  });
+
+  it.each(['approved', 'declined'] as const)('tells the person that it was %s', async (status) => {
+    const { salon, maren, id } = await withRequest();
+    await send(salon, now);
+    await decideTimeOff(db, boss(salon), id, status);
+    await decideTimeOff(db, boss(salon), id, status);
+    expect(await send(salon, now)).toMatchObject([
+      { to: maren.email, content: { type: `time_off_${status}` } },
+    ]);
+  });
+
+  it('that is changed by an owner counts as approved', async () => {
+    const { salon, maren, id } = await withRequest();
+    const target = { staffId: salon.staffId, timeOffId: id };
+    await updateTimeOff(db, boss(salon), target, { ...days, endsOn: '2098-06-11' });
+    // Nobody has to decide any more.
+    expect(await send(salon, now)).toMatchObject([
+      { to: maren.email, content: { type: 'time_off_approved', endsOn: '2098-06-11' } },
+    ]);
+    await updateTimeOff(db, boss(salon), target, days);
+    expect(await send(salon, now)).toEqual([]);
+  });
+
+  it('that is taken back before the email went out sends nothing', async () => {
+    const { salon, maren, id } = await withRequest();
+    await removeTimeOff(db, maren.actor, { staffId: salon.staffId, timeOffId: id });
+    expect(await send(salon, now)).toEqual([]);
+  });
+
+  it('that owners enter, or decide for themselves, sends nothing', async () => {
+    const { salon } = await withRequest();
+    await send(salon, now);
+    await addTimeOff(db, boss(salon), salon.staffId, days);
+    expect(await send(salon, now)).toEqual([]);
   });
 });

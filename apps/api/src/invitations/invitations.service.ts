@@ -17,12 +17,15 @@ import { ConfigService } from '@nestjs/config';
 import type { AuthenticatedUser } from '../auth/current-user.js';
 import { DATABASE } from '../database/database.constants.js';
 import type { Env } from '../env.js';
+import { invitationLimits } from '../limits/limits.js';
+import { LimitsService } from '../limits/limits.service.js';
 
 @Injectable()
 export class InvitationsService {
   constructor(
     @Inject(DATABASE) private readonly db: Database,
     private readonly config: ConfigService<Env, true>,
+    private readonly limits: LimitsService,
   ) {}
 
   list(tenantId: string): Promise<OpenInvitation[]> {
@@ -30,7 +33,13 @@ export class InvitationsService {
   }
 
   async invite(actor: Actor, input: InviteMemberInput): Promise<InvitationResponse> {
-    const invitation = await inviteMember(this.db, { ...actor, now: new Date() }, input);
+    await this.limits.count([
+      { name: 'invite-user', who: actor.userId, ...invitationLimits.user },
+      { name: 'invite-business', who: actor.tenantId, ...invitationLimits.business },
+    ]);
+    const linkSecret = this.config.get('BOOKING_LINK_SECRET', { infer: true });
+    const context = { ...actor, now: new Date(), linkSecret };
+    const invitation = await inviteMember(this.db, context, input);
     const webUrl = this.config.get('WEB_URL', { infer: true });
     return {
       id: invitation.id,

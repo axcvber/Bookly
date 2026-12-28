@@ -322,7 +322,11 @@ On every plan: double-booking protection, booking policies, manage links, confir
 - A move before the confirmation was sent changes that one instead of adding an email. Someone at the business who never heard of an appointment is not told that it is gone.
 - Emails to customers never contain a customer's name: anyone can book with the email of someone else and choose the name.
 - Nothing is sent to the addresses of demos, because they do not exist.
-- Emails contain an `.ics` file and a manage link.
+- Emails to customers have the logo and colour of the business, a manage link and, except for reminders, an `.ics` file. Its ID stays the same and its version rises, so that calendar programs can replace the entry. It has no link, because people share their calendars.
+- Emails to the team look like Bookly. The reason for time off is never in one, because it can say something about someone's health.
+- The team also gets emails about invitations, to the invited person, and about time off: requests go to all owners and admins, decisions to the person. What owners and admins enter themselves sends nothing.
+- Each notification is about exactly one appointment, invitation or time off, and is deleted together with it.
+- Emails come from `bookings@bookly.axlisovsky.dev`, sign-in emails from `auth@`. Answers go to the contact email of the business.
 
 ## 9. AI features
 
@@ -400,14 +404,14 @@ All tables have `id`, `created_at` and, except where noted, `tenant_id`.
 | `refunds` | payment_id, stripe_refund_id, amount_minor, reason, status |
 | `subscriptions` | stripe_customer_id, stripe_subscription_id, plan, status, current_period_end |
 | `stripe_events` (no `tenant_id`) | stripe_event_id (unique), source, type, processed_at, error |
-| `notifications` | appointment_id, type, channel, membership_id (empty for the customer), offset_min, starts_at, send_at, status, attempts, error_code, sent_at |
+| `notifications` | appointment_id, invitation_id or time_off_id, type, channel, membership_id (empty for the customer), offset_min, starts_at, send_at, status, attempts, error_code, sent_at |
 | `assistant_sessions`, `assistant_messages` | kind (booking, setup, insights), user_id or verified_customer_id, role, content, tokens, cost |
 | `pending_actions` | session_id, type, payload, expires_at, executed_at |
 | `audit_log` | actor, action, target, data |
 | `demos` (operator only) | name, tenant_id, user_ids, expires_at |
 
 - Services and staff are archived, not deleted, because old appointments refer to them. The one exception: archived staff who never had an appointment can be deleted, with their schedule. The database refuses it for everyone else. Categories can be deleted; their services stay without one. Who offers what is kept for archived services and staff, so it is back after restoring.
-- Emails are stored in lower case. Manage and invitation tokens are stored only as hashes. A manage token is an HMAC of `BOOKING_LINK_SECRET` and the appointment ID, so that every email can contain the same link.
+- Emails are stored in lower case. Manage and invitation tokens are stored only as hashes. Both are an HMAC of `BOOKING_LINK_SECRET` and the ID of the appointment or invitation, so that emails can contain the link although it is not stored.
 - Analytics are SQL queries over these tables. Add summary tables only if a measured query is too slow.
 
 ## 11. Pages
@@ -464,8 +468,9 @@ The visual design is in `docs/design/`. Pages without a mock are built from the 
 - Signing in and resetting a password never tell whether an address has an account. Signing up does, on purpose: Supabase sends no email then, and people would wait for one. It does not say how the person signed up.
 - Images are made smaller and drawn again in the browser, which removes hidden data such as the place of a photo. The API accepts only PNG and JPEG, checks the content and stores each under a new random name. SVG is never stored, because it can contain scripts.
 - Whoever has the link of an appointment can see, move and cancel it. It never shows the name, email or phone of the customer: people can book with the email of someone else, and would see what is saved about that person. Opening the link changes nothing, so mail scanners cannot cancel anything. The token is not written to our logs.
-- Whoever has `BOOKING_LINK_SECRET` can open every manage link. If it leaks, replace it and also rewrite `manage_token_hash` of all appointments: links are found by their hash, so the old ones work until then. Links in emails that were already sent stop working.
+- Whoever has `BOOKING_LINK_SECRET` can open every manage link and make the link of every open invitation, which still needs a login with the invited address. If it leaks, replace it and also rewrite `manage_token_hash` of all appointments: links are found by their hash, so the old ones work until then. Links in emails that were already sent stop working.
 - An invitation works once, for 7 days, and only for the email address it was sent to.
+- One person and one business can each send 20 invitations a day. Anyone can sign up and choose a business name, so without a limit they could send spam in our name.
 - The database and the Dokploy panel are not open to the public internet. Of Supabase, only `/auth/v1/authorize` and `/auth/v1/callback` are public, for signing in with Google, and `/realtime/v1/websocket`, for live updates.
 - A Content Security Policy with a nonce per request: only our own scripts run. So every page is rendered per request.
 

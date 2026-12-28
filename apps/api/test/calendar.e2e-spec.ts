@@ -74,7 +74,7 @@ it('shows owners everyone, with the contact details of customers', async () => {
   ]);
   expect(appointments.map(({ id }) => id)).toEqual([hers.appointmentId, his.appointmentId]);
   expect(appointments[0]?.customer).toEqual({
-    ...{ name: 'Freja', phone: '+45 12', email: 'freja@bookly.test' },
+    ...{ name: 'Freja', phone: '+45 12', hasEmail: true, email: 'freja@bookly.test' },
   });
 });
 
@@ -86,7 +86,9 @@ it('shows staff only themselves, and no email of a customer', async () => {
     const { staff, appointments } = response.body as CalendarResponse;
     expect(staff.map(({ id }) => id)).toEqual([hers.staffId]);
     expect(appointments.map(({ id }) => id)).toEqual([hers.appointmentId]);
-    expect(appointments[0]?.customer).toEqual({ name: 'Freja', phone: '+45 12' });
+    expect(appointments[0]?.customer).toEqual({
+      ...{ name: 'Freja', phone: '+45 12', hasEmail: true },
+    });
     expect(JSON.stringify(response.body)).not.toMatch(/bookly\.test|Soren/);
   }
   const his1 = await open(maren, `from=${DAY}&to=${DAY}&staffId=${his.staffId}`);

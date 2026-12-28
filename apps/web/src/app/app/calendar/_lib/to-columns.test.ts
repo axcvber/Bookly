@@ -10,7 +10,7 @@ const appointment = (startsAt: string, endsAt: string, more: Partial<Appointment
   ...{ id: 'a', staffId: 'maren', status: 'confirmed' as const, holdExpiresAt: null },
   ...{ startsAt, endsAt, blockedFrom: startsAt, blockedTo: endsAt },
   ...{ serviceId: 'haircut', service: 'Haircut', priceMinor: 8500, currency: 'EUR' },
-  customer: { name: 'Signe Hald', phone: '+45 1', email: 'signe@example.com' },
+  customer: { name: 'Signe Hald', phone: '+45 1', hasEmail: true, email: 'signe@example.com' },
   ...more,
 });
 const calendar = (more: Partial<CalendarResponse> = {}): CalendarResponse => ({
@@ -59,6 +59,7 @@ describe('an appointment', () => {
       ...{ length: '10 min buffer + 45 min + 15 min buffer', service: 'Haircut', price: '€85' },
       ...{ customer: 'Signe Hald', phone: '+45 1', email: 'signe@example.com', staff: 'maren' },
       ...{ staffId: 'maren', serviceId: 'haircut', startsAt: '2026-12-22T10:30:00Z' },
+      hasEmail: true,
     });
   });
 

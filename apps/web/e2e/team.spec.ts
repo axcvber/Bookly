@@ -30,12 +30,12 @@ async function inviteThroughPage(page: Page, email: string, role = 'staff') {
   await clickUntil(page.getByRole('button', { name: 'Invite someone' }), page.getByRole('dialog'));
   await field(page, 'Email').fill(email);
   await field(page, 'Role').selectOption(role);
-  await page.getByRole('button', { name: 'Create link' }).click();
+  await page.getByRole('button', { name: 'Send invitation' }).click();
   return linkInDialog(page);
 }
 
 async function linkInDialog(page: Page) {
-  await expect(page.getByRole('heading', { name: 'Send this link' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Invitation sent' })).toBeVisible();
   const url = await page.getByLabel('Invitation link').inputValue();
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -108,4 +108,25 @@ test('a second tab with another business does not change the wrong team', async 
   const email = accounts.newEmail();
   await inviteThroughPage(page, email);
   expect(await accounts.openInvitations(owner, id)).toEqual([email]);
+});
+
+test('someone who is invited joins with the link in the email', async ({
+  page,
+  browser,
+  accounts,
+}) => {
+  const { owner } = await newTeam(accounts);
+  const colleague = await accounts.createUser();
+  await openSettings(page, owner);
+  await inviteThroughPage(page, colleague.email);
+  await accounts.sendEmails();
+  const link = await accounts.linkFrom(colleague.email, 'Join Atelier Nord on Bookly');
+
+  const other = await newPage(browser, page.viewportSize());
+  await other.goto(link);
+  await other.getByRole('link', { name: 'Sign in' }).click();
+  await signIn(other, colleague);
+  await other.getByRole('button', { name: 'Accept invitation' }).click();
+  await expect(heading(other, 'Calendar')).toBeVisible();
+  await other.context().close();
 });

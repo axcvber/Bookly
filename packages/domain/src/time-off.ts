@@ -9,6 +9,7 @@ import { toDay } from './days.js';
 import { DomainError } from './errors.js';
 import { lockBusiness } from './lock.js';
 import type { Actor } from './members.js';
+import { planTimeOffDecided, planTimeOffRequested } from './notifications.js';
 import { changeWorkingTime } from './overlaps.js';
 import {
   assertMayUse,
@@ -42,6 +43,7 @@ export async function addTimeOff(
       ? await changeWorkingTime(tx, actor, staffId, create)
       : await create();
     await audit(tx, actor, isManager ? 'added' : 'requested', created.id);
+    if (!isManager) await planTimeOffRequested(tx, created, actor);
     return toTimeOff(created);
   });
 }
@@ -56,13 +58,14 @@ export async function updateTimeOff(
   const { tenantId } = actor;
   return db.withTenant(tenantId, async (tx) => {
     await lockBusiness(tx, tenantId);
-    await find(tx, { id: timeOffId, staffId });
+    const before = await find(tx, { id: timeOffId, staffId });
     await assertNotOver(tx, actor, input.endsOn);
     const data = { ...toColumns(input), status: 'approved' as const };
     const updated = await changeWorkingTime(tx, actor, staffId, () =>
       tx.timeOff.update({ where: { id: timeOffId }, data }),
     );
     await audit(tx, actor, 'changed', timeOffId);
+    if (before.status !== 'approved') await planTimeOffDecided(tx, updated, actor);
     return toTimeOff(updated);
   });
 }
@@ -118,10 +121,11 @@ export async function decideTimeOff(
     const before = await find(tx, { id: timeOffId, staffId: { not: null } });
     if (before.status === status) return;
     if (before.status !== 'pending') throw decided();
-    await changeWorkingTime(tx, actor, before.staffId, () =>
+    const after = await changeWorkingTime(tx, actor, before.staffId, () =>
       tx.timeOff.update({ where: { id: timeOffId }, data: { status } }),
     );
     await audit(tx, actor, status, timeOffId);
+    await planTimeOffDecided(tx, after, actor);
   });
 }
 

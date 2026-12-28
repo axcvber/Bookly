@@ -1,4 +1,4 @@
-import { accentTokens } from '@/lib/theme/accent';
+import { accentTokens } from '@bookly/shared';
 
 /**
  * Applies the accent colour of a business to the whole page, dialogs included.

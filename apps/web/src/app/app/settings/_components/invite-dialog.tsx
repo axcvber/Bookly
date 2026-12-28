@@ -41,11 +41,14 @@ function InviteForm(props: { businessId: string }) {
   if (state.invitation) return <LinkMessage {...state.invitation} />;
   return (
     <>
-      <ModalHeader title="Invite someone" description="You get a link to send them yourself." />
+      <ModalHeader
+        title="Invite someone"
+        description="They get an email with a link to join your team."
+      />
       <ModalForm
         {...{ state, action, isPending }}
-        submitLabel="Create link"
-        pendingLabel="Creating…"
+        submitLabel="Send invitation"
+        pendingLabel="Sending…"
         hidden={{ businessId }}
       >
         <Field label="Email" error={state.fields?.['email']}>
@@ -92,12 +95,12 @@ function LinkMessage({ url, email }: NewLink) {
   return (
     <>
       <ModalHeader
-        title="Send this link"
+        title="Invitation sent"
         description={
           <>
-            It works once, for 7 days, and only for{' '}
-            <strong className="text-body-strong text-on-surface">{email}</strong>. Copy it now: we
-            cannot show it again.
+            <strong className="text-body-strong text-on-surface">{email}</strong> gets an email with
+            this link. It works once, for 7 days, and only for this address. If the email does not
+            arrive, send the link yourself. We cannot show it again.
           </>
         }
       />

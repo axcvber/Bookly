@@ -71,7 +71,7 @@ function Steps({ business, isPreview }: Required<BookingProps>) {
   const step = useSearchParams().get('step');
   const [saved, setChoice] = useState(() => firstChoice(business));
   const [taken, setTaken] = useState<string>();
-  const [booked, setBooked] = useState<BookedResponse>();
+  const [booked, setBooked] = useState<{ result: BookedResponse; email: string }>();
   const heading = useRef<HTMLHeadingElement>(null);
 
   // The page can load again with other services, for example after a price changed.
@@ -98,7 +98,8 @@ function Steps({ business, isPreview }: Required<BookingProps>) {
   if (booked) {
     return (
       <DoneView
-        {...{ business, booked, heading }}
+        {...{ business, heading, email: booked.email }}
+        booked={booked.result}
         onAgain={() => {
           setChoice(firstChoice(business));
           setBooked(undefined);
@@ -112,8 +113,8 @@ function Steps({ business, isPreview }: Required<BookingProps>) {
         {...{ business, service, heading, isPreview }}
         staffId={choice.staffId}
         startsAt={choice.startsAt}
-        onBooked={(result) => {
-          setBooked(result);
+        onBooked={(result, email) => {
+          setBooked({ result, email });
           leaveDetails();
           void queries.invalidateQueries({ queryKey: [timesKey] });
         }}

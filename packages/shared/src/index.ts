@@ -1,3 +1,4 @@
+export * from './accent.js';
 export * from './env.js';
 export * from './api/common.js';
 export * from './api/appointments.js';
@@ -17,3 +18,4 @@ export * from './api/staff.js';
 export * from './dates.js';
 export * from './logging.js';
 export * from './money.js';
+export * from './policy-text.js';

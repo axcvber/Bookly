@@ -17,7 +17,7 @@ interface DetailsViewProps {
   staffId: string | null;
   startsAt: string;
   heading: RefObject<HTMLHeadingElement | null>;
-  onBooked: (booked: BookedResponse) => void;
+  onBooked: (booked: BookedResponse, email: string) => void;
   onTaken: (startsAt: string) => void;
   isPreview: boolean;
 }
@@ -29,7 +29,7 @@ export function DetailsView(props: DetailsViewProps) {
       const result = await bookAppointment(before, form);
       // Together with the new view, so that nothing jumps in between.
       startTransition(() => {
-        if (result.booked) onBooked(result.booked);
+        if (result.booked) onBooked(result.booked, result.values?.['email'] ?? '');
         if (result.taken) onTaken(result.taken);
       });
       return result;

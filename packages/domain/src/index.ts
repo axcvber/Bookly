@@ -10,7 +10,7 @@ export * from './invitations.js';
 export * from './manage.js';
 export * from './manual-bookings.js';
 export * from './customer-search.js';
-export { hashManageToken, manageToken } from './manage-token.js';
+export { hashToken, invitationToken, manageToken } from './link-token.js';
 export * from './members.js';
 export {
   claimNotification,
@@ -18,8 +18,11 @@ export {
   finishNotification,
   listFailedNotifications,
   retryNotification,
+  type AppointmentContent,
   type ClaimedNotification,
+  type InvitationContent,
   type SendResult,
+  type TimeOffContent,
 } from './notifications.js';
 export * from './policies.js';
 export * from './profile.js';

@@ -244,8 +244,13 @@ services:
     environment:
       REDIS_URL: redis://bookly-redis:6379
       DATABASE_URL: postgresql://bookly_app:${BOOKLY_APP_PASSWORD}@bookly-db:5432/postgres
-      EMAIL_FROM: ${EMAIL_FROM}
+      # Not EMAIL_FROM, which is for signing in.
+      EMAIL_FROM: ${NOTIFICATIONS_FROM:-bookings@bookly.axlisovsky.dev}
       RESEND_API_KEY: ${RESEND_API_KEY}
+      # For the links in emails.
+      WEB_URL: ${PUBLIC_URL}
+      BOOKING_LINK_SECRET: ${BOOKING_LINK_SECRET}
+      FILES_URL: ${FILES_URL}
     mem_limit: 384m
 
   bookly-web:

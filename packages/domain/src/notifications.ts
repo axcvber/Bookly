@@ -1,10 +1,24 @@
-import type { Appointment, Database, NotificationType, TenantTx } from '@bookly/db';
-import { DEMO_EMAIL_DOMAIN, type FailedNotificationsResponse } from '@bookly/shared';
+import type {
+  Appointment,
+  Database,
+  Invitation,
+  MemberRole,
+  NotificationType,
+  TenantTx,
+  TimeOff,
+} from '@bookly/db';
+import {
+  DEMO_EMAIL_DOMAIN,
+  policySnapshotSchema,
+  type FailedNotificationsResponse,
+} from '@bookly/shared';
 import type { AppointmentActor } from './appointment-states.js';
+import { fromDay, toDay } from './days.js';
 import { DomainError } from './errors.js';
 import { lockAppointment } from './lock.js';
+import type { Actor } from './members.js';
 
-// Emails about appointments. The functions that start with `plan` run in the
+// Emails about appointments, invitations and time off. The functions that start with `plan` run in the
 // transaction of the change, so there is never one without the other. The worker then
 // claims each email, sends it outside of any transaction and says how it went.
 
@@ -106,6 +120,56 @@ export async function planCancelled(
   await tx.notification.createMany({ data: rows });
 }
 
+export async function planInvitation(
+  tx: TenantTx,
+  { tenantId, id }: Invitation,
+  now: Date,
+): Promise<void> {
+  await tx.notification.create({
+    data: { tenantId, invitationId: id, type: 'invitation', sendAt: now },
+  });
+}
+
+/** Tells everyone who can decide. */
+export async function planTimeOffRequested(
+  tx: TenantTx,
+  { tenantId, id }: TimeOff,
+  { userId, now }: Actor & { now: Date },
+): Promise<void> {
+  const managers = await tx.membership.findMany({
+    where: { tenantId, role: { in: ['owner', 'admin'] }, userId: { not: userId } },
+    select: { id: true },
+  });
+  await tx.notification.createMany({
+    data: managers.map(({ id: membershipId }) => ({
+      ...{ tenantId, timeOffId: id, type: 'time_off_requested' as const },
+      ...{ membershipId, sendAt: now },
+    })),
+  });
+}
+
+/** Tells the person, unless they decided themselves. */
+export async function planTimeOffDecided(
+  tx: TenantTx,
+  { tenantId, id, staffId, status }: TimeOff,
+  { userId, now }: Actor & { now: Date },
+): Promise<void> {
+  await tx.notification.updateMany({
+    where: { tenantId, timeOffId: id, status: { in: ['pending', 'failed'] } },
+    data: { status: 'cancelled' },
+  });
+  const person = await tx.membership.findFirst({
+    where: { tenantId, userId: { not: userId }, staff: { is: { id: staffId ?? '' } } },
+  });
+  if (!person) return;
+  await tx.notification.create({
+    data: {
+      ...{ tenantId, timeOffId: id, membershipId: person.id, sendAt: now },
+      type: status === 'approved' ? 'time_off_approved' : 'time_off_declined',
+    },
+  });
+}
+
 const of = ({ tenantId, id }: Appointment) => ({ tenantId, appointmentId: id });
 
 const adder =
@@ -170,29 +234,129 @@ export interface NotificationContext {
   now: Date;
 }
 
-/** Everything for the text, as it is right now. */
-export interface ClaimedNotification {
-  id: string;
-  /** Which attempt this is. Finishing needs it. */
-  attempt: number;
-  to: string;
-  type: NotificationType;
+interface BusinessContent {
+  name: string;
+  slug: string;
+  timezone: string;
+  address: string | null;
+  phone: string | null;
+  contactEmail: string | null;
+  accentColor: string | null;
+  logoKey: string | null;
+  /** Whether customers can book online. */
+  isPublished: boolean;
+}
+
+export interface AppointmentContent {
+  kind: 'appointment';
+  type: 'confirmation' | 'reminder' | 'rescheduled' | 'cancelled';
   isForCustomer: boolean;
+  appointmentId: string;
+  /** How often it was moved or cancelled. Calendar programs keep the highest one. */
+  version: number;
   startsAt: Date;
   endsAt: Date;
   priceMinor: number;
   currency: string;
   service: string;
   staff: string;
+  policies: { freeCancellationMin: number; customersCanReschedule: boolean };
   /** Only for the team. Customers can book with the email of someone else. */
   customer: { name: string; phone: string | null; email: string | null } | null;
-  business: {
-    name: string;
-    timezone: string;
-    address: string | null;
-    phone: string | null;
-    contactEmail: string | null;
-  };
+}
+
+export interface InvitationContent {
+  kind: 'invitation';
+  invitationId: string;
+  role: MemberRole;
+}
+
+/** Without the reason: it can say something about someone's health. */
+export interface TimeOffContent {
+  kind: 'time_off';
+  type: 'time_off_requested' | 'time_off_approved' | 'time_off_declined';
+  staff: string;
+  startsOn: string;
+  endsOn: string;
+  startMin: number | null;
+  endMin: number | null;
+}
+
+/** Everything for the text, as it is right now. */
+export interface ClaimedNotification {
+  id: string;
+  /** Which attempt this is. Finishing needs it. */
+  attempt: number;
+  to: string;
+  business: BusinessContent;
+  content: AppointmentContent | InvitationContent | TimeOffContent;
+}
+
+const everything = {
+  membership: true,
+  tenant: true,
+  appointment: {
+    include: {
+      ...{ service: true, staff: true, customer: true },
+      events: { where: { type: { in: ['rescheduled', 'cancelled'] } }, select: { id: true } },
+    },
+  },
+  invitation: true,
+  timeOff: { include: { staff: true } },
+};
+const load = (tx: TenantTx, id: string) =>
+  tx.notification.findUniqueOrThrow({ where: { id }, include: everything });
+type Loaded = Awaited<ReturnType<typeof load>>;
+
+/** Who gets it and what is in it, or null if it is not needed any more. */
+function describe(row: Loaded, now: Date) {
+  const { type, membership, appointment, invitation, timeOff } = row;
+  switch (type) {
+    case 'confirmation':
+    case 'reminder':
+    case 'rescheduled':
+    case 'cancelled': {
+      if (!appointment) return null;
+      const { service, staff, customer, events, startsAt, endsAt, status } = appointment;
+      const isNeeded =
+        type === 'cancelled'
+          ? status === 'cancelled'
+          : status === 'confirmed' &&
+            startsAt > now &&
+            (type !== 'reminder' || startsAt.getTime() === row.startsAt?.getTime());
+      if (!isNeeded) return null;
+      const { priceMinor, currency, policySnapshot } = appointment;
+      const content: AppointmentContent = {
+        ...{ kind: 'appointment', type, isForCustomer: !membership, version: events.length },
+        ...{ appointmentId: appointment.id, startsAt, endsAt, priceMinor, currency },
+        ...{ service: service.name, staff: staff.name },
+        policies: policySnapshotSchema.parse(policySnapshot),
+        customer: membership
+          ? { name: customer.name, phone: customer.phone, email: customer.email }
+          : null,
+      };
+      return { to: membership ? membership.email : customer.email, content };
+    }
+    case 'invitation': {
+      if (!invitation || invitation.acceptedAt || invitation.expiresAt <= now) return null;
+      const { id: invitationId, role, email } = invitation;
+      const content: InvitationContent = { kind: 'invitation', invitationId, role };
+      return { to: email, content };
+    }
+    case 'time_off_requested':
+    case 'time_off_approved':
+    case 'time_off_declined': {
+      const expected = { time_off_requested: 'pending', time_off_approved: 'approved' } as const;
+      const status = type === 'time_off_declined' ? 'declined' : expected[type];
+      if (!timeOff?.staff || !membership || timeOff.status !== status) return null;
+      const { staff, startsOn, endsOn, startMin, endMin } = timeOff;
+      const content: TimeOffContent = {
+        ...{ kind: 'time_off', type, staff: staff.name, startMin, endMin },
+        ...{ startsOn: fromDay(startsOn), endsOn: fromDay(endsOn) },
+      };
+      return { to: membership.email, content };
+    }
+  }
 }
 
 /**
@@ -208,7 +372,7 @@ export async function claimNotification(
     const known = await tx.notification.findUnique({ where: { id } });
     if (!known) return null;
     // Before the email, in the same order as a change of the appointment.
-    await lockAppointment(tx, known.appointmentId);
+    if (known.appointmentId) await lockAppointment(tx, known.appointmentId);
     const locked = await tx.$queryRaw<unknown[]>`
       select id from app.notifications
       where id = ${id}::uuid and status in ('pending', 'sending')
@@ -216,25 +380,10 @@ export async function claimNotification(
       for update skip locked`;
     if (locked.length === 0) return null;
 
-    const row = await tx.notification.findUniqueOrThrow({
-      where: { id },
-      include: {
-        membership: true,
-        tenant: true,
-        appointment: { include: { service: true, staff: true, customer: true } },
-      },
-    });
-    const { type, membership, membershipId, tenant, appointment } = row;
-    const { service, staff, customer, startsAt, endsAt, priceMinor, currency } = appointment;
-    const to = membershipId ? membership?.email : customer.email;
-    const isNeeded =
-      type === 'cancelled'
-        ? appointment.status === 'cancelled'
-        : appointment.status === 'confirmed' &&
-          startsAt > now &&
-          (type !== 'reminder' || startsAt.getTime() === row.startsAt.getTime());
+    const row = await load(tx, id);
+    const found = describe(row, now);
     // The addresses of demos do not exist.
-    if (!to || !isNeeded || to.endsWith(`@${DEMO_EMAIL_DOMAIN}`)) {
+    if (!found?.to || found.to.endsWith(`@${DEMO_EMAIL_DOMAIN}`)) {
       await tx.notification.update({ where: { id }, data: { status: 'cancelled' } });
       return null;
     }
@@ -245,14 +394,13 @@ export async function claimNotification(
         sendAt: new Date(now.getTime() + CLAIM_MINUTES * MINUTE),
       },
     });
-    const { name, timezone, address, phone, contactEmail } = tenant;
+    const { name, slug, timezone, address, phone, contactEmail, accentColor, logoKey } = row.tenant;
     return {
-      ...{ id, attempt: attempts, to, type, isForCustomer: !membershipId },
-      ...{ startsAt, endsAt, priceMinor, currency, service: service.name, staff: staff.name },
-      customer: membershipId
-        ? { name: customer.name, phone: customer.phone, email: customer.email }
-        : null,
-      business: { name, timezone, address, phone, contactEmail },
+      ...{ id, attempt: attempts, to: found.to, content: found.content },
+      business: {
+        ...{ name, slug, timezone, address, phone, contactEmail, accentColor, logoKey },
+        isPublished: row.tenant.publishedAt !== null,
+      },
     };
   });
 }
@@ -283,13 +431,17 @@ export async function finishNotification(
       await tx.notification.updateMany({ where, data });
       return;
     }
-    const row = await tx.notification.findFirst({ where, include: { appointment: true } });
+    const row = await tx.notification.findFirst({
+      where,
+      include: { appointment: true, invitation: true },
+    });
     if (!row) return;
     const isQuota = result.outcome === 'quota';
     const wait = isQuota ? QUOTA_WAIT_MINUTES : WAIT_MINUTES[attempt - 1];
     const next = wait === undefined ? null : new Date(now.getTime() + wait * MINUTE);
-    // Rather tell the business now than after the appointment.
-    const isTooLate = next !== null && row.type !== 'cancelled' && next >= row.appointment.startsAt;
+    // Rather tell the business now than when it is too late.
+    const useless = row.invitation?.expiresAt ?? row.appointment?.startsAt;
+    const isTooLate = next && row.type !== 'cancelled' && useless && next >= useless;
     const isOver = result.outcome === 'refused' || !next || isTooLate;
     await tx.notification.updateMany({
       where,
@@ -312,24 +464,49 @@ export async function listFailedNotifications(
 ): Promise<FailedNotificationsResponse> {
   const rows = await db.withTenant(tenantId, (tx) =>
     tx.notification.findMany({
-      where: { tenantId, status: 'failed', appointment: { startsAt: { gt: now } } },
-      include: {
-        membership: { select: { email: true } },
-        appointment: { include: { service: true, staff: true, customer: true } },
+      where: {
+        ...{ tenantId, status: 'failed' },
+        OR: [
+          { appointment: { startsAt: { gt: now } } },
+          { invitation: { acceptedAt: null, expiresAt: { gt: now } } },
+          // To the day is enough: at worst it stays a few hours too long.
+          { timeOff: { endsOn: { gte: toDay(now.toISOString().slice(0, 10)) } } },
+        ],
       },
-      orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
+      include: everything,
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       take: MAX_LISTED,
     }),
   );
   return {
-    notifications: rows.map(({ id, type, membership, errorCode, appointment }) => ({
-      ...{ id, type, service: appointment.service.name, staff: appointment.staff.name },
-      recipient: membership
-        ? { kind: 'team', email: membership.email }
-        : { kind: 'customer', name: appointment.customer.name, phone: appointment.customer.phone },
-      ...{ startsAt: appointment.startsAt.toISOString() },
-      isAddressRefused: errorCode === ADDRESS_REFUSED,
-    })),
+    notifications: rows.flatMap((row): FailedNotificationsResponse['notifications'] => {
+      const { id, type, membership, appointment, invitation, timeOff } = row;
+      const common = { id, type, isAddressRefused: row.errorCode === ADDRESS_REFUSED };
+      if (invitation) {
+        const recipient = { kind: 'team' as const, email: invitation.email };
+        return [{ ...common, recipient, about: { kind: 'invitation' as const } }];
+      }
+      if (timeOff?.staff && membership) {
+        const { startsOn, endsOn, staff } = timeOff;
+        const about = {
+          ...{ kind: 'time_off' as const, staff: staff.name },
+          ...{ startsOn: fromDay(startsOn), endsOn: fromDay(endsOn) },
+        };
+        return [
+          { ...common, recipient: { kind: 'team' as const, email: membership.email }, about },
+        ];
+      }
+      if (!appointment) return [];
+      const { service, staff, customer, startsAt } = appointment;
+      const recipient = membership
+        ? { kind: 'team' as const, email: membership.email }
+        : { kind: 'customer' as const, name: customer.name, phone: customer.phone };
+      const about = {
+        ...{ kind: 'appointment' as const, service: service.name, staff: staff.name },
+        startsAt: startsAt.toISOString(),
+      };
+      return [{ ...common, recipient, about }];
+    }),
   };
 }
 

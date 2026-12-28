@@ -179,6 +179,7 @@ function toDetails(
     day: formatDay(dateIn(timezone, new Date(startsAt)), today, LOCALE),
     length: length.filter(Boolean).join(' + '),
     ...{ customer: customer.name, phone: customer.phone, email: customer.email ?? null },
+    hasEmail: customer.hasEmail,
     price: formatPrice(appointment.priceMinor, appointment.currency, LOCALE),
   };
 }

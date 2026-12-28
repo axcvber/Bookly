@@ -86,9 +86,13 @@ it('lists what could not be sent, until it is dismissed', async () => {
   const { id } = await business.addFailed();
   expect(await business.failed()).toEqual([
     {
-      ...{ id, type: 'confirmation', service: 'Haircut', staff: 'Maren' },
+      ...{ id, type: 'confirmation' },
+      about: {
+        ...{ kind: 'appointment', service: 'Haircut', staff: 'Maren' },
+        startsAt: '2099-12-28T10:00:00.000Z',
+      },
       recipient: { kind: 'customer', name: 'Freja', phone: null },
-      ...{ startsAt: '2099-12-28T10:00:00.000Z', isAddressRefused: true },
+      isAddressRefused: true,
     },
   ]);
   expect(await other.failed()).toEqual([]);

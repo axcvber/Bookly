@@ -1,9 +1,11 @@
 import { openTestDatabase } from '@bookly/db/testing';
+import { createHash, randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   acceptInvitation,
   cancelInvitation,
   createBusiness,
+  invitationToken,
   inviteMember,
   leaveBusiness,
   listInvitations,
@@ -20,6 +22,7 @@ const newUser = async () => {
 const now = new Date('2026-12-23T12:00:00Z');
 const later = (days: number, ms = 0) => new Date(now.getTime() + days * 86_400_000 + ms);
 const email = 'maren@bookly.test';
+const linkSecret = 'a secret that only the tests know';
 
 let ownerId: string;
 let guestId: string;
@@ -36,7 +39,7 @@ beforeEach(async () => {
 afterAll(() => cleanUp(users));
 
 const invite = (role: 'admin' | 'staff' = 'staff', userId = ownerId, to = email) =>
-  inviteMember(db, { tenantId, userId, now }, { email: to, role });
+  inviteMember(db, { tenantId, userId, now, linkSecret }, { email: to, role });
 
 const accept = (token: string, options: { id?: string; email?: string; at?: Date } = {}) =>
   acceptInvitation(db, {
@@ -55,6 +58,23 @@ describe('inviteMember', () => {
       await tx.auditLogEntry.findMany(),
     ]);
     expect(JSON.stringify(stored)).not.toContain(token);
+  });
+
+  it('makes another link each time, which needs the secret', async () => {
+    const [first, second] = [await invite(), await invite()];
+    expect(first.token).not.toBe(second.token);
+    expect(invitationToken(linkSecret, second.id)).toBe(second.token);
+    expect(invitationToken('another secret', second.id)).not.toBe(second.token);
+  });
+
+  it('leaves links alone that were sent when they were still random', async () => {
+    const { id } = await invite();
+    const token = randomBytes(32).toString('base64url');
+    const tokenHash = createHash('sha256').update(token).digest('hex');
+    await db.withTenant(tenantId, (tx) =>
+      tx.invitation.update({ where: { id }, data: { tokenHash } }),
+    );
+    expect(await accept(token)).toEqual({ tenantId, role: 'staff' });
   });
 
   it('keeps the email address out of the audit log', async () => {

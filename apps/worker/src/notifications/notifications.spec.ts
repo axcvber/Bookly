@@ -8,6 +8,8 @@ import {
 } from '@bookly/db/testing';
 import { createBusiness, createStaff, retryNotification, type SendResult } from '@bookly/domain';
 import { Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import type { Env } from '../env.js';
 import { createMailer, type Email, type Mailer } from './mailer.js';
 import { NotificationsService } from './notifications.service.js';
 
@@ -16,6 +18,11 @@ const { db, createUser, cleanUp } = openTestDatabase();
 const users: string[] = [];
 afterAll(() => cleanUp(users));
 afterEach(() => vi.restoreAllMocks());
+
+const config = new ConfigService<Env, true>({
+  ...{ WEB_URL: 'http://localhost:3000', FILES_URL: 'http://localhost:8000/files' },
+  BOOKING_LINK_SECRET: 'x'.repeat(32),
+});
 
 // Far away, so that a worker on the same database leaves these alone.
 const now = new Date('2098-06-02T08:00:00Z');
@@ -51,7 +58,7 @@ async function withEmails(count: number) {
     });
   // Only ours: others in this database may have emails that are due by then.
   const own = { ...db, findDueNotifications: () => Promise.resolve(refs) };
-  const run = (mailer: Mailer) => new NotificationsService(own, mailer).sendDue(() => now);
+  const run = (mailer: Mailer) => new NotificationsService(own, mailer, config).sendDue(() => now);
   return { refs, addresses, statuses, run };
 }
 
@@ -76,8 +83,9 @@ it('sends each email once, also with two workers', async () => {
   const first = sent.find(({ to }) => to === addresses[0]);
   expect(first?.subject).toBe('Your appointment at Atelier Nord');
   // On the clock of the business.
-  expect(first?.text).toContain('Tuesday 10 June 2098, 10:00–10:45');
+  expect(first?.text).toMatch(/Tuesday 10 June 2098\s+10:00–10:45/);
   expect(first?.text).not.toContain('Freja');
+  expect(first?.text).toMatch(/http:\/\/localhost:3000\/manage\/[\w-]{43}/);
 });
 
 it('goes on after one that fails, and logs only IDs and codes', async () => {

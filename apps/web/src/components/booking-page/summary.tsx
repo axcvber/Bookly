@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
-import type { BookingPageResponse } from '@bookly/shared';
+import { type BookingPageResponse, cancellationText } from '@bookly/shared';
 import { BookingSummary } from '@/components/booking/booking-summary';
-import { cancellationText } from '@/components/booking/policy-text';
 import { formatDay, formatPrice, formatTime } from '@/lib/format';
 import { groupByDate } from '@/lib/booking/times';
 

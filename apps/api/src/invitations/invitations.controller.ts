@@ -47,7 +47,8 @@ export class InvitationsController {
 
   @Post('businesses/:tenantId/invitations')
   @Endpoint({
-    summary: 'Invite someone to the team. The link is shown only once',
+    summary: 'Invite someone to the team by email. The link is shown only once',
+    limit: 'by-kind',
     status: HttpStatus.CREATED,
     response: invitationResponseSchema,
     hasInput: true,

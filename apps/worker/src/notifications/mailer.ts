@@ -1,10 +1,11 @@
 import type { SendResult } from '@bookly/domain';
+import type { WrittenEmail } from '@bookly/emails';
 import { z } from 'zod';
 
 /** Injection token, because `Mailer` is a type. */
 export const MAILER = Symbol('MAILER');
 
-export interface Email {
+export interface Email extends WrittenEmail {
   /** The same for every attempt, so that nobody gets it twice. */
   id: string;
   to: string;
@@ -12,8 +13,6 @@ export interface Email {
   fromName: string;
   /** Where answers go. */
   replyTo: string | null;
-  subject: string;
-  text: string;
 }
 
 /** Never throws: what went wrong is in the result. */
@@ -46,24 +45,31 @@ export function createMailer({
   };
 
   const send: Mailer = resendKey
-    ? async ({ id, to, fromName, replyTo, subject, text }) => {
+    ? async ({ id, to, fromName, replyTo, subject, html, text, attachments }) => {
         const answer = await post(
           'https://api.resend.com/emails',
           { authorization: `Bearer ${resendKey}`, 'idempotency-key': id },
           {
-            ...{ from: `"${nameFor(fromName)}" <${from}>`, to: [to], subject, text },
+            ...{ from: `"${nameFor(fromName)}" <${from}>`, to: [to] },
+            ...{ subject, html, text },
             ...(replyTo && { reply_to: replyTo }),
+            attachments: attachments.map(({ filename, contentType, content }) => ({
+              ...{ filename, content_type: contentType, content: base64(content) },
+            })),
           },
         );
         return resultOf(answer);
       }
-    : async ({ to, fromName, replyTo, subject, text }) => {
+    : async ({ to, fromName, replyTo, subject, html, text, attachments }) => {
         const { status } = await post(
           new URL('/api/v1/send', mailpitUrl).toString(),
           {},
           {
             ...{ From: { Email: from, Name: nameFor(fromName) }, To: [{ Email: to }] },
-            ...{ Subject: subject, Text: text },
+            ...{ Subject: subject, HTML: html, Text: text },
+            Attachments: attachments.map(({ filename, contentType, content }) => ({
+              ...{ Filename: filename, ContentType: contentType, Content: base64(content) },
+            })),
             ...(replyTo && { ReplyTo: [{ Email: replyTo }] }),
           },
         );
@@ -79,6 +85,8 @@ export function createMailer({
     }
   };
 }
+
+const base64 = (content: string) => Buffer.from(content).toString('base64');
 
 /** Without what could end the name or start another address. */
 const nameFor = (business: string) =>

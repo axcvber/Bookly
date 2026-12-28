@@ -31,9 +31,18 @@ export const authLimits = {
   email: { email: { max: 3, seconds: HOUR }, visitor: { max: 5, seconds: HOUR } },
 } satisfies Record<string, Record<string, Limit>>;
 
+/**
+ * Everyone who signs up can invite people, who then get an email with a business name
+ * that the person chose. So this is also a limit on spam in our name.
+ */
+export const invitationLimits = {
+  user: { max: 20, seconds: 24 * HOUR },
+  business: { max: 20, seconds: 24 * HOUR },
+} satisfies Record<string, Limit>;
+
 /** One counter: what it is about, for whom, and how many are fine. */
 export interface Counter extends Limit {
   name: string;
-  /** An address or email. Redis only gets a keyed hash of it. */
+  /** An address, email or ID. Redis only gets a keyed hash of it. */
   who: string;
 }

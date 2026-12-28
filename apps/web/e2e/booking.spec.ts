@@ -109,7 +109,8 @@ test('an appointment can be booked from start to end', async ({ page, accounts }
   await expect(field(page, 'Phone (optional)')).toHaveValue('call me');
   await field(page, 'Phone (optional)').fill('');
   await field(page, 'Name').fill('Freja Lund');
-  await field(page, 'Email').fill('freja@bookly.test');
+  const email = accounts.newEmail();
+  await field(page, 'Email').fill(email);
   await button(page, 'Book appointment').click();
 
   await expect(heading(page, 'Your appointment is booked')).toBeFocused();
@@ -120,7 +121,11 @@ test('an appointment can be booked from start to end', async ({ page, accounts }
     /^http:\/\/localhost:3100\/manage\/[\w-]{43}$/,
   );
   await expect(page.getByRole('link', { name: 'Manage appointment' })).toBeVisible();
+  await expect(page.getByText(`We send a confirmation to ${email}`)).toBeVisible();
   await expectAccessible(page);
+  await accounts.sendEmails();
+  const link = await accounts.linkFrom(email, 'Your appointment at Atelier Nord');
+  expect(await page.getByLabel('Your link').inputValue()).toBe(`http://localhost:3100${link}`);
 
   // Now this time is gone, for the same person.
   await button(page, 'Book another appointment').click();

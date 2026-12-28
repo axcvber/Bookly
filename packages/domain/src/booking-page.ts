@@ -13,7 +13,7 @@ import {
 import { createAppointment } from './appointments.js';
 import { findAvailability, findBusiness, type BookingBusiness } from './availability.js';
 import { DomainError } from './errors.js';
-import { manageToken } from './manage-token.js';
+import { manageToken } from './link-token.js';
 import { onlineBookingOff } from './publishing.js';
 
 // What people without a login can see and do. Only the address of the page says

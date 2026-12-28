@@ -5,6 +5,9 @@ const valid = {
   REDIS_URL: 'redis://localhost:6379',
   EMAIL_FROM: 'hello@bookly.test',
   RESEND_API_KEY: 're_example',
+  WEB_URL: 'http://localhost:3000',
+  BOOKING_LINK_SECRET: 'x'.repeat(32),
+  FILES_URL: 'http://localhost:8000/files',
 };
 
 describe('validateEnv', () => {
@@ -20,7 +23,7 @@ describe('validateEnv', () => {
     expect(() => validateEnv({ ...valid, MAILPIT_URL })).toThrow('set either this or MAILPIT_URL');
   });
 
-  it.each(['DATABASE_URL', 'REDIS_URL', 'EMAIL_FROM'])('rejects a missing %s', (name) => {
+  it.each(Object.keys(valid))('rejects a missing %s', (name) => {
     expect(() => validateEnv({ ...valid, [name]: undefined })).toThrow(`${name}: is missing`);
   });
 

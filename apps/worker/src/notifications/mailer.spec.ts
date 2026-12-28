@@ -3,6 +3,8 @@ import { createMailer, type Email } from './mailer.js';
 const email: Email = {
   ...{ id: 'the-id', to: 'freja@bookly.test', fromName: 'Atelier Nord' },
   ...{ replyTo: 'hello@nord.test', subject: 'Subject', text: 'Text' },
+  html: '<p>Text</p>',
+  attachments: [{ filename: 'a.ics', contentType: 'text/calendar', content: 'København' }],
 };
 const from = 'hello@bookly.test';
 
@@ -33,6 +35,10 @@ it('sends through Resend, with the ID as the idempotency key', async () => {
     body: {
       ...{ from: '"Atelier Nord via Bookly" <hello@bookly.test>', to: ['freja@bookly.test'] },
       ...{ reply_to: 'hello@nord.test', subject: 'Subject', text: 'Text' },
+      html: '<p>Text</p>',
+      attachments: [
+        { filename: 'a.ics', content_type: 'text/calendar', content: 'S8O4YmVuaGF2bg==' },
+      ],
     },
   });
 });

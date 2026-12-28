@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { accentTokens, contrastRatio } from './accent';
+import { accentTokens, contrastRatio } from '@bookly/shared';
 import { accentPresets, DEFAULT_ACCENT, isAccent } from './accent-presets';
 
 it('the default is the colour of the design', () => {

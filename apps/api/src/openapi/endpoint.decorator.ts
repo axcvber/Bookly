@@ -41,7 +41,8 @@ type EndpointOptions = CommonOptions &
         /** For one visitor. `by-kind`: the route counts itself, depending on its input. */
         limit: VisitorLimit | 'by-kind' | 'none';
       }
-    | { isPublic?: false; limit?: never }
+    /** `by-kind`, as above, for the few routes that need one although people sign in. */
+    | { isPublic?: false; limit?: 'by-kind' }
   );
 
 /** Everything a route needs, so that its behaviour and its docs cannot differ. */

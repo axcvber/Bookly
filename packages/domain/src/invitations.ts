@@ -1,12 +1,12 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { isUniqueViolation, type Database } from '@bookly/db';
 import type { InviteMemberInput, MembershipResponse, OpenInvitation } from '@bookly/shared';
 import type { VerifiedUser } from './businesses.js';
 import { DomainError } from './errors.js';
+import { hashToken, invitationToken } from './link-token.js';
+import { planInvitation } from './notifications.js';
 
 const VALID_FOR_DAYS = 7;
-
-const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
 export interface NewInvitation {
   id: string;
@@ -15,12 +15,19 @@ export interface NewInvitation {
   expiresAt: Date;
 }
 
+/** Also sends the link by email. */
 export async function inviteMember(
   db: Database,
-  { tenantId, userId, now }: { tenantId: string; userId: string; now: Date },
+  {
+    tenantId,
+    userId,
+    now,
+    linkSecret,
+  }: { tenantId: string; userId: string; now: Date; /** BOOKING_LINK_SECRET */ linkSecret: string },
   { email, role }: InviteMemberInput,
 ): Promise<NewInvitation> {
-  const token = randomBytes(32).toString('base64url');
+  const id = randomUUID();
+  const token = invitationToken(linkSecret, id);
   const expiresAt = new Date(now.getTime() + VALID_FOR_DAYS * 24 * 60 * 60 * 1000);
 
   return db.withTenant(tenantId, async (tx) => {
@@ -38,10 +45,10 @@ export async function inviteMember(
       throw new DomainError('ALREADY_MEMBER', 'This person is already on the team.');
     }
 
-    // A new link replaces the old one.
+    // A new link replaces the old one, also an email that still waits.
     await tx.invitation.deleteMany({ where: { tenantId, email, acceptedAt: null } });
     const invitation = await tx.invitation.create({
-      data: { tenantId, email, role, tokenHash: hashToken(token), expiresAt },
+      data: { id, tenantId, email, role, tokenHash: hashToken(token), expiresAt },
     });
     await tx.auditLogEntry.create({
       data: {
@@ -52,7 +59,8 @@ export async function inviteMember(
         data: { role },
       },
     });
-    return { id: invitation.id, token, expiresAt };
+    await planInvitation(tx, invitation, now);
+    return { id, token, expiresAt };
   });
 }
 

@@ -18,7 +18,7 @@ interface AppointmentButtonsProps {
 /** What can be done with an appointment. What is not possible any more has no button. */
 export function AppointmentButtons(props: AppointmentButtonsProps) {
   const { businessId, appointment, now, onMove } = props;
-  const { id, status, startsAt, customer, day, time } = appointment;
+  const { id, status, startsAt, customer, hasEmail, day, time } = appointment;
   const [isCancelling, setIsCancelling] = useState(false);
   const [error, setError] = useState<string>();
   const [isPending, startTransition] = useTransition();
@@ -78,8 +78,10 @@ export function AppointmentButtons(props: AppointmentButtonsProps) {
         cancelLabel="Keep it"
         onConfirm={() => changeAppointment(businessId, id, 'cancel')}
       >
-        {customer}, {day}, {time}. This cannot be undone. Bookly does not tell the customer yet, so
-        please contact them.
+        {customer}, {day}, {time}. This cannot be undone.{' '}
+        {hasEmail
+          ? 'We tell the customer by email.'
+          : 'We have no email address, so please contact the customer.'}
       </ConfirmDialog>
     </div>
   );

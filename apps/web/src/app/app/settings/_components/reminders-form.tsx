@@ -1,9 +1,8 @@
 'use client';
 
 import { useActionState, useRef, useState } from 'react';
-import { MAX_REMINDERS } from '@bookly/shared';
+import { MAX_REMINDERS, writeLength } from '@bookly/shared';
 import { PlusIcon, XIcon } from 'lucide-react';
-import { writeLength } from '@/components/booking/policy-text';
 import { Button } from '@/components/ui/button';
 import { Form } from '@/components/ui/form';
 import { Panel } from '@/components/ui/panel';

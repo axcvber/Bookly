@@ -7,7 +7,7 @@ One Compose app with everything Bookly needs. After CI passes on `main`, `.githu
 1. **Images.** Push to `main` and wait for the Release workflow. Then make the five `bookly-*` packages public on GitHub (package → Package settings → Change visibility), or let Dokploy sign in to `ghcr.io`.
 2. **DNS.** Add an `A` record `bookly` in Cloudflare with the server's address, set to _DNS only_. If you use Cloudflare's proxy instead, switch off _Email Address Obfuscation_ for this address: it rewrites the emails on our pages.
 3. **Google.** Add the redirect URI `https://bookly.axlisovsky.dev/auth/v1/callback` to the client, and publish the consent screen. Otherwise only test users can sign in.
-4. **Resend.** Create a key that may only send, for `bookly.axlisovsky.dev`. Leave click tracking off: it rewrites our links.
+4. **Resend.** Create a key that may only send, for `bookly.axlisovsky.dev`. Leave click tracking off: it rewrites our links. Sign-in emails come from `EMAIL_FROM`, all others from `NOTIFICATIONS_FROM`, by default `bookings@bookly.axlisovsky.dev`. Both need this domain.
 5. **Images.** Set up Cloudflare R2, see below.
 6. **Dokploy.** Create a Compose app from this repository, branch `main`, compose path `infra/dokploy/docker-compose.yml`.
 7. **Environment.** Run `pnpm env:production` and copy the file with `pbcopy < infra/dokploy/.env`. Paste it into the Environment tab and fill in the Resend, Google and R2 values there. Keep the file in a password manager, then delete it.
@@ -103,6 +103,6 @@ These three secrets can be changed at any time.
 
 ## Links to manage a booking
 
-`BOOKING_LINK_SECRET` makes these links. The API and the demos need it. An environment from before step 3.3 does not have it yet: create a value with `openssl rand -hex 32` and add it to the Environment tab before the next deployment, or Docker Compose refuses to start. Keep it in the password manager.
+`BOOKING_LINK_SECRET` makes these links and those of invitations. The API, the worker and the demos need it. An environment from before step 3.3 does not have it yet: create a value with `openssl rand -hex 32` and add it to the Environment tab before the next deployment, or Docker Compose refuses to start. Keep it in the password manager.
 
 If it leaks, a new value is not enough, because the old links are found by their stored hash. See section 13 of `docs/ARCHITECTURE.md`.

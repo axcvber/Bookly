@@ -1,4 +1,6 @@
+import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { promisify } from 'node:util';
 import {
   addFailedNotification,
   addTestAppointment,
@@ -136,6 +138,13 @@ function openAccounts() {
 
     acceptInvitation: (user: User, path: string) =>
       send(`${API}/invitations/accept`, asUser(user), { token: path.split('/').at(-1) }),
+
+    /** Sends the emails that wait, like the worker. The links go to WEB_URL. */
+    async sendEmails() {
+      const script = `${import.meta.dirname}/../../worker/scripts/send-due.mjs`;
+      const env = { ...process.env, WEB_URL: 'http://localhost:3100' };
+      await promisify(execFile)(process.execPath, [script], { env });
+    },
 
     /** The path of the link in the newest email with this subject. */
     async linkFrom(email: string, subject: string): Promise<string> {

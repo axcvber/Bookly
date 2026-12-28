@@ -1,7 +1,7 @@
 'use client';
 
 import { startTransition, useActionState, useRef, useState } from 'react';
-import type { ProfileResponse } from '@bookly/shared';
+import { type ProfileResponse, accentTokens } from '@bookly/shared';
 import { BusinessHeader } from '@/components/booking/business-header';
 import { ImageUpload } from '@/components/business/image-upload';
 import { CurrencyField, TimezoneField } from '@/components/business/region-fields';
@@ -13,7 +13,6 @@ import { Form } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Panel } from '@/components/ui/panel';
 import { TextLink } from '@/components/ui/text-link';
-import { accentTokens } from '@/lib/theme/accent';
 import { accentPresets, DEFAULT_ACCENT, isAccent } from '@/lib/theme/accent-presets';
 import { updateProfile } from '@/lib/business/update-profile';
 import { removeImage, saveImage } from '../_lib/profile-actions';

@@ -1,4 +1,4 @@
-import type { Policies } from '@bookly/shared';
+import type { Policies } from './api/policies.js';
 
 const plural = (count: number, unit: string) => `${count} ${unit}${count === 1 ? '' : 's'}`;
 

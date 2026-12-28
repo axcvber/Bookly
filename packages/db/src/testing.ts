@@ -66,6 +66,8 @@ export interface TestAppointment {
   endsAt: Date;
 }
 
+const policySnapshot = { freeCancellationMin: 1440, customersCanReschedule: true };
+
 /** An appointment for a new service and customer, past all rules except the database's. */
 export function addTestAppointment(
   db: Database,
@@ -81,7 +83,7 @@ export function addTestAppointment(
         ...{ tenantId, staffId, serviceId: service.id, customerId: customer.id },
         ...{ status, source: 'dashboard', startsAt, endsAt, blockedFrom: startsAt },
         ...{ blockedTo: endsAt, holdExpiresAt: status === 'held' ? endsAt : null },
-        ...{ priceMinor: 8500, currency: 'EUR', policySnapshot: {}, idempotencyKey: randomUUID() },
+        ...{ priceMinor: 8500, currency: 'EUR', policySnapshot, idempotencyKey: randomUUID() },
       },
       select: { id: true },
     });

@@ -7,6 +7,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./examples": {
+      "types": "./dist/examples.d.ts",
+      "default": "./dist/examples.js"
     }
   },
   "scripts": {
@@ -17,11 +21,15 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@bookly/shared": "workspace:*"
+    "@bookly/shared": "workspace:*",
+    "@react-email/render": "2.3.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@bookly/config": "workspace:*",
     "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
     "typescript": "6.0.3",
     "vite": "8.4.5",
     "vitest": "4.1.12"

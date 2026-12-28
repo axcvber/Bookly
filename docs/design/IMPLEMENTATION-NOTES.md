@@ -28,7 +28,7 @@ Behaviour and corrections that the mocks do not show. Where a mock and this file
 - Times are always those of the business. A line says so when the visitor's clock differs.
 - Categories are headings between the service tiles, and a tile also shows the description.
 - After too many attempts, the form says roughly how long to wait and keeps what was typed.
-- The confirmation shows the manage link and asks people to save it. Adjust the text when emails exist (4.5).
+- The confirmation names the address that the email goes to, and still shows the manage link in case it does not arrive.
 - Show "Book by chat" and deposits only when the business's plan includes them. Show the "Powered by Bookly" badge on the Free plan.
 
 ## Guided setup
@@ -80,6 +80,13 @@ There is no mock for this page. It uses the parts of the booking page.
 - Settings has "Reminders", with up to three times. No reminder at all is possible. The limit per plan comes with step 5.7.
 - "Emails not sent" is the first section of Settings, only when there are any. Each entry says who did not get what, why, and the phone number to call. After the last one it stays until the page loads again, so that the focus has a place.
 - Owners and admins see above the calendar how many could not be sent, with a link there.
+
+## Emails themselves
+
+- In `packages/emails`, as tables with inline styles, because mail programs know little else. The colours are copied from `tokens.css`. The same shape as the sign-in emails: grey page, white panel, one button.
+- `pnpm emails:preview` sends every email in every variant to Mailpit.
+- Inviting someone sends the email and still shows the link once. "Send again" replaces the link.
+- The question before cancelling says whether the customer gets an email.
 
 ## Schedule editor
 

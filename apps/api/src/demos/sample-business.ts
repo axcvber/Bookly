@@ -81,7 +81,11 @@ export async function createSampleBusiness(
   };
 
   for (const role of ['admin', 'staff'] as const) {
-    const { token } = await inviteMember(db, moment, { email: people[role].email, role });
+    const { token } = await inviteMember(
+      db,
+      { ...moment, linkSecret },
+      { email: people[role].email, role },
+    );
     await acceptInvitation(db, { user: people[role], token, now });
   }
   await updateProfile(db, moment, {

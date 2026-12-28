@@ -11,7 +11,7 @@ export interface FailedEmail {
   /** Such as "Confirmation to Freja Lund" */
   title: string;
   /** Such as "Haircut with Maren, Tue 5 January, 10:15" */
-  appointment: string;
+  about: string;
   phone: string | null;
   reason: string;
 }
@@ -48,7 +48,7 @@ export function FailedEmails({
 
 function EmailRow({
   businessId,
-  email: { id, title, appointment, phone, reason },
+  email: { id, title, about, phone, reason },
   heading,
 }: {
   businessId: string;
@@ -71,7 +71,7 @@ function EmailRow({
     <ListRow error={error}>
       <div className="min-w-40 flex-1">
         <p className="text-body-strong wrap-anywhere">{title}</p>
-        <p className="text-label-md text-on-surface-variant wrap-anywhere">{appointment}</p>
+        <p className="text-label-md text-on-surface-variant wrap-anywhere">{about}</p>
         <p className="text-label-md text-on-surface-variant">{reason}</p>
         {phone && (
           <a

@@ -5,7 +5,7 @@ import {
   cancelAppointment,
   confirmAppointment,
   createAppointment,
-  hashManageToken,
+  hashToken,
   manageToken,
   MAX_HOLDS,
   MAX_UPCOMING,
@@ -525,7 +525,7 @@ describe('the link to manage it', () => {
     expect(manageToken(linkSecret, one.id)).toBe(token);
     expect(manageToken(linkSecret, two.id)).not.toBe(token);
     expect(manageToken(`${linkSecret}!`, one.id)).not.toBe(token);
-    expect(one.manageTokenHash).toBe(hashManageToken(token));
+    expect(one.manageTokenHash).toBe(hashToken(token));
     expect(JSON.stringify([one, await salon.events(one.id)])).not.toContain(token);
   });
 

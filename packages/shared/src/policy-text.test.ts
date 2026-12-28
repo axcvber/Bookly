@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { cancellationText, writeLength } from './policy-text';
+import { cancellationText, writeLength } from './policy-text.js';
 
 it.each([
   [30, '30 minutes'],

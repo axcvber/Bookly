@@ -1,8 +1,7 @@
 'use client';
 
 import { useActionState, useId, useState } from 'react';
-import { slotIntervals, type Policies } from '@bookly/shared';
-import { cancellationText, writeLength } from '@/components/booking/policy-text';
+import { slotIntervals, type Policies, cancellationText, writeLength } from '@bookly/shared';
 import { toTime } from '@/components/schedule/day-hours';
 import { Field } from '@/components/ui/field';
 import { Form } from '@/components/ui/form';

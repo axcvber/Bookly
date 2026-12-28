@@ -58,6 +58,10 @@ enum NotificationType {
   reminder
   rescheduled
   cancelled
+  invitation
+  time_off_requested
+  time_off_approved
+  time_off_declined
 
   @@map("notification_type")
   @@schema("app")
@@ -176,6 +180,9 @@ model Invitation {
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
+  notifications Notification[]
+
+  @@unique([tenantId, id])
   @@index([tenantId, email])
   @@map("invitations")
   @@schema("app")
@@ -341,6 +348,9 @@ model TimeOff {
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   staff  Staff? @relation(fields: [tenantId, staffId], references: [tenantId, id], onDelete: Cascade, onUpdate: NoAction)
 
+  notifications Notification[]
+
+  @@unique([tenantId, id])
   @@index([tenantId, staffId, endsOn])
   @@map("time_off")
   @@schema("app")
@@ -434,21 +444,24 @@ model AppointmentEvent {
   @@schema("app")
 }
 
-/// An email about an appointment. Written together with the change, sent by the worker.
+/// An email. Written together with the change, sent by the worker.
 /// It has no address, name or text: those are read when it is sent.
 model Notification {
   id            String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
   tenantId      String              @map("tenant_id") @db.Uuid
-  appointmentId String              @map("appointment_id") @db.Uuid
+  /// What it is about. Exactly one of the three, which one depends on the type.
+  appointmentId String?             @map("appointment_id") @db.Uuid
+  invitationId  String?             @map("invitation_id") @db.Uuid
+  timeOffId     String?             @map("time_off_id") @db.Uuid
   type          NotificationType
   channel       NotificationChannel @default(email)
-  /// Who gets it. Empty for the customer.
+  /// Who gets it. Empty for a customer or an invited person.
   membershipId  String?             @map("membership_id") @db.Uuid
   /// Only for reminders
   offsetMin     Int?                @map("offset_min")
-  /// When the appointment started at that time
-  startsAt      DateTime            @map("starts_at") @db.Timestamptz(6)
+  /// When the appointment started at that time. Only for appointments
+  startsAt      DateTime?           @map("starts_at") @db.Timestamptz(6)
   /// While it is being sent: when to try again if nobody finishes
   sendAt        DateTime            @map("send_at") @db.Timestamptz(6)
   status        NotificationStatus  @default(pending)
@@ -457,12 +470,16 @@ model Notification {
   errorCode     String?             @map("error_code")
   sentAt        DateTime?           @map("sent_at") @db.Timestamptz(6)
 
-  tenant      Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  appointment Appointment @relation(fields: [tenantId, appointmentId], references: [tenantId, id], onDelete: Cascade, onUpdate: NoAction)
-  membership  Membership? @relation(fields: [tenantId, membershipId], references: [tenantId, id], onDelete: Cascade, onUpdate: NoAction)
+  tenant      Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  appointment Appointment? @relation(fields: [tenantId, appointmentId], references: [tenantId, id], onDelete: Cascade, onUpdate: NoAction)
+  membership  Membership?  @relation(fields: [tenantId, membershipId], references: [tenantId, id], onDelete: Cascade, onUpdate: NoAction)
+  invitation  Invitation?  @relation(fields: [tenantId, invitationId], references: [tenantId, id], onDelete: Cascade, onUpdate: NoAction)
+  timeOff     TimeOff?     @relation(fields: [tenantId, timeOffId], references: [tenantId, id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([tenantId, appointmentId])
   @@index([tenantId, membershipId])
+  @@index([tenantId, invitationId])
+  @@index([tenantId, timeOffId])
   /// For find_due_notifications
   @@index([status, sendAt])
   @@map("notifications")

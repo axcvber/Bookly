@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accentTokens, contrastRatio } from './accent';
+import { accentTokens, contrastRatio } from './accent.js';
 
 // Every 51st step of each channel: 216 colours across the whole range, plus
 // greys, where neither white nor dark text is readable around the middle.

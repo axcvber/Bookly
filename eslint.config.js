@@ -9,7 +9,7 @@ export default defineConfig([
   globalIgnores(['**/dist/', '**/generated/', 'apps/', 'docs/']),
   js.configs.recommended,
   {
-    files: ['**/*.ts'],
+    files: ['**/*.{ts,tsx}'],
     extends: [tseslint.configs.recommendedTypeChecked],
     languageOptions: {
       parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },

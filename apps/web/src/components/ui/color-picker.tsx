@@ -4,7 +4,7 @@ import { useId } from 'react';
 import { CheckIcon } from 'lucide-react';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { accentTokens } from '@/lib/theme/accent';
+import { accentTokens } from '@bookly/shared';
 import { DEFAULT_ACCENT } from '@/lib/theme/accent-presets';
 import { cn } from '@/lib/cn';
 

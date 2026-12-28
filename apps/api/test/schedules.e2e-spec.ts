@@ -4,8 +4,6 @@ import {
   type BusinessResponse,
   type ErrorResponse,
   type HolidayResponse,
-  type InvitationResponse,
-  type MemberListResponse,
   type OwnStaffResponse,
   type ScheduleResponse,
   type StaffListResponse,
@@ -43,11 +41,12 @@ async function newBusiness({ timezone = 'Europe/Copenhagen' } = {}) {
     return body ? call.send(body) : call;
   };
   const send = sendAs(owner);
-  const invited = await send('post', '/invitations', { email: maren.email, role: 'staff' });
-  const token = (invited.body as InvitationResponse).url.split('/').at(-1);
-  await api.call('post', '/invitations/accept', maren.token).send({ token });
-  const { members } = (await send('get', '/members')).body as MemberListResponse;
-  const membershipId = members.find(({ email }) => email === maren.email)?.id;
+  // Not by invitation: there are more businesses here than one person may invite for.
+  const { id: membershipId } = await api.db.withTenant(id, (tx) =>
+    tx.membership.create({
+      data: { tenantId: id, userId: maren.id, email: maren.email, role: 'staff' },
+    }),
+  );
   const add = async (name: string, login: string | null = null) => {
     const input = { name, title: null, membershipId: login, serviceIds: [] };
     return ((await send('post', '/staff', input)).body as StaffResponse).id;

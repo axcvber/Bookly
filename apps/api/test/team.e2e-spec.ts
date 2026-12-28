@@ -149,3 +149,22 @@ describe('inviting and joining', () => {
     expect((await accept(owner, undefined)).status).toBe(400);
   });
 });
+
+it('lets nobody invite more than 20 people a day, whatever their business is called', async () => {
+  const sender = await api.signUp();
+  const path = async () => {
+    const created = await api.call('post', '/businesses', sender.token).send(input);
+    return invitationsPath((created.body as BusinessResponse).id);
+  };
+  const [first, second] = [await path(), await path()];
+  const send = async (to: string) =>
+    api
+      .call('post', to, sender.token)
+      .send({ email: `${randomUUID()}@bookly.test`, role: 'staff' });
+  for (let count = 0; count < 20; count++) {
+    expect((await send(count % 2 ? first : second)).status).toBe(201);
+  }
+  const refused = await send(first);
+  expect(refused.status).toBe(429);
+  expect(refused.body).toMatchObject({ code: 'RATE_LIMITED' });
+});

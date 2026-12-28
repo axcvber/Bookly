@@ -67,6 +67,8 @@ export const calendarResponseSchema = z.object({
       customer: z.object({
         name: z.string(),
         phone: z.string().nullable(),
+        /** Whether they get emails from us. */
+        hasEmail: z.boolean(),
         /** Left out for people with the role staff. */
         email: z.string().nullable().optional(),
       }),

@@ -13,6 +13,11 @@ const envSchema = z
     REDIS_URL: redisUrlSchema,
     /** The address that emails come from. The name in front of it is the business. */
     EMAIL_FROM: z.email(),
+    /** For the links in emails: where people open the app, and what is in them. */
+    WEB_URL: httpUrlSchema,
+    BOOKING_LINK_SECRET: z.string().min(32),
+    /** Where the logos of businesses are. */
+    FILES_URL: httpUrlSchema,
     /** Sends real emails. */
     RESEND_API_KEY: z.string().startsWith('re_').optional(),
     /** Only keeps them, for development. */

@@ -206,8 +206,8 @@ function InvitationRow({ businessId, invitation, heading }: RowProps & { invitat
         </p>
       </div>
       <div className="flex flex-wrap gap-gutter-sm">
-        <Button variant="surface" pendingLabel={isPending && 'Creating…'} onClick={renew}>
-          New link<span className="sr-only"> for {email}</span>
+        <Button variant="surface" pendingLabel={isPending && 'Sending…'} onClick={renew}>
+          Send again<span className="sr-only"> for {email}</span>
         </Button>
         <Button variant="destructive" onClick={() => setIsCancelling(true)}>
           Cancel<span className="sr-only"> invitation of {email}</span>

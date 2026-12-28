@@ -23,6 +23,8 @@ export interface AppointmentInfo {
   phone: string | null;
   /** Null as well for people who may not see it. */
   email: string | null;
+  /** Also when the person who looks at it may not see the address. */
+  hasEmail: boolean;
   service: string;
   price: string;
   staff: string;

@@ -122,7 +122,7 @@ function toAppointment(row: Row, withEmail: boolean): Calendar['appointments'][n
     ...{ blockedFrom: row.blockedFrom.toISOString(), blockedTo: row.blockedTo.toISOString() },
     holdExpiresAt: status === 'held' ? (row.holdExpiresAt?.toISOString() ?? null) : null,
     customer: {
-      ...{ name: customer.name, phone: customer.phone },
+      ...{ name: customer.name, phone: customer.phone, hasEmail: customer.email !== null },
       ...(withEmail && { email: customer.email }),
     },
   };

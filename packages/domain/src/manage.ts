@@ -21,7 +21,7 @@ import { lengthOf } from './appointment-parts.js';
 import { findBusiness, findCandidates, findFree } from './availability.js';
 import { findTimesOrNext } from './booking-page.js';
 import { DomainError } from './errors.js';
-import { hashManageToken } from './manage-token.js';
+import { hashToken } from './link-token.js';
 
 // What a customer can do with the link of an appointment. Whoever has it can do this,
 // so it never says who the customer is.
@@ -40,7 +40,7 @@ const notFound = () => new DomainError('APPOINTMENT_NOT_FOUND', 'This appointmen
 
 /** The same answer for an unknown link and one that cannot exist. */
 async function findByToken(db: Database, token: string) {
-  const found = await db.findAppointmentByManageTokenHash(hashManageToken(token));
+  const found = await db.findAppointmentByManageTokenHash(hashToken(token));
   if (!found) throw notFound();
   return found;
 }

@@ -5,6 +5,7 @@ import { existsSync } from 'node:fs';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { createDatabase, type Database } from './database.js';
 import { PrismaClient } from './generated/client.js';
+import type { StripeEvent } from './generated/client.js';
 import type { AppointmentStatus } from './generated/enums.js';
 
 /** Loads the local .env files. CI sets the variables itself. */
@@ -25,6 +26,12 @@ export interface TestDatabase {
   /** What the apps use, as bookly_app. */
   db: Database;
   createUser: () => Promise<string>;
+  /** Past the functions that the apps have. */
+  stripeEvents: {
+    find: (id: string) => Promise<StripeEvent | null>;
+    /** The apps cannot do this. Call it before cleanUp(). */
+    remove: (ids: string[]) => Promise<void>;
+  };
   /** Deletes these users and every business they belong to. */
   cleanUp: (userIds: string[]) => Promise<void>;
 }
@@ -47,6 +54,12 @@ export function openTestDatabase(): TestDatabase {
       const id = randomUUID();
       await admin.$executeRaw`insert into auth.users (id) values (${id}::uuid)`;
       return id;
+    },
+    stripeEvents: {
+      find: (id) => owner.stripeEvent.findUnique({ where: { id } }),
+      async remove(ids) {
+        await owner.stripeEvent.deleteMany({ where: { id: { in: ids } } });
+      },
     },
     async cleanUp(userIds) {
       await owner.tenant.deleteMany({

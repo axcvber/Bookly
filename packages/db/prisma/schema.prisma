@@ -488,6 +488,53 @@ model Notification {
   @@schema("app")
 }
 
+enum StripeEventSource {
+  /// Customers pay businesses
+  connect
+  /// Businesses pay Bookly
+  billing
+
+  @@map("stripe_event_source")
+  @@schema("app")
+}
+
+enum StripeEventStatus {
+  pending
+  processing
+  processed
+  /// Nothing in Bookly depends on this type
+  ignored
+  failed
+
+  @@map("stripe_event_status")
+  @@schema("app")
+}
+
+/// What Stripe told us, each once. It belongs to no business, so it has only IDs:
+/// never names, emails or amounts.
+model StripeEvent {
+  /// Stripe's
+  id            String            @id
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  source        StripeEventSource
+  type          String
+  /// The connected account it is about
+  accountId     String?           @map("account_id")
+  /// What changed, such as a payment. Its current state is only at Stripe
+  objectId      String?           @map("object_id")
+  status        StripeEventStatus @default(pending)
+  attempts      Int               @default(0)
+  /// While it is being processed: when to try again if nobody finishes
+  nextAttemptAt DateTime          @map("next_attempt_at") @db.Timestamptz(6)
+  /// Why the last attempt failed. Never a text from outside
+  errorCode     String?           @map("error_code")
+  processedAt   DateTime?         @map("processed_at") @db.Timestamptz(6)
+
+  @@index([status, nextAttemptAt])
+  @@map("stripe_events")
+  @@schema("app")
+}
+
 /// A sample business that someone may try, with an account for each role. Only
 /// bookly_migrator can use it: it is about running Bookly, not data of a business.
 model Demo {

@@ -1,13 +1,16 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Prisma, PrismaClient } from './generated/client.js';
-import type { MemberRole } from './generated/enums.js';
+import type { MemberRole, StripeEventSource } from './generated/enums.js';
 
 /** What code inside `withTenant()` can use. RLS limits it to one tenant. */
 export type TenantTx = Omit<
   Prisma.TransactionClient,
   // These take plain strings, which invites SQL injection.
-  '$queryRawUnsafe' | '$executeRawUnsafe'
+  | '$queryRawUnsafe'
+  | '$executeRawUnsafe'
+  // Belongs to no tenant. It has its own functions below.
+  | 'stripeEvent'
 >;
 
 export interface DatabaseOptions {
@@ -39,6 +42,25 @@ export interface NotificationRef {
   tenantId: string;
 }
 
+export interface StripeEventRef {
+  /** Stripe's */
+  id: string;
+  source: StripeEventSource;
+  type: string;
+  accountId: string | null;
+  objectId: string | null;
+}
+
+export interface ClaimedStripeEvent extends StripeEventRef {
+  /** Which attempt this is. Finishing needs it. */
+  attempt: number;
+}
+
+export type StripeEventResult =
+  | { status: 'processed' | 'ignored'; processedAt: Date }
+  | { status: 'pending'; nextAttemptAt: Date; errorCode: string }
+  | { status: 'failed'; errorCode: string };
+
 export interface Database {
   /**
    * Runs `fn` in a transaction that sees and changes only this tenant's rows.
@@ -62,6 +84,24 @@ export interface Database {
 
   /** What has to be sent by now, of every business. The longest wait comes first. */
   findDueNotifications(now: Date, limit: number): Promise<NotificationRef[]>;
+
+  /**
+   * False if it is already known, unless it had failed: then it starts again.
+   * The event must come from a verified webhook.
+   */
+  saveStripeEvent(event: StripeEventRef, now: Date): Promise<boolean>;
+
+  /** Takes an event that is due, so that nobody else has it before `until`. */
+  claimStripeEvent(id: string, now: Date, until: Date): Promise<ClaimedStripeEvent | null>;
+
+  /** False if someone else took over in the meantime. */
+  finishStripeEvent(
+    claimed: Pick<ClaimedStripeEvent, 'id' | 'attempt'>,
+    result: StripeEventResult,
+  ): Promise<boolean>;
+
+  /** The IDs of what has to be processed by now. The longest wait comes first. */
+  findDueStripeEvents(now: Date, limit: number): Promise<string[]>;
 
   disconnect(): Promise<void>;
 }
@@ -147,6 +187,52 @@ export function databaseFrom(prisma: PrismaClient): Database {
       return prisma.$queryRaw<NotificationRef[]>`
         select notification_id as "notificationId", tenant_id as "tenantId"
         from app.find_due_notifications(${now.toISOString()}::timestamptz, ${limit}::int)`;
+    },
+
+    async saveStripeEvent({ id, source, type, accountId, objectId }, now) {
+      const at = now.toISOString();
+      const rows = await prisma.$queryRaw<unknown[]>`
+        insert into app.stripe_events as known
+          (id, source, type, account_id, object_id, next_attempt_at)
+        values (${id}, ${source}::app.stripe_event_source, ${type}, ${accountId}, ${objectId},
+          ${at}::timestamptz)
+        on conflict (id) do update
+          set status = 'pending', attempts = 0, next_attempt_at = excluded.next_attempt_at,
+            error_code = null
+          where known.status = 'failed'
+        returning known.id`;
+      return rows.length > 0;
+    },
+
+    async claimStripeEvent(id, now, until) {
+      // One statement: a second worker waits for the first, then no longer finds it due.
+      const [row] = await prisma.$queryRaw<ClaimedStripeEvent[]>`
+        update app.stripe_events
+        set status = 'processing', attempts = attempts + 1,
+          next_attempt_at = ${until.toISOString()}::timestamptz
+        where id = ${id} and status in ('pending', 'processing')
+          and next_attempt_at <= ${now.toISOString()}::timestamptz
+        returning id, source, type, account_id as "accountId", object_id as "objectId",
+          attempts as attempt`;
+      return row ?? null;
+    },
+
+    async finishStripeEvent({ id, attempt }, result) {
+      const { count } = await prisma.stripeEvent.updateMany({
+        where: { id, status: 'processing', attempts: attempt },
+        data: { errorCode: null, ...result },
+      });
+      return count > 0;
+    },
+
+    async findDueStripeEvents(now, limit) {
+      const rows = await prisma.stripeEvent.findMany({
+        where: { status: { in: ['pending', 'processing'] }, nextAttemptAt: { lte: now } },
+        orderBy: { nextAttemptAt: 'asc' },
+        take: limit,
+        select: { id: true },
+      });
+      return rows.map(({ id }) => id);
     },
 
     disconnect: () => prisma.$disconnect(),

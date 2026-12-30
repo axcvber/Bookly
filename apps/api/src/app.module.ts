@@ -25,6 +25,7 @@ import { NotificationsModule } from './notifications/notifications.module.js';
 import { SchedulesModule } from './schedules/schedules.module.js';
 import { ServicesModule } from './services/services.module.js';
 import { StaffModule } from './staff/staff.module.js';
+import { StripeModule } from './stripe/stripe.module.js';
 
 const validationPipe = new StandardSchemaValidationPipe({
   exceptionFactory: (issues) =>
@@ -57,6 +58,7 @@ const validationPipe = new StandardSchemaValidationPipe({
     NotificationsModule,
     BookingModule,
     ManageModule,
+    StripeModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: ErrorsFilter },

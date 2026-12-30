@@ -41,7 +41,8 @@ export type DomainErrorCode =
   | 'OVERLAPS_APPOINTMENTS'
   | 'TOO_MANY_BOOKINGS'
   | 'ONLINE_BOOKING_OFF'
-  | 'SETUP_INCOMPLETE';
+  | 'SETUP_INCOMPLETE'
+  | 'WEBHOOK_NOT_VALID';
 
 /** A rule was broken. The message is safe to show to the user. */
 export class DomainError extends Error {

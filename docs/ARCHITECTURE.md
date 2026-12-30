@@ -254,7 +254,14 @@ Prices are stored as integer minor units with a currency. The price and deposit 
 
 ### Webhooks
 
-Verify the signature, insert the event ID into `stripe_events` with a unique key, enqueue a job and return 200. Handlers must tolerate duplicate and out-of-order events, so they fetch the current object from Stripe before changing state.
+Stripe sends events to `POST /webhooks/stripe/connect` (appointment payments) and `POST /webhooks/stripe/billing` (subscriptions), each with its own secret. They are "thin" events: they say what changed, not how, so no customer data arrives this way.
+
+1. The API checks the signature on the raw body, inserts the event ID into `stripe_events` with a unique key, adds a job and returns 200. If the database is down, it returns an error and Stripe sends the event again.
+2. The job only makes it faster. The worker also looks every minute for events that are due, so nothing is lost when Redis is down.
+3. The worker claims the event and runs the handler for its source and type. Without a handler, the event is `ignored`.
+4. An event that fails is tried again after 1, 5, 30, 120 and 360 minutes. Then it is `failed` and an error is logged. **Resend** in the Stripe dashboard starts it again.
+
+Handlers must tolerate duplicate and out-of-order events, so they fetch the current object from Stripe before changing state. They must also be safe to repeat: after a crash between the work and the note that it is done, a handler runs again.
 
 ### Refunds
 
@@ -405,7 +412,7 @@ All tables have `id`, `created_at` and, except where noted, `tenant_id`.
 | `payments` | appointment_id, stripe_payment_intent_id, amount_minor, status |
 | `refunds` | payment_id, stripe_refund_id, amount_minor, reason, status |
 | `subscriptions` | stripe_customer_id, stripe_subscription_id, plan, status, current_period_end |
-| `stripe_events` (no `tenant_id`) | stripe_event_id (unique), source, type, processed_at, error |
+| `stripe_events` (no `tenant_id`) | id (Stripe's), source (connect or billing), type, account_id, object_id, status, attempts, next_attempt_at, error_code, processed_at |
 | `notifications` | appointment_id, invitation_id or time_off_id, type, channel, membership_id (empty for the customer), offset_min, starts_at, send_at, status, attempts, error_code, sent_at |
 | `assistant_sessions`, `assistant_messages` | kind (booking, setup, insights), user_id or verified_customer_id, role, content, tokens, cost |
 | `pending_actions` | session_id, type, payload, expires_at, executed_at |
@@ -462,7 +469,7 @@ The visual design is in `docs/design/`. Pages without a mock are built from the 
 - The visitor's address is the last entry of `X-Forwarded-For`, which our proxy adds. Earlier ones can be made up. If it is private, we do not see the real one: limits per visitor are skipped, with a warning in the log.
 - The counters are in Redis, with keyed hashes instead of addresses and emails. When Redis is down, nothing is limited and an error is logged, so that people can still book.
 - There is no bot check. Someone with many addresses can get around the limits per visitor. Cloudflare Turnstile can be added if that happens.
-- Public responses never include customer data or reasons for busy times. The public API routes are under `/public/businesses/:slug` and, for whoever has the link of an appointment, `/public/appointments/:token`. Like the rest of the API, they are not reachable from the internet: browsers only talk to the web app.
+- Public responses never include customer data or reasons for busy times. The public API routes are under `/public/businesses/:slug` and, for whoever has the link of an appointment, `/public/appointments/:token`. Like the rest of the API, except for Stripe's webhooks, they are not reachable from the internet: browsers only talk to the web app.
 - Owners and admins can export everything about one customer as a JSON file. It says whether the customer, the business or the system did something, but not which person of the team.
 - They can also erase a customer. The name becomes "Erased customer", and the email, phone and notes are deleted, which a check in the database keeps that way. The appointments stay with their price, for the calendar and the records of the business. Their manage links stop working and emails that wait are not sent.
 - Erasing is refused while an appointment is held or not over, and for up to 5 minutes while the email about a cancellation waits. It locks the business row, which every booking shares, so nobody can book for someone who is being erased.
@@ -479,13 +486,14 @@ The visual design is in `docs/design/`. Pages without a mock are built from the 
 - An invitation works once, for 7 days, and only for the email address it was sent to.
 - One person and one business can each send 20 invitations a day. Anyone can sign up and choose a business name, so without a limit they could send spam in our name.
 - The database and the Dokploy panel are not open to the public internet. Of Supabase, only `/auth/v1/authorize` and `/auth/v1/callback` are public, for signing in with Google, and `/realtime/v1/websocket`, for live updates.
+- Of our API, only the two addresses for Stripe's webhooks are public. They have no rate limit: an event without Stripe's signature, or signed more than five minutes ago, is refused before anything is stored. `stripe_events` has only IDs, never names, emails or amounts.
 - A Content Security Policy with a nonce per request: only our own scripts run. So every page is rendered per request.
 
 ## 14. Deployment
 
 - One VPS with 8 GB RAM running Dokploy, shared with another app: Supabase, Redis, `web`, `api` and `worker`. Every container has a memory limit, and at least 2 GB stay free. Images are built on GitHub, not on the server.
 - Supabase runs without Storage. Studio only runs locally. No other service waits for Realtime: without it, calendars only load again when someone returns to them.
-- One Compose app (`infra/dokploy/`). Supabase's gateway, Studio, Edge Runtime and imgproxy are left out; a small Caddy puts Supabase Auth under `/auth/v1` and Realtime under `/realtime/v1`.
+- One Compose app (`infra/dokploy/`). Supabase's gateway, Studio, Edge Runtime and imgproxy are left out; a small Caddy puts Supabase Auth under `/auth/v1` and Realtime under `/realtime/v1`, and lets Stripe's webhooks through to the API.
 - GitHub Actions runs checks, builds images, pushes them to GHCR and triggers Dokploy.
 - Migrations run as a separate one-off container before the new versions start. If one fails, the site is down until it is fixed or `IMAGE_TAG` goes back; this is accepted for v1. They must work with the previous app version, so a rollback is safe.
 - No backups in v1: if the server is lost, so is the database. Files are safe, because they are in R2.

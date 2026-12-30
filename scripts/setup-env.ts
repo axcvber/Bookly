@@ -65,6 +65,11 @@ const realtimeValues: Record<string, string> = { REALTIME_JWT_SECRET: hex(32) };
 const sharedValues = { ...storageValues, ...realtimeValues };
 // Only in the .env of the apps.
 const appValues: Record<string, string> = { BOOKING_LINK_SECRET: hex(32) };
+// Stripe creates the real ones. These let the tests sign events themselves.
+const stripeValues: Record<string, string> = {
+  STRIPE_CONNECT_WEBHOOK_SECRET: `whsec_${hex(32)}`,
+  STRIPE_BILLING_WEBHOOK_SECRET: `whsec_${hex(32)}`,
+};
 const publishableKey = opaqueKey('sb_publishable_');
 // Single quotes stop Docker Compose from interpreting the JSON.
 const jwtKeys = `'${JSON.stringify([privateJwk, legacyJwk])}'`;
@@ -94,8 +99,8 @@ if (process.argv.includes('--production')) {
     console.error(`${target} already exists. Nothing was changed.`);
     process.exit(1);
   }
-  // Cloudflare creates the keys for R2.
-  for (const name of Object.keys(storageValues)) optional.add(name);
+  // Cloudflare creates the keys for R2, and Stripe its own.
+  for (const name of Object.keys({ ...storageValues, ...stripeValues })) optional.add(name);
   const content = fill(`${target}.example`, {
     POSTGRES_PASSWORD: hex(16),
     BOOKLY_APP_PASSWORD: appPassword,
@@ -151,7 +156,8 @@ function addMissing(): void {
     }
 
     const lines = missing.map(({ name, value }) => {
-      const filled = migratorValues[name] ?? sharedValues[name] ?? appValues[name] ?? value;
+      const generated = { ...migratorValues, ...sharedValues, ...appValues, ...stripeValues };
+      const filled = generated[name] ?? value;
       if (filled === '' && !optional.has(name)) {
         throw new Error(`${name} is missing in ${target} and has to match other secrets there.`);
       }
@@ -170,6 +176,7 @@ const app = fill(`${targets.app}.example`, {
   SUPABASE_PUBLISHABLE_KEY: publishableKey,
   ...sharedValues,
   ...appValues,
+  ...stripeValues,
 });
 const services = fill(`${targets.services}.example`, {
   POSTGRES_PASSWORD: hex(16),

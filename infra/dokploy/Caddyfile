@@ -13,7 +13,7 @@
 	}
 }
 
-# For the internet: only what signing in with Google and live updates need. The
+# For the internet: only what signing in with Google, live updates and Stripe need. The
 # addresses are fixed here, because a path such as /auth/v1/callback%2f..%2fadmin gets past the
 # rules of Traefik.
 :8001 {
@@ -31,6 +31,15 @@
 		reverse_proxy {$REALTIME_HOST:bookly-realtime:4000} {
 			header_up Host realtime-dev.bookly
 		}
+	}
+	# The API checks Stripe's signature. Nothing else of it is open.
+	handle /webhooks/stripe/connect {
+		rewrite /webhooks/stripe/connect
+		reverse_proxy {$API_HOST:bookly-api:3001}
+	}
+	handle /webhooks/stripe/billing {
+		rewrite /webhooks/stripe/billing
+		reverse_proxy {$API_HOST:bookly-api:3001}
 	}
 	handle {
 		respond 404

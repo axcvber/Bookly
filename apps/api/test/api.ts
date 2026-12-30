@@ -33,7 +33,7 @@ export async function startApi({
   logger,
 }: { docs?: boolean; controllers?: Type[]; logger?: LoggerService } = {}) {
   const module = await Test.createTestingModule({ imports: [AppModule], controllers }).compile();
-  const app = module.createNestApplication<INestApplication<App>>();
+  const app = module.createNestApplication<INestApplication<App>>({ rawBody: true });
   if (logger) app.useLogger(logger);
   useRequestLog(app);
   if (docs) serveOpenApiDocs(app);

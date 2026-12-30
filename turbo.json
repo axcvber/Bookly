@@ -81,6 +81,8 @@
         "BOOKING_LINK_SECRET",
         "REALTIME_JWT_SECRET",
         "REALTIME_URL",
+        "STRIPE_CONNECT_WEBHOOK_SECRET",
+        "STRIPE_BILLING_WEBHOOK_SECRET",
         "API_PORT",
         "API_DOCS",
         "JWT_KEYS"

@@ -15,6 +15,8 @@ const valid = {
   FILES_URL: 'http://localhost:8000/files',
   BOOKING_LINK_SECRET: 'x'.repeat(32),
   REALTIME_JWT_SECRET: 'x'.repeat(32),
+  STRIPE_CONNECT_WEBHOOK_SECRET: `whsec_${'x'.repeat(32)}`,
+  STRIPE_BILLING_WEBHOOK_SECRET: `whsec_${'y'.repeat(32)}`,
 };
 
 describe('validateEnv', () => {
@@ -24,6 +26,13 @@ describe('validateEnv', () => {
 
   it.each(Object.keys(valid))('rejects a missing %s', (name) => {
     expect(() => validateEnv({ ...valid, [name]: undefined })).toThrow(`${name}: is missing`);
+  });
+
+  it('refuses an API key of Stripe as the secret of a webhook, without quoting it', () => {
+    const key = `sk_test_${'x'.repeat(32)}`;
+    const validate = () => validateEnv({ ...valid, STRIPE_BILLING_WEBHOOK_SECRET: key });
+    expect(validate).toThrow('STRIPE_BILLING_WEBHOOK_SECRET: must start with whsec_');
+    expect(validate).not.toThrow(key);
   });
 
   it('refuses to run as a privileged database user', () => {

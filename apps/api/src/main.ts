@@ -8,7 +8,7 @@ import { serveOpenApiDocs } from './openapi/openapi.js';
 
 async function bootstrap() {
   const logger = new AppLogger({ json: process.env['NODE_ENV'] === 'production' });
-  const app = await NestFactory.create(AppModule, { logger });
+  const app = await NestFactory.create(AppModule, { logger, rawBody: true });
   useRequestLog(app);
   app.enableShutdownHooks();
   const config = app.get<ConfigService<Env, true>>(ConfigService);

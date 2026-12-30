@@ -6,6 +6,7 @@ import { validateEnv } from './env.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { QueuesModule } from './queues/queues.module.js';
 import { RedisModule } from './redis/redis.module.js';
+import { StripeModule } from './stripe/stripe.module.js';
 
 @Module({
   imports: [
@@ -15,6 +16,7 @@ import { RedisModule } from './redis/redis.module.js';
     QueuesModule,
     AppointmentsModule,
     NotificationsModule,
+    StripeModule,
   ],
 })
 export class AppModule {}

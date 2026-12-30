@@ -205,6 +205,9 @@ importers:
       '@bookly/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@nestjs/bullmq':
+        specifier: 12.1.0
+        version: 12.1.0(@nestjs/common@12.7.4(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.7.4)(bullmq@6.9.2(ioredis@6.2.0(supports-color@7.2.0))(pg@8.23.1))
       '@nestjs/common':
         specifier: 12.7.4
         version: 12.7.4(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0)
@@ -220,6 +223,9 @@ importers:
       '@nestjs/swagger':
         specifier: 12.2.0
         version: 12.2.0(@nestjs/common@12.7.4(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.7.4)(reflect-metadata@0.2.2)(typescript@6.0.3)
+      bullmq:
+        specifier: 6.9.2
+        version: 6.9.2(ioredis@6.2.0(supports-color@7.2.0))(pg@8.23.1)
       ioredis:
         specifier: 6.2.0
         version: 6.2.0(supports-color@7.2.0)
@@ -232,6 +238,9 @@ importers:
       rxjs:
         specifier: 7.8.2
         version: 7.8.2
+      stripe:
+        specifier: 23.4.0
+        version: 23.4.0(@types/node@24.19.5)
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -4799,6 +4808,15 @@ packages:
   strip-bom@3.0.0:
     resolution: {integrity: sha512-vavAMRXOgBVNF6nyEEmL3DBK19iRpDcoIwW+swQ+CbGiu7lju6t+JklA1MHweoWtadgt4ISVUsXLyDq34ddcwA==}
     engines: {node: '>=4'}
+
+  stripe@23.4.0:
+    resolution: {integrity: sha512-9TCSxe0M1pQheiq1CwF0at7AOLZn3FWQma5KOk3k239jNZRMbknTsMeNPQO2xCxXEzDAoYn9LNznScfroZq91A==}
+    engines: {node: '>=20'}
+    peerDependencies:
+      '@types/node': '>=20'
+    peerDependenciesMeta:
+      '@types/node':
+        optional: true
 
   strtok3@10.10.1:
     resolution: {integrity: sha512-uuXU2KlNtsS0DzVX2XrWkinJexA8aKUORvf4h1sbejC8YB572RgXo5iwo3hK/io/dEp77eR2101wHZF3Tm2z9A==}
@@ -9412,6 +9430,10 @@ snapshots:
       ansi-regex: 6.6.0
 
   strip-bom@3.0.0: {}
+
+  stripe@23.4.0(@types/node@24.19.5):
+    optionalDependencies:
+      '@types/node': 24.19.5
 
   strtok3@10.10.1:
     dependencies:

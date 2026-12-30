@@ -9,8 +9,11 @@ export {
   type Database,
   type DatabaseOptions,
   type AppointmentRef,
+  type ClaimedStripeEvent,
   type InvitationRef,
   type NotificationRef,
+  type StripeEventRef,
+  type StripeEventResult,
   type TenantTx,
   type UserMembership,
 } from './database.js';
@@ -20,4 +23,5 @@ export type {
   AppointmentStatus,
   MemberRole,
   NotificationType,
+  StripeEventSource,
 } from './generated/enums.js';

@@ -12,6 +12,8 @@ const publicRoutes = [
   'GET /public/appointments/{token}/availability',
   'POST /public/appointments/{token}/cancel',
   'POST /public/appointments/{token}/move',
+  'POST /webhooks/stripe/connect',
+  'POST /webhooks/stripe/billing',
 ];
 
 /** Changes something without needing a body. */
@@ -31,6 +33,9 @@ const withoutBody = [
   'POST /businesses/{tenantId}/time-off/{timeOffId}/approve',
   'POST /businesses/{tenantId}/time-off/{timeOffId}/decline',
   'POST /public/appointments/{token}/cancel',
+  // They have one, but it is only read after its signature was checked.
+  'POST /webhooks/stripe/billing',
+  'POST /webhooks/stripe/connect',
 ];
 
 interface Operation {
@@ -140,6 +145,8 @@ describe('every route', () => {
       'POST /public/appointments/{token}/move',
       'POST /public/auth-attempts',
       'POST /public/businesses/{slug}/appointments',
+      'POST /webhooks/stripe/billing',
+      'POST /webhooks/stripe/connect',
       'PUT /businesses/{tenantId}/customers/{customerId}/notes',
       'PUT /businesses/{tenantId}/images/{kind}',
       'PUT /businesses/{tenantId}/policies',

@@ -17,6 +17,7 @@ export * from './api/schedules.js';
 export * from './api/services.js';
 export * from './api/staff.js';
 export * from './dates.js';
+export * from './jobs.js';
 export * from './logging.js';
 export * from './money.js';
 export * from './policy-text.js';

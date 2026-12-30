@@ -41,4 +41,5 @@ export * from './service-categories.js';
 export * from './services.js';
 export { slugify } from './slug.js';
 export * from './staff.js';
+export { claimStripeEvent, finishStripeEvent, type StripeEventOutcome } from './stripe-events.js';
 export * from './time-off.js';

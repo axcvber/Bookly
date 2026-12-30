@@ -10,8 +10,8 @@ One Compose app with everything Bookly needs. After CI passes on `main`, `.githu
 4. **Resend.** Create a key that may only send, for `bookly.axlisovsky.dev`. Leave click tracking off: it rewrites our links. Sign-in emails come from `EMAIL_FROM`, all others from `NOTIFICATIONS_FROM`, by default `bookings@bookly.axlisovsky.dev`. Both need this domain.
 5. **Images.** Set up Cloudflare R2, see below.
 6. **Dokploy.** Create a Compose app from this repository, branch `main`, compose path `infra/dokploy/docker-compose.yml`.
-7. **Environment.** Run `pnpm env:production` and copy the file with `pbcopy < infra/dokploy/.env`. Paste it into the Environment tab and fill in the Resend, Google and R2 values there. Keep the file in a password manager, then delete it.
-8. **Domains.** Add four, all with the host `bookly.axlisovsky.dev`, HTTPS and Let's Encrypt:
+7. **Environment.** Run `pnpm env:production` and copy the file with `pbcopy < infra/dokploy/.env`. Paste it into the Environment tab and fill in the Resend, Google, Stripe and R2 values there. Keep the file in a password manager, then delete it.
+8. **Domains.** Add five, all with the host `bookly.axlisovsky.dev`, HTTPS and Let's Encrypt:
 
    | Service             | Path                     | Port |
    | ------------------- | ------------------------ | ---- |
@@ -19,8 +19,9 @@ One Compose app with everything Bookly needs. After CI passes on `main`, `.githu
    | `bookly-auth-proxy` | `/auth/v1/authorize`     | 8001 |
    | `bookly-auth-proxy` | `/auth/v1/callback`      | 8001 |
    | `bookly-auth-proxy` | `/realtime/v1/websocket` | 8001 |
+   | `bookly-auth-proxy` | `/webhooks/stripe`       | 8001 |
 
-   Never use port 8000 here: it opens all of Supabase Auth. Port 8001 only knows these three addresses, for signing in with Google and for live updates.
+   Never use port 8000 here: it opens all of Supabase Auth. Port 8001 only knows the addresses for signing in with Google, for live updates and for Stripe's two webhooks.
 
 9. **Deploy** once by hand.
 10. **Automatic deployments.** Add these secrets to the repository on GitHub: `DOKPLOY_DEPLOY_URL` (the webhook address of this app), `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` (the service token that passes Cloudflare Access).
@@ -94,12 +95,40 @@ Supabase Realtime tells open calendars that something changed. An environment fr
    REALTIME_DB_ENC_KEY=<openssl rand -hex 8>
    ```
 
-2. Add the fourth domain of the table above.
+2. Add the domain `/realtime/v1/websocket` of the table above.
 3. Check with `free -m` that at least 2.5 GB are available: Realtime may use up to 512 MB.
 
 After the deployment, `bookly-realtime-access` has to end with code 0. Without it nobody may listen. If live updates do not work, everything else still does. To try again, deploy again.
 
 These three secrets can be changed at any time.
+
+## Stripe
+
+Bookly only uses Stripe's test mode, a sandbox. Never use a key with `live` in it. An environment from before step 5.1 needs this before the next deployment, or Docker Compose refuses to start:
+
+1. Sign up at https://dashboard.stripe.com/register. For testing, the account does not have to be activated.
+2. In the account picker, choose **Switch to sandbox → Create sandbox** and name it `Bookly`. Everything below happens in it.
+3. Open https://dashboard.stripe.com/webhooks and create two event destinations:
+
+   |                | Billing                                                    | Connect                                                 |
+   | -------------- | ---------------------------------------------------------- | ------------------------------------------------------- |
+   | Events from    | Your account                                               | Connected accounts                                      |
+   | Payload format | **Thin**                                                   | **Thin**                                                |
+   | Events         | `v1.customer.subscription.created`, `.updated`, `.deleted` | `v1.account.updated`                                    |
+   | Endpoint URL   | `https://bookly.axlisovsky.dev/webhooks/stripe/billing`    | `https://bookly.axlisovsky.dev/webhooks/stripe/connect` |
+
+4. Each one shows a signing secret under **Reveal secret**. Add both to the Environment tab, and do not mix them up:
+
+   ```sh
+   STRIPE_BILLING_WEBHOOK_SECRET=whsec_...
+   STRIPE_CONNECT_WEBHOOK_SECRET=whsec_...
+   ```
+
+5. Add the domain `/webhooks/stripe` of the table above.
+
+To check it, create a test subscription in the sandbox. Stripe shows the answer to each delivery, which has to be 200, and the log of `bookly-worker` says what became of the event. If all answers are 400, the log of `bookly-api` says why: usually the two secrets are swapped, or the payload format is not _Thin_.
+
+In a sandbox, Stripe repeats a failed delivery only three times within a few hours. After that, use **Resend**.
 
 ## Links to manage a booking
 

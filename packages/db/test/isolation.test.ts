@@ -48,8 +48,9 @@ const holiday = (tenantId: string) => ({
 });
 
 const customer = (tenantId: string) => ({ tenantId, name: 'Freja', email });
-const nine = new Date('2026-12-28T09:00:00Z');
-const ten = new Date('2026-12-28T10:00:00Z');
+// Far away: a worker on the same database completes appointments that are over.
+const nine = new Date('2098-12-28T09:00:00Z');
+const ten = new Date('2098-12-28T10:00:00Z');
 const appointment = (
   tenantId: string,
   ids: { staffId: string; serviceId: string; customerId: string } = {

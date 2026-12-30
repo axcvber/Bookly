@@ -131,3 +131,23 @@ it('is unavailable when Stripe cannot be reached or answers something else', asy
   const odd = stripe(200, { id: 'acct_1', configuration: { merchant: 'odd' } }).payments;
   await expect(odd.fetchAccount('acct_1')).rejects.toMatchObject({ kind: 'unavailable' });
 });
+
+it('waits long enough for a new account, which takes Stripe about five seconds', async () => {
+  vi.useFakeTimers();
+  try {
+    const request = vi.fn<typeof fetch>(
+      (_, init) =>
+        new Promise((resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+          setTimeout(() => resolve(new Response(JSON.stringify(account()))), 6000);
+        }),
+    );
+    const input = { businessName: 'Atelier Nord', email: 'owner@bookly.test', country: 'DK' };
+    const created = createPayments({ secretKey, request }).createAccount(input, 'the-key');
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(await created).toMatchObject({ id: 'acct_1' });
+    expect(request).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.useRealTimers();
+  }
+});

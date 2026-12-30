@@ -125,7 +125,9 @@ export function createPayments({ secretKey, request }: PaymentsOptions): Payment
                 merchant: { capabilities: { card_payments: { requested: true } } },
               },
             },
-            { idempotencyKey },
+            // Takes Stripe about five seconds, so once, but with more time. If it is still too
+            // slow, the next click gets the same account.
+            { idempotencyKey, timeout: 8000, maxNetworkRetries: 0 },
           ),
         ),
       ),

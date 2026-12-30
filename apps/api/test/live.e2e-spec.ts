@@ -108,10 +108,17 @@ it('tells a member that the calendar changed, and nothing else', async () => {
   const connection = await connect(pass.token);
   expect(await connection?.join(pass.channel)).toBe('ok');
 
-  const startsAt = new Date('2099-12-28T10:00:00Z');
-  const endsAt = new Date('2099-12-28T10:45:00Z');
-  await addTestAppointment(api.db, { tenantId: mine, staffId, startsAt, endsAt });
-  const signal = await connection?.next(isSignal);
+  // After a quiet time Realtime says "ok" a moment before it really listens, and a signal
+  // in between is lost. So there are more changes until one arrives.
+  let hasArrived = false;
+  const arrived = connection?.next(isSignal).finally(() => (hasArrived = true));
+  for (let day = 1; !hasArrived && day <= 9; day++) {
+    const startsAt = new Date(Date.UTC(2099, 11, day, 10));
+    const endsAt = new Date(Date.UTC(2099, 11, day, 10, 45));
+    await addTestAppointment(api.db, { tenantId: mine, staffId, startsAt, endsAt });
+    await Promise.race([arrived, new Promise((resolve) => setTimeout(resolve, 1000))]);
+  }
+  const signal = await arrived;
   expect(signal?.payload.event).toBe('changed');
   expect(Object.keys(signal?.payload.payload ?? {})).toEqual(['id']);
 });

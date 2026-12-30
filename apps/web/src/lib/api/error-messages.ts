@@ -52,7 +52,8 @@ const messages: Record<string, string> = {
   SETUP_INCOMPLETE:
     'Nobody could book anything yet. Add a service, and someone with working hours who offers it.',
   COUNTRY_MISSING: 'Choose the country of your business in the general settings first.',
-  COUNTRY_FIXED: 'Your Stripe account belongs to this country, so it cannot change any more.',
+  COUNTRY_FIXED:
+    'Your Stripe account belongs to this country. To change it, disconnect the account under Payments first.',
   PAYMENTS_SET_UP: 'There is nothing left to do. Stripe has everything it needs.',
   STRIPE_REFUSED:
     'Stripe cannot open an account for this business. It may not support card payments in your country.',

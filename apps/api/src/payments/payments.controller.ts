@@ -4,7 +4,7 @@ import {
   type OnboardingLinkResponse,
   type PaymentAccountResponse,
 } from '@bookly/shared';
-import { Controller, Get, Param, Post } from '@nestjs/common';
+import { Controller, Delete, Get, Param, Post } from '@nestjs/common';
 import { CurrentUser, type AuthenticatedUser } from '../auth/current-user.js';
 import { Endpoint } from '../openapi/endpoint.decorator.js';
 import { PaymentsService } from './payments.service.js';
@@ -47,5 +47,18 @@ export class PaymentsController {
   })
   check(@Param('tenantId') tenantId: string): Promise<PaymentAccountResponse> {
     return this.payments.check(tenantId);
+  }
+
+  @Delete()
+  @Endpoint({
+    summary: 'Disconnect the Stripe account, to connect another one. At Stripe it stays',
+    roles: ['owner'],
+    response: paymentAccountResponseSchema,
+  })
+  disconnect(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('tenantId') tenantId: string,
+  ): Promise<PaymentAccountResponse> {
+    return this.payments.disconnect({ tenantId, userId: user.id });
   }
 }

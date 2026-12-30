@@ -302,6 +302,7 @@ const access: Record<
   // The owner may, and is then told that the country is missing.
   'POST /payments/onboarding': { owner: 409, admin: 403, staff: 403 },
   'POST /payments/check': { owner: 200, admin: 403, staff: 403 },
+  'DELETE /payments': { owner: 200, admin: 403, staff: 403 },
   'GET /policies': { owner: 200, admin: 200, staff: 403 },
   'PUT /policies': {
     ...{ owner: 200, admin: 200, staff: 403 },

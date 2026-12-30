@@ -128,6 +128,28 @@ it('makes a new account when the old one was closed', async () => {
   expect(await business.get()).toMatchObject({ status: 'incomplete' });
 });
 
+it('disconnects a wrong account, so that the country can change and a new one is made', async () => {
+  const business = await newBusiness();
+  const disconnect = () =>
+    api.call('delete', `/businesses/${business.id}/payments`, business.owner.token);
+  const accountIds = () =>
+    payments.createOnboardingLink.mock.calls.map(([{ accountId }]) => accountId);
+  await business.connect();
+  const none = { status: 'none', needsAction: false, hasCountry: true };
+  // Twice, as with an impatient click.
+  for (let time = 0; time < 2; time++) {
+    const response = await disconnect();
+    expect([response.status, response.body]).toEqual([200, none]);
+  }
+  expect((await business.setCountry('NO')).status).toBe(200);
+  await business.connect();
+  // Also with exactly the same details: the last one was wrong for some reason.
+  await disconnect();
+  await business.connect();
+  expect(new Set(accountIds()).size).toBe(3);
+  expect(await business.get()).toMatchObject({ status: 'incomplete' });
+});
+
 it.each([
   ['unavailable', 503, 'STRIPE_NOT_AVAILABLE'],
   ['no_access', 503, 'STRIPE_NOT_AVAILABLE'],

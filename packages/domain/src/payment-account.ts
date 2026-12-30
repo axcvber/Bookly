@@ -7,6 +7,8 @@ import type { Actor } from './members.js';
 // The account of a business at Stripe, which its customers pay into. Whoever calls these
 // functions talks to Stripe, before or after them, never in a transaction.
 
+const CONNECTED = 'payments.connected';
+
 /** What Stripe says about an account. */
 export interface StripeAccountState {
   id: string;
@@ -25,6 +27,8 @@ export interface PaymentAccount {
   accountId: string | null;
   businessName: string;
   country: string | null;
+  /** How many were connected so far. Tells a second account from a repeated request. */
+  connections: number;
 }
 
 /** Whether customers can pay online. Only then may a service ask for it. */
@@ -64,9 +68,10 @@ function toColumns(state: StripeAccountState, askedAt: Date) {
 }
 
 export async function getPaymentAccount(db: Database, tenantId: string): Promise<PaymentAccount> {
-  const tenant = await db.withTenant(tenantId, (tx) =>
-    tx.tenant.findUnique({ where: { id: tenantId } }),
-  );
+  const { tenant, connections } = await db.withTenant(tenantId, async (tx) => ({
+    tenant: await tx.tenant.findUnique({ where: { id: tenantId } }),
+    connections: await tx.auditLogEntry.count({ where: { tenantId, action: CONNECTED } }),
+  }));
   if (!tenant) throw new DomainError('BUSINESS_NOT_FOUND', 'This business does not exist.');
   return {
     status: tenant.stripeAccountStatus ?? 'none',
@@ -74,6 +79,7 @@ export async function getPaymentAccount(db: Database, tenantId: string): Promise
     accountId: tenant.stripeAccountId,
     businessName: tenant.name,
     country: tenant.country,
+    connections,
   };
 }
 
@@ -98,8 +104,37 @@ export async function connectPaymentAccount(
     if (count === 0) return;
     await tx.auditLogEntry.create({
       data: {
-        ...{ tenantId, actor: `user:${userId}`, action: 'payments.connected' },
+        ...{ tenantId, actor: `user:${userId}`, action: CONNECTED },
         ...{ target: `tenant:${tenantId}`, data: { accountId: state.id } },
+      },
+    });
+  });
+  return getPaymentAccount(db, tenantId);
+}
+
+/**
+ * Forgets the account, so that the business can connect another one, for example in the
+ * right country. At Stripe it stays, because it belongs to the business. Safe to repeat.
+ */
+export async function disconnectPaymentAccount(
+  db: Database,
+  { tenantId, userId }: Actor,
+): Promise<PaymentAccount> {
+  await db.withTenant(tenantId, async (tx) => {
+    await lockBusiness(tx, tenantId);
+    const tenant = await tx.tenant.findUnique({ where: { id: tenantId } });
+    if (!tenant?.stripeAccountId) return;
+    await tx.tenant.update({
+      where: { id: tenantId },
+      data: {
+        ...{ stripeAccountId: null, stripeAccountStatus: null },
+        ...{ stripeNeedsAction: false, stripeCheckedAt: null },
+      },
+    });
+    await tx.auditLogEntry.create({
+      data: {
+        ...{ tenantId, actor: `user:${userId}`, action: 'payments.disconnected' },
+        ...{ target: `tenant:${tenantId}`, data: { accountId: tenant.stripeAccountId } },
       },
     });
   });

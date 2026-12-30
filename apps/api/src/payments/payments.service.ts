@@ -3,6 +3,7 @@ import type { Database } from '@bookly/db';
 import {
   canConnect,
   connectPaymentAccount,
+  disconnectPaymentAccount,
   DomainError,
   getPaymentAccount,
   savePaymentAccountState,
@@ -66,18 +67,23 @@ export class PaymentsService {
     return this.get(tenantId);
   }
 
+  async disconnect(actor: Actor): Promise<PaymentAccountResponse> {
+    return toPaymentAccountResponse(await disconnectPaymentAccount(this.db, actor));
+  }
+
   private async connect(
     actor: Actor,
     email: string,
     before: PaymentAccount,
   ): Promise<PaymentAccount> {
-    const { country, businessName, accountId } = before;
+    const { country, businessName, connections } = before;
     if (!country) {
       throw new DomainError('COUNTRY_MISSING', 'Choose the country of the business first.');
     }
     const input = { businessName, email, country };
-    // The same for a repeated request, so that a crash or two clicks make one account.
-    const parts = JSON.stringify([actor.tenantId, accountId, input]);
+    // The same for a repeated request, so that a crash or two clicks make one account, but
+    // another one after the last was closed or disconnected.
+    const parts = JSON.stringify([actor.tenantId, connections, input]);
     const key = `account-${createHash('sha256').update(parts).digest('hex')}`;
     const askedAt = new Date();
     const state = await this.ask(() => this.payments.createAccount(input, key));

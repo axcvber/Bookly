@@ -246,6 +246,7 @@ Bookly uses Stripe for two separate things. They have separate webhook endpoints
 - The business has the normal Stripe Dashboard and pays Stripe's fees itself. Stripe carries losses that a business cannot pay. Bookly takes no share of payments. These rules and the country cannot change for an account later, so the country in the profile is fixed while one is connected.
 - Coming back from the form does not mean that it is complete. The status is what Stripe says: after the form the API asks, and later changes arrive as webhooks. An answer that is older than the saved one is dropped.
 - The status is `incomplete`, `in_review`, `ready`, `refused` or `closed`. Only with `ready` can customers pay. A closed account can be replaced by a new one.
+- An owner can disconnect the account, for example because of a wrong country. Bookly then forgets it, but it stays at Stripe, because it belongs to the business. It cannot be connected again.
 
 ### Appointment payment flow
 

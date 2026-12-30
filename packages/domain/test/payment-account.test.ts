@@ -3,6 +3,7 @@ import { openTestDatabase } from '@bookly/db/testing';
 import { afterAll, describe, expect, it } from 'vitest';
 import {
   connectPaymentAccount,
+  disconnectPaymentAccount,
   createBusiness,
   getPaymentAccount,
   getProfile,
@@ -53,7 +54,7 @@ it('starts without an account', async () => {
   const { get } = await newBusiness();
   expect(await get()).toEqual({
     ...{ status: 'none', needsAction: false, accountId: null },
-    ...{ businessName: 'Atelier Nord', country: 'DK' },
+    ...{ businessName: 'Atelier Nord', country: 'DK', connections: 0 },
   });
 });
 
@@ -113,6 +114,20 @@ it('replaces only an account that is closed, and then ignores the old one', asyn
   const late = state({ id: old.accountId ?? '', ...active });
   await savePaymentAccountState(db, tenantId, late, after(30));
   expect(await get()).toMatchObject({ status: 'incomplete', accountId: account.id });
+});
+
+it('forgets an account that was disconnected, whatever Stripe still says about it', async () => {
+  const { actor, connect, get, tenantId } = await newBusiness();
+  const account = state(active);
+  await connect(account);
+  await Promise.all([disconnectPaymentAccount(db, actor), disconnectPaymentAccount(db, actor)]);
+  await savePaymentAccountState(db, tenantId, account, after(60));
+  expect(await get()).toMatchObject({ status: 'none', accountId: null, connections: 1 });
+  expect(await db.findTenantIdByStripeAccount(account.id)).toBeNull();
+  const log = await db.withTenant(tenantId, (tx) =>
+    tx.auditLogEntry.findMany({ where: { action: 'payments.disconnected' } }),
+  );
+  expect(log.map(({ data }) => data)).toEqual([{ accountId: account.id }]);
 });
 
 it('cannot belong to two businesses, and is found without knowing the business', async () => {

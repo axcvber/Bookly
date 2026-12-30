@@ -1,15 +1,17 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import type { PaymentAccountResponse } from '@bookly/shared';
 import { ExternalLinkIcon } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Notice } from '@/components/ui/notice';
 import { Panel } from '@/components/ui/panel';
 import { accountTexts } from '../_lib/account-texts';
-import { startOnboarding } from '../_lib/payment-actions';
+import { disconnectStripe, startOnboarding } from '../_lib/payment-actions';
 
 interface PaymentAccountProps {
   businessId: string;
@@ -19,8 +21,24 @@ interface PaymentAccountProps {
 }
 
 export function PaymentAccount({ businessId, account, isLinkExpired }: PaymentAccountProps) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [isAsking, setIsAsking] = useState(false);
   const [error, setError] = useState<string>();
   const [isPending, startTransition] = useTransition();
+  // Stripe's page takes a few seconds to appear. Until then this one stays as it is.
+  const [isLeaving, setIsLeaving] = useState(false);
+  const isOpening = isPending || isLeaving;
+  const router = useRouter();
+  useEffect(() => {
+    // With the back button, the browser can show this page exactly as it was left.
+    const onShow = ({ persisted }: PageTransitionEvent) => {
+      if (!persisted) return;
+      setIsLeaving(false);
+      router.refresh();
+    };
+    window.addEventListener('pageshow', onShow);
+    return () => window.removeEventListener('pageshow', onShow);
+  }, [router]);
   const { badge, text, warning, action, hasDashboard } = accountTexts(account);
   const canConnect = account.status === 'none' || account.status === 'closed';
   const isCountryMissing = canConnect && !account.hasCountry;
@@ -28,14 +46,20 @@ export function PaymentAccount({ businessId, account, isLinkExpired }: PaymentAc
   const openStripe = () =>
     startTransition(async () => {
       const result = await startOnboarding(businessId);
-      setError(result.error);
+      if ('error' in result) {
+        setError(result.error);
+        return;
+      }
+      setError(undefined);
+      setIsLeaving(true);
       // Not a form: the Content Security Policy keeps those on our own pages.
-      if (result.url) window.location.assign(result.url);
+      window.location.assign(result.url);
     });
 
   return (
     <Panel
       title="Online payments"
+      titleRef={heading}
       actions={badge && <Badge variant={badge.variant}>{badge.label}</Badge>}
     >
       <p className="max-w-prose text-body-md text-on-surface-variant">{text}</p>
@@ -60,7 +84,7 @@ export function PaymentAccount({ businessId, account, isLinkExpired }: PaymentAc
       )}
       <div className="flex flex-wrap gap-gutter-md empty:hidden">
         {action && !isCountryMissing && (
-          <Button pendingLabel={isPending && 'Opening Stripe…'} onClick={openStripe}>
+          <Button pendingLabel={isOpening && 'Opening Stripe…'} onClick={openStripe}>
             {action}
           </Button>
         )}
@@ -84,7 +108,24 @@ export function PaymentAccount({ businessId, account, isLinkExpired }: PaymentAc
             Stripe Dashboard
           </a>
         )}
+        {!canConnect && !isOpening && (
+          <Button variant="neutral" onClick={() => setIsAsking(true)}>
+            Disconnect
+          </Button>
+        )}
       </div>
+      <ConfirmDialog
+        open={isAsking}
+        onOpenChange={setIsAsking}
+        returnFocusTo={heading}
+        title="Disconnect your Stripe account?"
+        confirmLabel="Disconnect"
+        pendingLabel="Disconnecting…"
+        onConfirm={() => disconnectStripe(businessId)}
+      >
+        Customers cannot pay you online until you connect a new account. Bookly cannot connect this
+        one again. It stays at Stripe, with everything that was paid into it.
+      </ConfirmDialog>
     </Panel>
   );
 }

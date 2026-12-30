@@ -1,11 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import type { AppointmentStatus } from '@bookly/db';
-import { addTestAppointment, loadTestEnv, openTestDatabase } from '@bookly/db/testing';
+import { addTestAppointment, loadTestEnv, openTestDatabase, testEnv } from '@bookly/db/testing';
 import { createBusiness, createStaff } from '@bookly/domain';
-import { ConfigService } from '@nestjs/config';
+import { ConfigModule } from '@nestjs/config';
 import { Logger } from '@nestjs/common';
-import { Queue } from 'bullmq';
-import { AppointmentsQueue, QUEUE } from './appointments.queue.js';
+import { Test } from '@nestjs/testing';
+import { Queue, type Job } from 'bullmq';
+import { DatabaseModule } from '../database/database.module.js';
+import { QueuesModule } from '../queues/queues.module.js';
+import { AppointmentsModule } from './appointments.module.js';
+import { APPOINTMENTS_QUEUE, AppointmentsProcessor } from './appointments.processor.js';
 import { AppointmentsService } from './appointments.service.js';
 
 loadTestEnv();
@@ -63,24 +67,53 @@ it('goes on after one that fails, and logs only its ID and a code', async () => 
   ]);
 });
 
+const REDIS_URL = 'redis://localhost:6379';
+
+/** The part of the worker that deals with appointments. */
+async function startWorker(settleDue: () => Promise<void>) {
+  const module = await Test.createTestingModule({
+    imports: [
+      ConfigModule.forRoot({
+        ...{ isGlobal: true, ignoreEnvFile: true, ignoreEnvVars: true },
+        load: [() => ({ REDIS_URL, DATABASE_URL: testEnv('DATABASE_URL') })],
+      }),
+      ...[DatabaseModule, QueuesModule, AppointmentsModule],
+    ],
+  })
+    .overrideProvider(AppointmentsService)
+    .useValue({ settleDue })
+    .compile();
+  return module.init();
+}
+
 it('has one schedule, however often and on however many workers it starts', async () => {
   vi.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
-  const REDIS_URL = 'redis://localhost:6379';
-  const start = async () => {
-    const queue = new AppointmentsQueue(
-      new ConfigService({ REDIS_URL }),
-      new AppointmentsService(db),
-    );
-    await queue.onApplicationBootstrap();
-    return queue;
-  };
+  const start = () => startWorker(() => Promise.resolve());
   const [one, two] = [await start(), await start()];
-  await one.onApplicationShutdown();
+  await one.close();
   const three = await start();
-  const queue = new Queue(QUEUE, { connection: { url: REDIS_URL } });
+  const queue = new Queue(APPOINTMENTS_QUEUE, { connection: { url: REDIS_URL } });
   try {
     expect(await queue.getJobSchedulers()).toMatchObject([{ key: 'settle', every: 60_000 }]);
   } finally {
-    await Promise.all([two.onApplicationShutdown(), three.onApplicationShutdown(), queue.close()]);
+    await Promise.all([two.close(), three.close(), queue.close()]);
   }
+});
+
+it('runs the job, logs a failure without its text, and stops with the app', async () => {
+  vi.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+  const log = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+  const settleDue = vi.fn(() => Promise.resolve());
+  const worker = await startWorker(settleDue);
+  const processor = worker.get(AppointmentsProcessor);
+  const { worker: bull } = processor;
+  await processor.process({ name: 'settle' } as Job);
+  expect(settleDue).toHaveBeenCalled();
+  await expect(processor.process({ name: 'other' } as Job)).rejects.toThrow('Unknown job');
+
+  // The way BullMQ says it.
+  bull.emit('failed', { name: 'settle' } as Job, new Error('freja@bookly.test'), 'active');
+  expect(log.mock.calls).toEqual([['Job settle failed: Error']]);
+  await worker.close();
+  expect(bull.closing).toBeDefined();
 });

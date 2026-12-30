@@ -1,6 +1,10 @@
+import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
-import { AppointmentsQueue } from './appointments.queue.js';
+import { APPOINTMENTS_QUEUE, AppointmentsProcessor } from './appointments.processor.js';
 import { AppointmentsService } from './appointments.service.js';
 
-@Module({ providers: [AppointmentsService, AppointmentsQueue] })
+@Module({
+  imports: [BullModule.registerQueue({ name: APPOINTMENTS_QUEUE })],
+  providers: [AppointmentsService, AppointmentsProcessor],
+})
 export class AppointmentsModule {}

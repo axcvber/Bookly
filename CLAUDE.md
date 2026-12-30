@@ -13,7 +13,7 @@ Check the current phase and step before starting work. If the code and the spec 
 - Turborepo, pnpm, TypeScript strict
 - `apps/web`: Next.js App Router, Tailwind, shadcn/ui restyled with our tokens, TanStack Query, AI SDK UI
 - `apps/api`: NestJS REST API
-- `apps/worker`: NestJS with BullMQ
+- `apps/worker`: NestJS with BullMQ, through `@nestjs/bullmq`
 - `packages/scheduling`, `domain`, `db`, `ai`, `shared`, `emails`, `evals`
 - Self-hosted Supabase: PostgreSQL, Auth, Realtime. Files go to Cloudflare R2 through its S3 interface; Supabase Storage only stands in for it locally and in CI. Do not use the Data API or Edge Functions.
 - Prisma, with raw SQL migrations for constraints, RLS, roles and functions
@@ -38,6 +38,7 @@ Check the official docs for the installed version of Prisma, Supabase, Stripe, A
 ## Conventions
 
 - One NestJS module per domain: controller → service → `packages/domain`. Controllers only handle HTTP and never get the database. Services hold what NestJS provides (database, config, clock, queues, external calls) and call the domain functions. Rules and queries live in `packages/domain`, because the worker and the assistant use them too. Another module uses a service through `exports`, not the database.
+- A module with jobs registers its queue with `BullModule.registerQueue()` and has a `@Processor()` that extends `JobProcessor`, which logs failures without their text. What has to be done is in the database; a job only says when to look, or which row.
 - Typed domain errors, mapped to HTTP responses in one filter.
 - Every endpoint uses `@Endpoint()` from `apps/api/src/openapi`, with Zod request and response schemas from `packages/shared`, so it is documented in OpenAPI. It has tests over HTTP for success, invalid input, not signed in and not allowed.
 - Routes need a login unless marked `isPublic`. Those need a `limit` in `@Endpoint()`, from `apps/api/src/limits/limits.ts`. Routes for one business start with `/businesses/:tenantId` and set `roles` in `@Endpoint()`; `TenantGuard` checks both. Add each new one to the access table in `apps/api/test/roles.e2e-spec.ts`.

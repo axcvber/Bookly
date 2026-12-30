@@ -47,7 +47,7 @@ Google Calendar sync (first candidate for later), waitlist, SMS, group classes, 
 | Monorepo | Turborepo, pnpm, TypeScript strict |
 | Web | Next.js (App Router), Tailwind, shadcn/ui with our own theme, TanStack Query, AI SDK UI |
 | API | NestJS, REST, Zod validation, OpenAPI documentation generated from the same schemas |
-| Jobs | BullMQ on Redis |
+| Jobs | BullMQ on Redis, through `@nestjs/bullmq` |
 | Database | PostgreSQL from self-hosted Supabase, Prisma |
 | Auth | Supabase Auth with email and password or Google, for owners and staff only |
 | Files | Cloudflare R2, for logos, cover photos and staff photos, through its S3 interface. Local development and CI use Supabase Storage instead |

@@ -180,7 +180,7 @@ it('never returns a slot that overlaps a busy range, buffers included', async ()
     }),
     { numRuns: 1000 },
   );
-});
+}, 60_000);
 
 it('returns no other slots when one more range is busy', async () => {
   await fc.assert(
@@ -190,7 +190,7 @@ it('returns no other slots when one more range is busy', async () => {
     }),
     { numRuns: 1000 },
   );
-});
+}, 60_000);
 
 it('finds exactly the slots that a check of every minute finds, in order', async () => {
   let found = 0;

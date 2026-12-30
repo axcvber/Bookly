@@ -38,3 +38,11 @@ export const redisUrlSchema = z.url({ protocol: /^rediss?$/, error: 'must be a r
 export const appDatabaseUrlSchema = z
   .url({ protocol: /^postgres(ql)?$/, error: 'must be a postgresql:// URL', abort: true })
   .refine((url) => new URL(url).username === 'bookly_app', 'must connect as bookly_app');
+
+/**
+ * Only for test mode, so that no real money can move by mistake. Allow live keys here
+ * when Bookly takes real payments.
+ */
+export const stripeSecretKeySchema = z
+  .string()
+  .regex(/^(sk|rk)_test_\S{16,}$/, 'must be a secret key for test mode, sk_test_ or rk_test_');

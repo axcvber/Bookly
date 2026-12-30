@@ -4,9 +4,11 @@ import type { INestApplication, LoggerService, Type } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
+import type { Payments } from '@bookly/payments';
 import { AppModule } from '../src/app.module.js';
 import { useRequestLog } from '../src/logging/request-log.js';
 import { serveOpenApiDocs } from '../src/openapi/openapi.js';
+import { PAYMENTS } from '../src/payments/payments.constants.js';
 
 export type HttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
@@ -26,13 +28,30 @@ async function supabase<T>(path: string, key: string, body: unknown): Promise<T>
   return (await response.json()) as T;
 }
 
+const notExpected = () => Promise.reject(new Error('This test does not expect a call to Stripe'));
+const noPayments: Payments = {
+  createAccount: notExpected,
+  createOnboardingLink: notExpected,
+  fetchAccount: notExpected,
+};
+
 /** The whole API, with real accounts from Supabase Auth. */
 export async function startApi({
   docs = false,
   controllers = [],
   logger,
-}: { docs?: boolean; controllers?: Type[]; logger?: LoggerService } = {}) {
-  const module = await Test.createTestingModule({ imports: [AppModule], controllers }).compile();
+  payments = noPayments,
+}: {
+  docs?: boolean;
+  controllers?: Type[];
+  logger?: LoggerService;
+  payments?: Payments;
+} = {}) {
+  const module = await Test.createTestingModule({ imports: [AppModule], controllers })
+    // Never the real one: the .env of a developer has a key that works.
+    .overrideProvider(PAYMENTS)
+    .useValue(payments)
+    .compile();
   const app = module.createNestApplication<INestApplication<App>>({ rawBody: true });
   if (logger) app.useLogger(logger);
   useRequestLog(app);

@@ -1,3 +1,4 @@
+import type { BusinessResponse } from '@bookly/shared';
 import Link from 'next/link';
 import { PageHeading } from '@/components/dashboard/page-heading';
 import { cn, focusRing } from '@/lib/cn';
@@ -5,15 +6,22 @@ import { cn, focusRing } from '@/lib/cn';
 const pages = [
   { href: '/app/settings', label: 'General' },
   { href: '/app/settings/team', label: 'Team' },
+  { href: '/app/settings/payments', label: 'Payments', isForOwners: true },
 ] as const;
 
+interface SettingsHeadingProps {
+  current: (typeof pages)[number]['label'];
+  role: BusinessResponse['role'];
+}
+
 /** The heading of every page of the settings, with links to the others. */
-export function SettingsHeading({ current }: { current: (typeof pages)[number]['label'] }) {
+export function SettingsHeading({ current, role }: SettingsHeadingProps) {
+  const shown = pages.filter((page) => !('isForOwners' in page) || role === 'owner');
   return (
     <PageHeading
       actions={
         <nav aria-label="Settings" className="flex rounded-tile bg-surface-container p-1">
-          {pages.map(({ href, label }) => (
+          {shown.map(({ href, label }) => (
             <Link
               key={href}
               href={href}

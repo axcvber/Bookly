@@ -78,8 +78,8 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 **Goal:** both Stripe integrations work in test mode, including failure cases.
 
 - [x] **5.1 Webhook base.** Separate endpoints for Connect and Billing, signature checks, `stripe_events`, idempotent jobs.
-- [ ] **5.2 Connect onboarding.** Connect a test account, show its status, block paid services until it is ready.
-- [ ] **5.3 Paid bookings.** A payment that arrives late must not bring back an appointment of a customer who was erased. Decide again about the bot check, because unpaid holds block a calendar. Payment mode and deposit per service (new columns and form fields), and the deposit copied onto the appointment (`deposit_minor`). A booking policy for whether a late cancellation keeps the deposit. Deposit and full payment, hold countdown, confirmation by webhook only. Diagram: paid booking flow.
+- [x] **5.2 Connect onboarding.** Connect a test account, show its status. The country of the business in its profile, because Stripe needs it.
+- [ ] **5.3 Paid bookings.** Block paid services until the Stripe account is ready (`isReadyForPayments`), when saving a service and when booking. A payment that arrives late must not bring back an appointment of a customer who was erased. Decide again about the bot check, because unpaid holds block a calendar. Payment mode and deposit per service (new columns and form fields), and the deposit copied onto the appointment (`deposit_minor`). A booking policy for whether a late cancellation keeps the deposit. Deposit and full payment, hold countdown, confirmation by webhook only. Diagram: paid booking flow.
 - [ ] **5.4 Failure cases.** Failed payment, abandoned payment, late payment, duplicate and out-of-order events.
 - [ ] **5.5 Refunds.** Policy-based and manual refunds, with emails.
 - [ ] **5.6 Subscriptions.** Free, Pro and Business. Checkout, Customer Portal, switching between paid plans, failed renewals, cancellation.

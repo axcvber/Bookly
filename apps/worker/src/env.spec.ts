@@ -8,6 +8,7 @@ const valid = {
   WEB_URL: 'http://localhost:3000',
   BOOKING_LINK_SECRET: 'x'.repeat(32),
   FILES_URL: 'http://localhost:8000/files',
+  STRIPE_SECRET_KEY: `sk_test_${'x'.repeat(32)}`,
 };
 
 describe('validateEnv', () => {

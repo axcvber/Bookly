@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { countryCodes } from '../countries.js';
 import { emailSchema, memberRoleSchema } from './common.js';
 
 function isTimeZone(value: string): boolean {
@@ -76,6 +77,13 @@ export const phoneSchema = z
   .regex(/^\+?[\d ()./-]*\d[\d ()./-]*$/, 'may only have digits, spaces and + ( ) . / -')
   .refine((value) => value.replace(/\D/g, '').length >= 4, 'is too short');
 
+const countries = new Set(countryCodes);
+
+export const countrySchema = z
+  .string()
+  .refine((value) => countries.has(value), 'must be an ISO 3166 code, such as DK')
+  .meta({ example: 'DK' });
+
 /** The whole profile, as its form sends it. */
 export const updateProfileSchema = createBusinessSchema.extend({
   slug: slugSchema,
@@ -83,6 +91,7 @@ export const updateProfileSchema = createBusinessSchema.extend({
   address: optional(z.string().trim().max(200)),
   phone: optional(phoneSchema),
   contactEmail: optional(emailSchema),
+  country: optional(countrySchema),
 });
 export type UpdateProfileInput = z.output<typeof updateProfileSchema>;
 
@@ -97,6 +106,8 @@ export const profileResponseSchema = z.object({
   address: z.string().nullable(),
   phone: z.string().nullable(),
   contactEmail: z.string().nullable(),
+  /** Not public. Needed to take payments. */
+  country: z.string().nullable(),
   logoUrl: z.string().nullable(),
   coverUrl: z.string().nullable(),
 });

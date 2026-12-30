@@ -55,6 +55,11 @@ export const domainErrorStatus: Record<DomainErrorCode, HttpStatus> = {
   ONLINE_BOOKING_OFF: HttpStatus.CONFLICT,
   SETUP_INCOMPLETE: HttpStatus.CONFLICT,
   WEBHOOK_NOT_VALID: HttpStatus.BAD_REQUEST,
+  COUNTRY_MISSING: HttpStatus.CONFLICT,
+  COUNTRY_FIXED: HttpStatus.CONFLICT,
+  PAYMENTS_SET_UP: HttpStatus.CONFLICT,
+  STRIPE_REFUSED: HttpStatus.UNPROCESSABLE_ENTITY,
+  STRIPE_NOT_AVAILABLE: HttpStatus.SERVICE_UNAVAILABLE,
 };
 
 const busy = { code: 'BUSY', message: 'Too many requests right now. Try again in a moment.' };

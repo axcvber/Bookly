@@ -104,6 +104,7 @@ it('only the approved functions are SECURITY DEFINER, and each is locked down', 
     { name: 'app.find_invitation_by_token_hash(text)', ...lockedDown },
     { name: 'app.find_memberships_by_user(uuid)', ...lockedDown },
     { name: 'app.find_tenant_id_by_slug(text)', ...lockedDown },
+    { name: 'app.find_tenant_id_by_stripe_account(text)', ...lockedDown },
   ]);
 });
 

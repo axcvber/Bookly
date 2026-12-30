@@ -32,3 +32,27 @@ export function CurrencyField({
     </Field>
   );
 }
+
+export function CountryField({
+  countries,
+  error,
+  ...select
+}: RegionFieldProps & { countries: SelectOption[] }) {
+  return (
+    <Field
+      label="Country"
+      description="Only needed to take payments online. Customers do not see it."
+      error={error}
+    >
+      {(control) => (
+        <Select
+          {...control}
+          {...select}
+          name="country"
+          placeholder="Choose a country"
+          options={countries}
+        />
+      )}
+    </Field>
+  );
+}

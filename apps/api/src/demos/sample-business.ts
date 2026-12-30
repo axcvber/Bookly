@@ -91,6 +91,7 @@ export async function createSampleBusiness(
   await updateProfile(db, moment, {
     ...{ name: business.name, slug: business.slug, timezone, currency, accentColor: null },
     ...{ address: 'Bredgade 42, København', phone: '+45 12 34 56 78', contactEmail: null },
+    country: 'DK',
   });
   await saveImage('studio', 'cover', (key) => setImage(db, actor, 'cover', key));
 

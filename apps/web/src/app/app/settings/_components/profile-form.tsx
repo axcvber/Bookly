@@ -4,7 +4,7 @@ import { startTransition, useActionState, useRef, useState } from 'react';
 import { type ProfileResponse, accentTokens } from '@bookly/shared';
 import { BusinessHeader } from '@/components/booking/business-header';
 import { ImageUpload } from '@/components/business/image-upload';
-import { CurrencyField, TimezoneField } from '@/components/business/region-fields';
+import { CountryField, CurrencyField, TimezoneField } from '@/components/business/region-fields';
 import { buttonVariants } from '@/components/ui/button';
 import { ColorPicker } from '@/components/ui/color-picker';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -24,6 +24,7 @@ interface ProfileFormProps {
   prices: number;
   timezones: string[];
   currencies: { value: string; label: string }[];
+  countries: { value: string; label: string }[];
   /** What comes before the slug, such as bookly.example/b/ */
   addressPrefix: string;
 }
@@ -35,6 +36,7 @@ export function ProfileForm({
   prices,
   timezones,
   currencies,
+  countries,
   addressPrefix,
 }: ProfileFormProps) {
   const [state, action, isPending] = useActionState(updateProfile, {});
@@ -148,6 +150,12 @@ export function ProfileForm({
               defaultValue={initial('currency')}
               onValueChange={() => setIsChanged(true)}
               error={state.fields?.['currency']}
+            />
+            <CountryField
+              countries={countries}
+              defaultValue={initial('country')}
+              onValueChange={() => setIsChanged(true)}
+              error={state.fields?.['country']}
             />
           </div>
           <div className={groupClass}>

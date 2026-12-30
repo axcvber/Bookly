@@ -23,5 +23,6 @@ export type {
   AppointmentStatus,
   MemberRole,
   NotificationType,
+  PaymentAccountStatus,
   StripeEventSource,
 } from './generated/enums.js';

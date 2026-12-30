@@ -130,6 +130,25 @@ To check it, create a test subscription in the sandbox. Stripe shows the answer 
 
 In a sandbox, Stripe repeats a failed delivery only three times within a few hours. After that, use **Resend**.
 
+### Accounts of businesses
+
+An environment from before step 5.2 also needs this:
+
+1. In the sandbox, open https://dashboard.stripe.com/connect and set it up: sellers collect payments directly, onboarding hosted by Stripe, and the Stripe Dashboard to manage accounts. Under Settings → Connect → Onboarding interface, set the name, icon and colour, which Stripe's form requires.
+2. Copy the secret key from https://dashboard.stripe.com/apikeys to the Environment tab. Bookly only starts with a key for test mode:
+
+   ```sh
+   STRIPE_SECRET_KEY=sk_test_...
+   ```
+
+3. Add these events to the destination **Billing**. They are about the accounts of businesses, but Stripe sends them to our own account:
+   - `v2.core.account[configuration.merchant].capability_status_updated`
+   - `v2.core.account[requirements].updated`
+   - `v2.core.account.closed`
+   - `v2.core.account.disconnected`
+
+To fill in Stripe's form in a sandbox, use Stripe's test data: https://docs.stripe.com/connect/testing. The code for text messages is `000-000`.
+
 ## Links to manage a booking
 
 `BOOKING_LINK_SECRET` makes these links and those of invitations. The API, the worker and the demos need it. An environment from before step 3.3 does not have it yet: create a value with `openssl rand -hex 32` and add it to the Environment tab before the next deployment, or Docker Compose refuses to start. Keep it in the password manager.

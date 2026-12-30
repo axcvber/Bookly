@@ -35,6 +35,7 @@ async function newBusiness() {
       address: '',
       phone: '',
       contactEmail: '',
+      country: '',
     },
     get: async () =>
       (await api.call('get', `${path}/profile`, owner.token)).body as ProfileResponse,
@@ -51,7 +52,7 @@ describe('the profile', () => {
     const { id, name, slug, timezone, currency } = business;
     expect(await business.get()).toEqual({
       ...{ id, name, slug, timezone, currency },
-      ...{ accentColor: null, address: null, phone: null, contactEmail: null },
+      ...{ accentColor: null, address: null, phone: null, contactEmail: null, country: null },
       ...{ logoUrl: null, coverUrl: null },
     });
   });
@@ -67,6 +68,7 @@ describe('the profile', () => {
       address: ' Bredgade 42, København ',
       phone: '+45 12 34 56 78',
       contactEmail: 'Hello@Bookly.test',
+      country: 'NO',
     };
     const response = await business.update(input);
     expect(response.status).toBe(200);
@@ -110,6 +112,8 @@ describe('the profile', () => {
     ['name', ' '],
     ['timezone', 'Mars/Base'],
     ['currency', 'EURO'],
+    ['country', 'no'],
+    ['country', 'XX'],
   ])('refuses %s "%s"', async (field, value) => {
     const business = await newBusiness();
     const response = await business.update({ ...business.form, [field]: value });

@@ -9,7 +9,7 @@ import {
   type NotificationType,
 } from '@bookly/shared';
 import type { Metadata } from 'next';
-import { currencies, timezones } from '@/components/business/region-options';
+import { countries, currencies, timezones } from '@/components/business/region-options';
 import { loadFailedEmails } from '@/lib/business/load-failed-emails';
 import { loadSetup } from '@/lib/business/load-setup';
 import { LAST_STEP, nextStep } from '@/lib/business/setup';
@@ -32,7 +32,7 @@ export default async function SettingsPage() {
   const { business } = await requireBusiness('owner', 'admin');
   return (
     <div className="flex flex-col gap-gutter-lg">
-      <SettingsHeading current="General" />
+      <SettingsHeading current="General" role={business.role} />
       <FailedEmailsSection business={business} />
       <OnlineBookingSection business={business} />
       <ProfileSection business={business} />
@@ -70,6 +70,7 @@ async function ProfileSection({ business: { id } }: { business: BusinessResponse
       prices={services.filter(({ priceMinor }) => priceMinor > 0).length}
       timezones={timezones}
       currencies={currencies}
+      countries={countries}
       addressPrefix={`${host}/b/`}
     />
   );

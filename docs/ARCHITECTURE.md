@@ -91,6 +91,7 @@ packages/db           Prisma schema, SQL migrations, RLS policies, tenant transa
 packages/ai           OpenAI client, assistant tools, prompts
 packages/shared       Zod schemas and types
 packages/emails       React Email templates
+packages/payments     the only place that calls Stripe, used by api and worker
 packages/evals        assistant eval suite
 ```
 
@@ -239,6 +240,13 @@ Bookly uses Stripe for two separate things. They have separate webhook endpoints
 | Stripe product | Connect, direct charges on the business's account | Billing, Checkout and Customer Portal |
 | Tables | `payments`, `refunds` | `subscriptions` |
 
+### The Stripe account of a business
+
+- An owner connects it under Settings → Payments. Bookly makes the account with Stripe's Accounts v2 API and leads the owner to Stripe's own form. Bank and identity data never reach Bookly. Stripe gets the name and country of the business and the email of the owner.
+- The business has the normal Stripe Dashboard and pays Stripe's fees itself. Stripe carries losses that a business cannot pay. Bookly takes no share of payments. These rules and the country cannot change for an account later, so the country in the profile is fixed while one is connected.
+- Coming back from the form does not mean that it is complete. The status is what Stripe says: after the form the API asks, and later changes arrive as webhooks. An answer that is older than the saved one is dropped.
+- The status is `incomplete`, `in_review`, `ready`, `refused` or `closed`. Only with `ready` can customers pay. A closed account can be replaced by a new one.
+
 ### Appointment payment flow
 
 1. The API creates a `held` appointment.
@@ -254,7 +262,7 @@ Prices are stored as integer minor units with a currency. The price and deposit 
 
 ### Webhooks
 
-Stripe sends events to `POST /webhooks/stripe/connect` (appointment payments) and `POST /webhooks/stripe/billing` (subscriptions), each with its own secret. They are "thin" events: they say what changed, not how, so no customer data arrives this way.
+Stripe sends events to `POST /webhooks/stripe/connect` (what happens in the accounts of businesses, such as appointment payments) and `POST /webhooks/stripe/billing` (what happens in our own account: subscriptions, and the state of the accounts of businesses), each with its own secret. They are "thin" events: they say what changed, not how, so no customer data arrives this way.
 
 1. The API checks the signature on the raw body, inserts the event ID into `stripe_events` with a unique key, adds a job and returns 200. If the database is down, it returns an error and Stripe sends the event again.
 2. The job only makes it faster. The worker also looks every minute for events that are due, so nothing is lost when Redis is down.
@@ -396,7 +404,7 @@ All tables have `id`, `created_at` and, except where noted, `tenant_id`.
 
 | Table | Key columns |
 | --- | --- |
-| `tenants` (no `tenant_id`) | name, slug, timezone, currency, accent_color, logo_key, cover_key, address, phone, contact_email, slot_interval_min, min_notice_min, max_days_ahead, free_cancellation_min, customers_can_reschedule, published_at, reminder_offsets_min, stripe_account_id |
+| `tenants` (no `tenant_id`) | name, slug, timezone, currency, accent_color, logo_key, cover_key, address, phone, contact_email, slot_interval_min, min_notice_min, max_days_ahead, free_cancellation_min, customers_can_reschedule, published_at, reminder_offsets_min, country, stripe_account_id, stripe_account_status, stripe_needs_action, stripe_checked_at |
 | `memberships` | user_id (foreign key to `auth.users`, deleted with the user), email (copied when joining), role |
 | `invitations` | email, role (admin or staff), token_hash, expires_at, accepted_at |
 | `staff` | name, title, photo_key, membership_id (optional, unique), bookable, position, active |
@@ -486,6 +494,8 @@ The visual design is in `docs/design/`. Pages without a mock are built from the 
 - An invitation works once, for 7 days, and only for the email address it was sent to.
 - One person and one business can each send 20 invitations a day. Anyone can sign up and choose a business name, so without a limit they could send spam in our name.
 - The database and the Dokploy panel are not open to the public internet. Of Supabase, only `/auth/v1/authorize` and `/auth/v1/callback` are public, for signing in with Google, and `/realtime/v1/websocket`, for live updates.
+- Only owners see and connect the Stripe account of a business. A link to Stripe's form gives access to what they entered there, so it is neither logged nor stored. One person can get 20 a day.
+- The API and the worker refuse to start with a Stripe key that is not for test mode.
 - Of our API, only the two addresses for Stripe's webhooks are public. They have no rate limit: an event without Stripe's signature, or signed more than five minutes ago, is refused before anything is stored. `stripe_events` has only IDs, never names, emails or amounts.
 - A Content Security Policy with a nonce per request: only our own scripts run. So every page is rendered per request.
 

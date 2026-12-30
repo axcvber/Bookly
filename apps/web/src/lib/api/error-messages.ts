@@ -51,6 +51,12 @@ const messages: Record<string, string> = {
   ONLINE_BOOKING_OFF: 'This business does not take online bookings right now.',
   SETUP_INCOMPLETE:
     'Nobody could book anything yet. Add a service, and someone with working hours who offers it.',
+  COUNTRY_MISSING: 'Choose the country of your business in the general settings first.',
+  COUNTRY_FIXED: 'Your Stripe account belongs to this country, so it cannot change any more.',
+  PAYMENTS_SET_UP: 'There is nothing left to do. Stripe has everything it needs.',
+  STRIPE_REFUSED:
+    'Stripe cannot open an account for this business. It may not support card payments in your country.',
+  STRIPE_NOT_AVAILABLE: 'Stripe does not answer right now. Try again in a few minutes.',
   PRICE_CHANGED: 'The price has changed. Look at the new one and book again.',
   BUSY: 'There is a lot going on right now. Nothing was saved. Try again in a moment.',
   BUSINESS_NOT_FOUND: 'You no longer belong to this business.',

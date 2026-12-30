@@ -95,7 +95,12 @@ it('runs both jobs, checks their data and looks for events every minute', async 
     imports: [
       ConfigModule.forRoot({
         ...{ isGlobal: true, ignoreEnvFile: true, ignoreEnvVars: true },
-        load: [() => ({ REDIS_URL, DATABASE_URL: testEnv('DATABASE_URL') })],
+        load: [
+          () => ({
+            ...{ REDIS_URL, DATABASE_URL: testEnv('DATABASE_URL') },
+            STRIPE_SECRET_KEY: 'sk_test_not_a_real_key',
+          }),
+        ],
       }),
       ...[DatabaseModule, QueuesModule, StripeModule],
     ],

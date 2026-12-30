@@ -40,6 +40,9 @@ export async function updateProfile(_state: FormState, form: FormData): Promise<
     if (error.code === 'HAS_UPCOMING_APPOINTMENTS') {
       return { fields: { timezone: errorMessage(error.code) }, values };
     }
+    if (error.code === 'COUNTRY_FIXED') {
+      return { fields: { country: errorMessage(error.code) }, values };
+    }
     if (error.code === 'PRICE_TOO_HIGH') {
       return {
         fields: { currency: 'One of your prices would be too high in this currency.' },

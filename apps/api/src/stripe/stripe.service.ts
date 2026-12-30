@@ -1,5 +1,6 @@
 import type { Database, StripeEventSource } from '@bookly/db';
 import { DomainError } from '@bookly/domain';
+import { isSignedByStripe } from '@bookly/payments';
 import {
   PROCESS_STRIPE_EVENT,
   STRIPE_EVENTS_QUEUE,
@@ -11,14 +12,8 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Queue } from 'bullmq';
-import { Stripe } from 'stripe';
 import { DATABASE } from '../database/database.constants.js';
 import type { Env } from '../env.js';
-
-// Works without an API key, which the whole client would need.
-const signatures = Stripe.webhooks.signature;
-if (!signatures) throw new Error('The Stripe library cannot check signatures');
-const verifyHeader = signatures.verifyHeader.bind(signatures);
 
 const MAX_WAIT_MS = 500;
 
@@ -54,10 +49,8 @@ export class StripeService {
 
   private verify(source: StripeEventSource, body: Buffer | undefined, signature?: string) {
     if (!body || !signature) throw this.refuse(source, 'it is not signed');
-    try {
-      // Also refuses what was signed more than five minutes ago.
-      verifyHeader(body, signature, this.secrets[source]);
-    } catch {
+    // Also refuses what was signed more than five minutes ago.
+    if (!isSignedByStripe(body, signature, this.secrets[source])) {
       throw this.refuse(source, 'the signature is wrong or old');
     }
     const content: unknown = JSON.parse(body.toString('utf8'));

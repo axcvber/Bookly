@@ -21,7 +21,7 @@ export function PublishForm({ profile, addressPrefix }: PublishFormProps) {
   const [state, action, isPending] = useActionState(publish, {});
   const value = (name: 'phone' | 'address') => state.values?.[name] ?? profile[name] ?? '';
   const [slug, setSlug] = useState(profile.slug);
-  const { id, name, timezone, currency, accentColor, contactEmail } = profile;
+  const { id, name, timezone, currency, accentColor, contactEmail, country } = profile;
   return (
     <Panel title="Before you publish">
       <Form
@@ -30,6 +30,7 @@ export function PublishForm({ profile, addressPrefix }: PublishFormProps) {
           ...{ businessId: id, name, timezone, currency },
           // Not asked for here, so they stay as they are.
           ...{ accentColor: accentColor ?? '', contactEmail: contactEmail ?? '' },
+          country: country ?? '',
         }}
         footer={
           <div className="flex flex-wrap gap-gutter-md">

@@ -15,6 +15,7 @@ const valid = {
   FILES_URL: 'http://localhost:8000/files',
   BOOKING_LINK_SECRET: 'x'.repeat(32),
   REALTIME_JWT_SECRET: 'x'.repeat(32),
+  STRIPE_SECRET_KEY: `sk_test_${'x'.repeat(32)}`,
   STRIPE_CONNECT_WEBHOOK_SECRET: `whsec_${'x'.repeat(32)}`,
   STRIPE_BILLING_WEBHOOK_SECRET: `whsec_${'y'.repeat(32)}`,
 };
@@ -26,6 +27,13 @@ describe('validateEnv', () => {
 
   it.each(Object.keys(valid))('rejects a missing %s', (name) => {
     expect(() => validateEnv({ ...valid, [name]: undefined })).toThrow(`${name}: is missing`);
+  });
+
+  it('refuses a key that can move real money, without quoting it', () => {
+    const key = `sk_live_${'x'.repeat(32)}`;
+    const validate = () => validateEnv({ ...valid, STRIPE_SECRET_KEY: key });
+    expect(validate).toThrow('STRIPE_SECRET_KEY: must be a secret key for test mode');
+    expect(validate).not.toThrow(key);
   });
 
   it('refuses an API key of Stripe as the secret of a webhook, without quoting it', () => {

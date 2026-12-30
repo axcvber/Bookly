@@ -41,7 +41,7 @@ async function book(accounts: Accounts) {
   });
   await change('PATCH', '/profile', {
     ...{ name: 'Atelier Nord', slug, timezone, currency: 'EUR', accentColor: null },
-    ...{ address: 'Bredgade 42', phone: '+45 1234', contactEmail: '' },
+    ...{ address: 'Bredgade 42', phone: '+45 1234', contactEmail: '', country: null },
   });
   const staffIds: string[] = [];
   for (const name of ['Maren', 'Soren']) {

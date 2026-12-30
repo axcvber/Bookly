@@ -65,8 +65,10 @@ const realtimeValues: Record<string, string> = { REALTIME_JWT_SECRET: hex(32) };
 const sharedValues = { ...storageValues, ...realtimeValues };
 // Only in the .env of the apps.
 const appValues: Record<string, string> = { BOOKING_LINK_SECRET: hex(32) };
-// Stripe creates the real ones. These let the tests sign events themselves.
+// Stripe creates the real ones. With these the apps start, and the tests can sign events
+// themselves.
 const stripeValues: Record<string, string> = {
+  STRIPE_SECRET_KEY: `sk_test_${hex(32)}`,
   STRIPE_CONNECT_WEBHOOK_SECRET: `whsec_${hex(32)}`,
   STRIPE_BILLING_WEBHOOK_SECRET: `whsec_${hex(32)}`,
 };

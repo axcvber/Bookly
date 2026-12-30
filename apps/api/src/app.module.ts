@@ -22,6 +22,7 @@ import { ManageModule } from './manage/manage.module.js';
 import { MeModule } from './me/me.module.js';
 import { MembersModule } from './members/members.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
+import { PaymentsModule } from './payments/payments.module.js';
 import { SchedulesModule } from './schedules/schedules.module.js';
 import { ServicesModule } from './services/services.module.js';
 import { StaffModule } from './staff/staff.module.js';
@@ -58,6 +59,7 @@ const validationPipe = new StandardSchemaValidationPipe({
     NotificationsModule,
     BookingModule,
     ManageModule,
+    PaymentsModule,
     StripeModule,
   ],
   providers: [

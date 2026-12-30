@@ -40,6 +40,7 @@ export async function updateProfile(
       const changed = names.filter((name) => input[name] !== before[name]);
       if (changed.length === 0) return before;
       if (changed.includes('timezone')) await assertNothingUpcoming(tx, actor);
+      if (changed.includes('country')) await assertNoPaymentAccount(tx, tenantId);
       const after = await tx.tenant.update({ where: { id: tenantId }, data: input });
       await audit(tx, actor, 'business.profile_changed', { fields: changed });
       if (changed.includes('currency')) {
@@ -70,6 +71,15 @@ async function assertNothingUpcoming(
     'HAS_UPCOMING_APPOINTMENTS',
     'The time zone cannot change while there are upcoming appointments.',
   );
+}
+
+/** Stripe keeps the country that an account was made with. */
+async function assertNoPaymentAccount(tx: TenantTx, tenantId: string): Promise<void> {
+  const connected = await tx.tenant.count({
+    where: { id: tenantId, stripeAccountId: { not: null }, stripeAccountStatus: { not: 'closed' } },
+  });
+  if (connected === 0) return;
+  throw new DomainError('COUNTRY_FIXED', 'The country cannot change while Stripe is connected.');
 }
 
 /** Refuses anything that is not a PNG or JPEG of a reasonable size. */
@@ -138,9 +148,9 @@ function audit(
 
 function toProfile(tenant: Profile): Profile {
   const { id, name, slug, timezone, currency, accentColor } = tenant;
-  const { address, phone, contactEmail, logoKey, coverKey } = tenant;
+  const { address, phone, contactEmail, country, logoKey, coverKey } = tenant;
   return {
     ...{ id, name, slug, timezone, currency, accentColor },
-    ...{ address, phone, contactEmail, logoKey, coverKey },
+    ...{ address, phone, contactEmail, country, logoKey, coverKey },
   };
 }

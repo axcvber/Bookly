@@ -3,6 +3,7 @@ import {
   httpUrlSchema,
   parseEnv,
   redisUrlSchema,
+  stripeSecretKeySchema,
   type EnvSource,
 } from '@bookly/shared';
 import { z } from 'zod';
@@ -18,6 +19,7 @@ const envSchema = z
     BOOKING_LINK_SECRET: z.string().min(32),
     /** Where the logos of businesses are. */
     FILES_URL: httpUrlSchema,
+    STRIPE_SECRET_KEY: stripeSecretKeySchema,
     /** Sends real emails. */
     RESEND_API_KEY: z.string().startsWith('re_').optional(),
     /** Only keeps them, for development. */

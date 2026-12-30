@@ -125,6 +125,16 @@ model Tenant {
   /// How long before the start customers get reminders. For new and moved appointments.
   reminderOffsetsMin     Int[]   @default([1440]) @map("reminder_offsets_min")
 
+  /// ISO 3166 code, such as DK. Stripe needs it.
+  country             String?
+  /// The account of the business, which customers pay into. Everything else about it is at Stripe.
+  stripeAccountId     String?               @unique @map("stripe_account_id")
+  stripeAccountStatus PaymentAccountStatus? @map("stripe_account_status")
+  /// Stripe wants something from the owner, now or soon
+  stripeNeedsAction   Boolean               @default(false) @map("stripe_needs_action")
+  /// When we asked Stripe. An older answer never replaces a newer one.
+  stripeCheckedAt     DateTime?             @map("stripe_checked_at") @db.Timestamptz(6)
+
   memberships       Membership[]
   invitations       Invitation[]
   serviceCategories ServiceCategory[]
@@ -488,10 +498,26 @@ model Notification {
   @@schema("app")
 }
 
+/// What the Stripe account of a business can do, as Stripe last said it.
+enum PaymentAccountStatus {
+  /// Stripe waits for the owner
+  incomplete
+  in_review
+  /// Can take card payments
+  ready
+  /// Stripe does not allow it
+  refused
+  /// At Stripe. The business can connect a new one
+  closed
+
+  @@map("payment_account_status")
+  @@schema("app")
+}
+
 enum StripeEventSource {
-  /// Customers pay businesses
+  /// Of the accounts of businesses: customers pay them
   connect
-  /// Businesses pay Bookly
+  /// Of our own account: businesses pay Bookly, and the state of their accounts
   billing
 
   @@map("stripe_event_source")

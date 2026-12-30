@@ -40,6 +40,9 @@ export const invitationLimits = {
   business: { max: 20, seconds: 24 * HOUR },
 } satisfies Record<string, Limit>;
 
+/** Each link to Stripe's form is a call to Stripe, and the first one makes an account. */
+export const onboardingLimit: Limit = { max: 20, seconds: 24 * HOUR };
+
 /** One counter: what it is about, for whom, and how many are fine. */
 export interface Counter extends Limit {
   name: string;

@@ -20,6 +20,7 @@
     "@bookly/db": "workspace:*",
     "@bookly/domain": "workspace:*",
     "@bookly/emails": "workspace:*",
+    "@bookly/payments": "workspace:*",
     "@bookly/shared": "workspace:*",
     "@nestjs/bullmq": "12.1.0",
     "@nestjs/common": "12.7.4",

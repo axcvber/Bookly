@@ -199,7 +199,7 @@ const access: Record<
     ...{ owner: 200, admin: 200, staff: 403 },
     body: {
       ...{ name: 'Roles', slug: 'filled-in-below', timezone: 'UTC', currency: 'EUR' },
-      ...{ accentColor: null, address: null, phone: null, contactEmail: null },
+      ...{ accentColor: null, address: null, phone: null, contactEmail: null, country: null },
     },
   },
   'GET /setup': { owner: 200, admin: 200, staff: 403 },
@@ -298,6 +298,10 @@ const access: Record<
     ...{ owner: 204, admin: 204, staff: 403 },
     path: failedEmail('/dismiss'),
   },
+  'GET /payments': { owner: 200, admin: 403, staff: 403 },
+  // The owner may, and is then told that the country is missing.
+  'POST /payments/onboarding': { owner: 409, admin: 403, staff: 403 },
+  'POST /payments/check': { owner: 200, admin: 403, staff: 403 },
   'GET /policies': { owner: 200, admin: 200, staff: 403 },
   'PUT /policies': {
     ...{ owner: 200, admin: 200, staff: 403 },

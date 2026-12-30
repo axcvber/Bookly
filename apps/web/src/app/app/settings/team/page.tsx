@@ -22,7 +22,7 @@ export default async function TeamPage() {
   const day = (iso: string) => formatDate(iso, timezone, 'en-GB');
   return (
     <div className="flex flex-col gap-gutter-lg">
-      <SettingsHeading current="Team" />
+      <SettingsHeading current="Team" role={role} />
       <Team
         // No key: a second tab can switch the business while the dialog with a new link is open.
         businessId={id}

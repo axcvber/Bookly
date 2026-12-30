@@ -4,6 +4,7 @@ import {
   parseEnv,
   portSchema,
   redisUrlSchema,
+  stripeSecretKeySchema,
   type EnvSource,
 } from '@bookly/shared';
 import { z } from 'zod';
@@ -30,6 +31,7 @@ const envSchema = z.object({
   BOOKING_LINK_SECRET: z.string().min(32),
   // Signs the passes for live updates. Realtime has the same one.
   REALTIME_JWT_SECRET: z.string().min(32),
+  STRIPE_SECRET_KEY: stripeSecretKeySchema,
   // Stripe signs its webhooks with these, one for each address.
   STRIPE_CONNECT_WEBHOOK_SECRET: webhookSecretSchema,
   STRIPE_BILLING_WEBHOOK_SECRET: webhookSecretSchema,

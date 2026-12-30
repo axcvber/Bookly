@@ -235,7 +235,7 @@ describe('at the same moment', () => {
     const salon = await newSalon();
     const profile = {
       ...{ name: 'Salon', slug: `salon-${randomUUID()}`, timezone: 'Asia/Tokyo', currency: 'EUR' },
-      ...{ accentColor: null, address: null, phone: null, contactEmail: null },
+      ...{ accentColor: null, address: null, phone: null, contactEmail: null, country: null },
     };
     const [booked, changed] = await Promise.allSettled([
       salon.book(),

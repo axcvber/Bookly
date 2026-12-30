@@ -42,7 +42,12 @@ export type DomainErrorCode =
   | 'TOO_MANY_BOOKINGS'
   | 'ONLINE_BOOKING_OFF'
   | 'SETUP_INCOMPLETE'
-  | 'WEBHOOK_NOT_VALID';
+  | 'WEBHOOK_NOT_VALID'
+  | 'COUNTRY_MISSING'
+  | 'COUNTRY_FIXED'
+  | 'PAYMENTS_SET_UP'
+  | 'STRIPE_REFUSED'
+  | 'STRIPE_NOT_AVAILABLE';
 
 /** A rule was broken. The message is safe to show to the user. */
 export class DomainError extends Error {

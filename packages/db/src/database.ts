@@ -76,6 +76,9 @@ export interface Database {
   /** Also finds expired and used invitations: check both before accepting. */
   findInvitationByTokenHash(tokenHash: string): Promise<InvitationRef | null>;
 
+  /** The account must come from a verified webhook. */
+  findTenantIdByStripeAccount(accountId: string): Promise<string | null>;
+
   /** In every state, also cancelled ones. */
   findAppointmentByManageTokenHash(tokenHash: string): Promise<AppointmentRef | null>;
 
@@ -174,6 +177,12 @@ export function databaseFrom(prisma: PrismaClient): Database {
         select appointment_id as "appointmentId", tenant_id as "tenantId"
         from app.find_appointment_by_manage_token_hash(${tokenHash})`;
       return row ?? null;
+    },
+
+    async findTenantIdByStripeAccount(accountId) {
+      const [row] = await prisma.$queryRaw<{ id: string | null }[]>`
+        select app.find_tenant_id_by_stripe_account(${accountId}) as id`;
+      return row?.id ?? null;
     },
 
     findDueAppointments(now, limit) {

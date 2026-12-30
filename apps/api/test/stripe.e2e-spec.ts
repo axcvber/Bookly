@@ -1,13 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { createDatabase } from '@bookly/db';
 import { openTestDatabase, testEnv } from '@bookly/db/testing';
+import { signForTests as sign } from '@bookly/payments';
 import { STRIPE_EVENTS_QUEUE, type StripeEventJob } from '@bookly/shared';
 import { getQueueToken } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import type { Queue } from 'bullmq';
-import { Stripe } from 'stripe';
 import { AppModule } from '../src/app.module.js';
 import { AppLogger } from '../src/logging/app-logger.js';
 import { StripeService } from '../src/stripe/stripe.service.js';
@@ -51,8 +51,6 @@ function newEvent() {
     note: SECRET,
   };
 }
-const sign = (payload: string, secret: string, timestamp?: number) =>
-  Stripe.webhooks.generateTestHeaderString({ payload, secret, ...(timestamp && { timestamp }) });
 const send = (source: Source, payload: string, signature?: string) => {
   const call = api
     .call('post', `/webhooks/stripe/${source}`)

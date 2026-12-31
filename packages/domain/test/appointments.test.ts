@@ -511,8 +511,10 @@ describe('one customer', () => {
   it('gets the same answer for the same request, also at the limit', async () => {
     const salon = await newSalon();
     const same = customer();
-    const request = salon.request({ ...onDay(0), customer: same });
-    const context = { ...salon.context, status: 'held' } as const;
+    const { context, input: request } = await salon.prepare(
+      { ...onDay(0), customer: same },
+      { status: 'held' },
+    );
     const first = await createAppointment(db, context, request);
     await salon.book({ ...onDay(1), customer: same }, { status: 'held' });
     expect(await createAppointment(db, context, request)).toEqual(first);

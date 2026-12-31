@@ -2,6 +2,7 @@ import type { Database } from '@bookly/db';
 import { ERASED_CUSTOMER_NAME, type CustomerExport } from '@bookly/shared';
 import { auditCustomer, findSaved, isUpcoming, type CustomerActor } from './customers.js';
 import { DomainError } from './errors.js';
+import { paidMinorOf } from './paid.js';
 import { lockBusiness, lockCustomer } from './lock.js';
 
 // What people can ask a business for: a copy of their data, and to be forgotten.
@@ -23,7 +24,7 @@ export async function exportCustomer(
       where: { tenantId, customerId: id },
       orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
       include: {
-        ...{ service: true, staff: true },
+        ...{ service: true, staff: true, payment: true },
         events: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] },
         // The others are for the team.
         notifications: { where: { membershipId: null }, orderBy: [{ sendAt: 'asc' }] },
@@ -34,22 +35,25 @@ export async function exportCustomer(
       exportedAt: now.toISOString(),
       business: { name: business.name, timezone: business.timezone },
       customer: { name, email, phone, notes, createdAt: createdAt.toISOString() },
-      appointments: appointments.map(({ service, staff, events, notifications, ...row }) => ({
-        ...{ status: row.status, service: service.name, staff: staff.name },
-        ...{ startsAt: row.startsAt.toISOString(), endsAt: row.endsAt.toISOString() },
-        ...{ priceMinor: row.priceMinor, currency: row.currency, bookedVia: row.source },
-        history: events.map((event) => ({
-          ...{ at: event.createdAt.toISOString(), what: event.type, by: roleOf(event.actor) },
-          ...(event.type === 'rescheduled' && movedBetween(event.data)),
-        })),
-        emails: notifications.map(({ type, status, sentAt, sendAt }) => {
-          if (status === 'sent') return { type, status, at: sentAt?.toISOString() ?? null };
-          const isPlanned = status === 'pending' || status === 'sending';
-          return isPlanned
-            ? { type, status: 'planned', at: sendAt.toISOString() }
-            : { type, status: 'not_sent', at: null };
+      appointments: appointments.map(
+        ({ service, staff, payment, events, notifications, ...row }) => ({
+          ...{ status: row.status, service: service.name, staff: staff.name },
+          ...{ startsAt: row.startsAt.toISOString(), endsAt: row.endsAt.toISOString() },
+          paidMinor: paidMinorOf(payment),
+          ...{ priceMinor: row.priceMinor, currency: row.currency, bookedVia: row.source },
+          history: events.map((event) => ({
+            ...{ at: event.createdAt.toISOString(), what: event.type, by: roleOf(event.actor) },
+            ...(event.type === 'rescheduled' && movedBetween(event.data)),
+          })),
+          emails: notifications.map(({ type, status, sentAt, sendAt }) => {
+            if (status === 'sent') return { type, status, at: sentAt?.toISOString() ?? null };
+            const isPlanned = status === 'pending' || status === 'sending';
+            return isPlanned
+              ? { type, status: 'planned', at: sendAt.toISOString() }
+              : { type, status: 'not_sent', at: null };
+          }),
         }),
-      })),
+      ),
     };
   });
 }

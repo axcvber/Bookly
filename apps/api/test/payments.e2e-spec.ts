@@ -30,6 +30,8 @@ const payments = {
     answer(() => `https://connect.stripe.com/setup/${accountId}`),
   ),
   fetchAccount: vi.fn<Payments['fetchAccount']>((id) => answer(() => stripe.accounts.get(id)!)),
+  createPayment: () => Promise.reject(new Error('not expected')),
+  fetchPayment: () => Promise.reject(new Error('not expected')),
 };
 
 let api: TestApi;

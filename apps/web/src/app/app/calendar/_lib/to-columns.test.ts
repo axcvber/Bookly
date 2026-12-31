@@ -9,7 +9,7 @@ type Appointment = CalendarResponse['appointments'][number];
 const appointment = (startsAt: string, endsAt: string, more: Partial<Appointment> = {}) => ({
   ...{ id: 'a', staffId: 'maren', status: 'confirmed' as const, holdExpiresAt: null },
   ...{ startsAt, endsAt, blockedFrom: startsAt, blockedTo: endsAt },
-  ...{ serviceId: 'haircut', service: 'Haircut', priceMinor: 8500, currency: 'EUR' },
+  ...{ serviceId: 'haircut', service: 'Haircut', priceMinor: 8500, paidMinor: 0, currency: 'EUR' },
   customer: { name: 'Signe Hald', phone: '+45 1', hasEmail: true, email: 'signe@example.com' },
   ...more,
 });
@@ -57,6 +57,7 @@ describe('an appointment', () => {
     expect(details['a']).toEqual({
       ...{ id: 'a', status: 'confirmed', time: '11:30–12:15', day: 'Tue 22 December' },
       ...{ length: '10 min buffer + 45 min + 15 min buffer', service: 'Haircut', price: '€85' },
+      paid: null,
       ...{ customer: 'Signe Hald', phone: '+45 1', email: 'signe@example.com', staff: 'maren' },
       ...{ staffId: 'maren', serviceId: 'haircut', startsAt: '2026-12-22T10:30:00Z' },
       ...{ hasEmail: true, customerId: null },

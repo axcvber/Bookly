@@ -24,6 +24,8 @@ interface NewAppointment {
   idempotencyKey: string;
   business: BookingBusiness;
   service: { id: string; priceMinor: number };
+  /** What has to be paid online. Only for customers. */
+  dueMinor?: number;
   staffId: string;
   customerId: string;
   times: ReturnType<typeof timesOf>;
@@ -36,13 +38,13 @@ export async function insertAppointment(
   tx: TenantTx,
   { tenantId, now, source, status, actor, linkSecret, idempotencyKey, ...what }: NewAppointment,
 ): Promise<Appointment> {
-  const { business, service, staffId, customerId, times, asked } = what;
+  const { business, service, staffId, customerId, times, asked, dueMinor = 0 } = what;
   const id = randomUUID();
   const appointment = await tx.appointment.create({
     data: {
       ...{ id, tenantId, staffId, serviceId: service.id, customerId, status, source, ...times },
       holdExpiresAt: status === 'held' ? new Date(now.getTime() + HOLD_MINUTES * MINUTE) : null,
-      ...{ priceMinor: service.priceMinor, currency: business.currency },
+      ...{ priceMinor: service.priceMinor, depositMinor: dueMinor, currency: business.currency },
       policySnapshot: policySnapshotSchema.parse(business),
       ...{ manageTokenHash: hashToken(manageToken(linkSecret, id)), idempotencyKey },
     },

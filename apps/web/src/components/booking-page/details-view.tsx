@@ -1,6 +1,13 @@
 'use client';
 
-import { startTransition, useActionState, useRef, type RefObject } from 'react';
+import {
+  startTransition,
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react';
 import type { BookedResponse, BookingPageResponse } from '@bookly/shared';
 import { ChevronLeftIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -9,6 +16,8 @@ import { Form } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
 import { bookAppointment, type BookingState } from '@/lib/booking/book-appointment';
+import { loadPage } from '@/lib/load-page';
+import { keepManageToken } from '@/lib/booking/manage-token';
 import { Summary } from './summary';
 
 interface DetailsViewProps {
@@ -24,18 +33,35 @@ interface DetailsViewProps {
 
 export function DetailsView(props: DetailsViewProps) {
   const { business, service, staffId, startsAt, heading, onBooked, onTaken, isPreview } = props;
-  const [state, action, isPending] = useActionState(
-    async (before: BookingState, form: FormData) => {
-      const result = await bookAppointment(before, form);
-      // Together with the new view, so that nothing jumps in between.
-      startTransition(() => {
-        if (result.booked) onBooked(result.booked, result.values?.['email'] ?? '');
-        if (result.taken) onTaken(result.taken);
-      });
+  // The payment page takes a moment to appear. Until then this one stays as it is.
+  const [isLeaving, setIsLeaving] = useState(false);
+  useEffect(() => {
+    // With the back button, the browser can show this page exactly as it was left.
+    const onShow = ({ persisted }: PageTransitionEvent) => {
+      if (persisted) setIsLeaving(false);
+    };
+    window.addEventListener('pageshow', onShow);
+    return () => window.removeEventListener('pageshow', onShow);
+  }, []);
+  const [state, action, isActing] = useActionState(async (before: BookingState, form: FormData) => {
+    const result = await bookAppointment(before, form);
+    if (result.booked?.paymentId) {
+      const { paymentId, manageToken } = result.booked;
+      keepManageToken(paymentId, manageToken);
+      startTransition(() => setIsLeaving(true));
+      loadPage(`/b/${encodeURIComponent(business.slug)}/pay/${paymentId}`);
       return result;
-    },
-    {},
-  );
+    }
+    // Together with the new view, so that nothing jumps in between.
+    startTransition(() => {
+      if (result.booked) onBooked(result.booked, result.values?.['email'] ?? '');
+      if (result.taken) onTaken(result.taken);
+    });
+    return result;
+  }, {});
+
+  const isPending = isActing || isLeaving;
+  const isPaidNow = service.dueMinor > 0;
 
   // The same request again gets the same key, so it can never book twice.
   const sent = useRef({ request: '', key: '' });
@@ -75,6 +101,7 @@ export function DetailsView(props: DetailsViewProps) {
           hidden={{
             ...{ slug: business.slug, serviceId: service.id, staffId: staffId ?? '', startsAt },
             ...{ priceMinor: String(service.priceMinor), currency: business.currency },
+            dueMinor: String(service.dueMinor),
           }}
           footer={
             <>
@@ -92,8 +119,12 @@ export function DetailsView(props: DetailsViewProps) {
                   <ChevronLeftIcon aria-hidden />
                   Back
                 </Button>
-                <Button type="submit" disabled={isPreview} pendingLabel={isPending && 'Booking…'}>
-                  Book appointment
+                <Button
+                  type="submit"
+                  disabled={isPreview}
+                  pendingLabel={isPending && (isPaidNow ? 'Holding your time…' : 'Booking…')}
+                >
+                  {isPaidNow ? 'Continue to payment' : 'Book appointment'}
                 </Button>
               </div>
             </>

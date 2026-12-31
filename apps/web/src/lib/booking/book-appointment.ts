@@ -7,6 +7,13 @@ import { apiErrorMessage, errorMessage } from '@/lib/api/error-messages';
 import { publicApi } from '@/lib/api/public-api';
 import { fieldErrors, text, type FormState } from '@/lib/forms/form-state';
 
+const forCustomers = {
+  PAYMENTS_NOT_READY: 'You cannot book this online right now. Please contact the business.',
+  STRIPE_REFUSED: 'This cannot be paid online. Please contact the business to book it.',
+  STRIPE_NOT_AVAILABLE:
+    'The payment cannot start right now. Your time is held for a few minutes, so please try again.',
+};
+
 export interface BookingState extends FormState {
   booked?: BookedResponse;
   /** The time that someone else got. */
@@ -31,7 +38,11 @@ export async function bookAppointment(_state: BookingState, form: FormData): Pro
   const input = bookingSchema.safeParse({
     ...{ serviceId: text(form, 'serviceId'), staffId: text(form, 'staffId') || null, startsAt },
     customer: customer.data,
-    price: { minor: Number(text(form, 'priceMinor')), currency: text(form, 'currency') },
+    price: {
+      minor: Number(text(form, 'priceMinor')),
+      dueMinor: Number(text(form, 'dueMinor')),
+      currency: text(form, 'currency'),
+    },
     idempotencyKey: text(form, 'idempotencyKey'),
   });
   if (!input.success) return { error: errorMessage(undefined), values };
@@ -45,6 +56,6 @@ export async function bookAppointment(_state: BookingState, form: FormData): Pro
     if (error.code === 'SLOT_TAKEN') return { taken: startsAt, values };
     // The page shows an old price or an old service.
     if (!error.isUnexpected && error.code !== 'RATE_LIMITED') refresh();
-    return { error: apiErrorMessage(error), values };
+    return { error: apiErrorMessage(error, forCustomers), values };
   }
 }

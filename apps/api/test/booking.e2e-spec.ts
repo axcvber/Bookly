@@ -90,7 +90,7 @@ describe('the booking page', () => {
       services: [
         {
           ...{ id: serviceId, categoryId: null, name: 'Haircut', description: 'With a wash.' },
-          ...{ durationMin: 45, priceMinor: 8500, staffIds },
+          ...{ durationMin: 45, priceMinor: 8500, dueMinor: 0, staffIds },
         },
       ],
       staff: [
@@ -201,7 +201,7 @@ describe('booking', () => {
       startsAt: booking.startsAt,
       endsAt: new Date(Date.parse(booking.startsAt) + 45 * 60_000).toISOString(),
       ...{ service: 'Haircut', staff: { name: 'Maren', photoUrl: null } },
-      ...{ priceMinor: 8500, currency: 'EUR' },
+      ...{ priceMinor: 8500, currency: 'EUR', paymentId: null },
       manageToken: expect.stringMatching(/^[\w-]{43}$/) as string,
     } satisfies BookedResponse);
     expect(await stored()).toMatchObject([
@@ -218,6 +218,7 @@ describe('booking', () => {
     ['customer.phone', { customer: { name: 'A', email: 'a@bookly.test', phone: 'call me' } }],
     ['startsAt', { startsAt: 'tomorrow' }],
     ['price', { price: undefined }],
+    ['price.dueMinor', { price: { minor: 8500, dueMinor: -1, currency: 'EUR' } }],
     ['idempotencyKey', { idempotencyKey: undefined }],
   ])('refuses a wrong %s', async (field, changes) => {
     const { book, stored } = await newBusiness();

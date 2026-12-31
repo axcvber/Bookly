@@ -2,6 +2,10 @@ import { Stripe } from 'stripe';
 import { z } from 'zod';
 import { toPaymentsError } from './errors.js';
 
+// The names of our IDs at Stripe.
+const TENANT = 'bookly_business_id';
+const PAYMENT = 'bookly_payment_id';
+
 const capability = z
   .object({ status: z.enum(['active', 'pending', 'restricted', 'rejected', 'unsupported']) })
   .nullish()
@@ -72,12 +76,50 @@ export interface OnboardingLink {
   expiredUrl: string;
 }
 
+const paymentSchema = z
+  .object({
+    ...{ id: z.string(), status: z.string(), amount: z.int(), amount_received: z.int().nullish() },
+    ...{ currency: z.string(), client_secret: z.string().nullish() },
+    metadata: z.record(z.string(), z.string()).nullish(),
+  })
+  .transform(({ id, status, amount, amount_received, currency, client_secret, metadata }) => ({
+    id,
+    /** `waiting`: the customer has not paid yet, or the last attempt failed. */
+    status:
+      status === 'succeeded' || status === 'processing' || status === 'canceled'
+        ? status
+        : ('waiting' as const),
+    amountMinor: amount,
+    receivedMinor: amount_received ?? 0,
+    currency: currency.toUpperCase(),
+    /** With it, a browser can pay. Only for the customer: never log or store it. */
+    clientSecret: client_secret ?? null,
+    /** The business can change these at Stripe, so check them. */
+    tenantId: metadata?.[TENANT] ?? null,
+    paymentId: metadata?.[PAYMENT] ?? null,
+  }));
+export type PaymentState = z.output<typeof paymentSchema>;
+
+export interface NewPayment {
+  /** Of the business, which gets the money */
+  accountId: string;
+  /** For a currency where Stripe counts the decimals as we do, see onlineMinimum(). */
+  amountMinor: number;
+  currency: string;
+  /** Ours, to find it again when it was paid */
+  tenantId: string;
+  paymentId: string;
+}
+
 export interface Payments {
   /** The same key and account always give the same result. */
   createAccount(account: NewAccount, idempotencyKey: string): Promise<PaymentAccountState>;
   /** Works once and for a few minutes. Only for the owner: do not log or store it. */
   createOnboardingLink(link: OnboardingLink): Promise<string>;
   fetchAccount(id: string): Promise<PaymentAccountState>;
+  /** Safe to repeat: the same payment always gives the same result. */
+  createPayment(payment: NewPayment): Promise<PaymentState>;
+  fetchPayment(id: string, accountId: string): Promise<PaymentState>;
 }
 
 const include: Stripe.V2.Core.AccountRetrieveParams.Include[] = [
@@ -150,5 +192,27 @@ export function createPayments({ secretKey, request }: PaymentsOptions): Payment
 
     fetchAccount: (id) =>
       run(async () => accountSchema.parse(await stripe.v2.core.accounts.retrieve(id, { include }))),
+
+    createPayment: ({ accountId, amountMinor, currency, tenantId, paymentId }) =>
+      run(async () =>
+        paymentSchema.parse(
+          await stripe.paymentIntents.create(
+            {
+              ...{ amount: amountMinor, currency: currency.toLowerCase() },
+              // They answer at once. Others can take days, and a time is held for minutes.
+              allowed_payment_method_types: ['card'],
+              metadata: { [TENANT]: tenantId, [PAYMENT]: paymentId },
+            },
+            { stripeAccount: accountId, idempotencyKey: `payment-${paymentId}` },
+          ),
+        ),
+      ),
+
+    fetchPayment: (id, accountId) =>
+      run(async () =>
+        paymentSchema.parse(
+          await stripe.paymentIntents.retrieve(id, {}, { stripeAccount: accountId }),
+        ),
+      ),
   };
 }

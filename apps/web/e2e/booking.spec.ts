@@ -201,3 +201,39 @@ test('says when someone else was faster, and offers the closest times', async ({
   await button(page, 'Book appointment').click();
   await expect(heading(page, 'Your appointment is booked')).toBeVisible();
 });
+
+// The tests have no account at Stripe. Paying itself is checked by hand.
+test('a deposit is asked for before booking, and only its page may use Stripe', async ({
+  page,
+  accounts,
+}) => {
+  const { id, slug, path, serviceId, change } = await newSalon(accounts);
+  await accounts.connectStripe(id);
+  const payment = { mode: 'deposit', depositMinor: 2000 };
+  await change('PATCH', `/services/${serviceId}`, { ...haircut, payment });
+  await open(page, path);
+  await chooseTime(page, 'Mon', '09:00');
+  await expect(summary(page)).toContainText('Pay now€20');
+  await expect(summary(page)).toContainText('At your appointment€65');
+  await expect(summary(page)).toContainText('what you paid online is not refunded');
+  await button(page, 'Continue').last().click();
+  await fillIn(page);
+  await button(page, 'Continue to payment').click();
+  // Nobody is told that it is booked, and nothing that was typed is lost.
+  await expect(page.getByRole('main').getByRole('alert')).toContainText(
+    'The payment cannot start right now.',
+  );
+  await expect(field(page, 'Name')).toHaveValue('Freja Lund');
+
+  const paymentId = await accounts.releasePayment(id, slug);
+  const response = await page.goto(`${path}/pay/${paymentId}`);
+  expect(response?.headers()['content-security-policy']).toContain('https://js.stripe.com');
+  await expect(heading(page, 'Your time is no longer held')).toBeVisible();
+  await expectAccessible(page);
+  await button(page, 'Choose a time').click();
+  await expect(heading(page, 'Choose a service')).toBeVisible();
+  const back = await page.request.get(path);
+  expect(back.headers()['content-security-policy']).not.toContain('stripe');
+  await page.goto(`${path}/pay/x`);
+  await expect(page.getByText('Payment not found')).toBeVisible();
+});

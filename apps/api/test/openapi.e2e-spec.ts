@@ -8,6 +8,8 @@ const publicRoutes = [
   'GET /public/businesses/{slug}',
   'GET /public/businesses/{slug}/availability',
   'POST /public/businesses/{slug}/appointments',
+  'GET /public/businesses/{slug}/payments/{paymentId}',
+  'POST /public/businesses/{slug}/payments/{paymentId}/release',
   'GET /public/appointments/{token}',
   'GET /public/appointments/{token}/availability',
   'POST /public/appointments/{token}/cancel',
@@ -18,6 +20,7 @@ const publicRoutes = [
 
 /** Changes something without needing a body. */
 const withoutBody = [
+  'POST /public/businesses/{slug}/payments/{paymentId}/release',
   'POST /businesses/{tenantId}/appointments/{appointmentId}/cancel',
   'POST /businesses/{tenantId}/appointments/{appointmentId}/no-show',
   'POST /businesses/{tenantId}/appointments/{appointmentId}/undo-no-show',
@@ -108,6 +111,7 @@ describe('every route', () => {
       'GET /public/appointments/{token}/availability',
       'GET /public/businesses/{slug}',
       'GET /public/businesses/{slug}/availability',
+      'GET /public/businesses/{slug}/payments/{paymentId}',
       'PATCH /businesses/{tenantId}/customers/{customerId}',
       'PATCH /businesses/{tenantId}/holidays/{holidayId}',
       'PATCH /businesses/{tenantId}/members/{memberId}',
@@ -151,6 +155,7 @@ describe('every route', () => {
       'POST /public/appointments/{token}/move',
       'POST /public/auth-attempts',
       'POST /public/businesses/{slug}/appointments',
+      'POST /public/businesses/{slug}/payments/{paymentId}/release',
       'POST /webhooks/stripe/billing',
       'POST /webhooks/stripe/connect',
       'PUT /businesses/{tenantId}/customers/{customerId}/notes',

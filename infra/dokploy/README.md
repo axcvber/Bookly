@@ -114,7 +114,7 @@ Bookly only uses Stripe's test mode, a sandbox. Never use a key with `live` in i
    | -------------- | ---------------------------------------------------------- | ------------------------------------------------------- |
    | Events from    | Your account                                               | Connected accounts                                      |
    | Payload format | **Thin**                                                   | **Thin**                                                |
-   | Events         | `v1.customer.subscription.created`, `.updated`, `.deleted` | `v1.account.updated`                                    |
+   | Events         | `v1.customer.subscription.created`, `.updated`, `.deleted` | `v1.payment_intent.succeeded`                           |
    | Endpoint URL   | `https://bookly.axlisovsky.dev/webhooks/stripe/billing`    | `https://bookly.axlisovsky.dev/webhooks/stripe/connect` |
 
 4. Each one shows a signing secret under **Reveal secret**. Add both to the Environment tab, and do not mix them up:
@@ -148,6 +148,20 @@ An environment from before step 5.2 also needs this:
    - `v2.core.account.disconnected`
 
 To fill in Stripe's form in a sandbox, use Stripe's test data: https://docs.stripe.com/connect/testing. The code for text messages is `000-000`.
+
+### Payments of customers
+
+An environment from before step 5.3 also needs this before the next deployment:
+
+1. Copy the publishable key from https://dashboard.stripe.com/apikeys to the Environment tab. Everyone may see it:
+
+   ```sh
+   STRIPE_PUBLISHABLE_KEY=pk_test_...
+   ```
+
+2. In the destination **Connect**, add the event `v1.payment_intent.succeeded`. Without it, customers pay and nothing is ever booked. `v1.account.updated` is not needed any more.
+
+To check it, book a service with a deposit and pay with the card `4242 4242 4242 4242`, any date in the future and any security code. More cards are on https://docs.stripe.com/testing.
 
 ## Links to manage a booking
 

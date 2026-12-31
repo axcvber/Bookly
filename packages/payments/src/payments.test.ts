@@ -151,3 +151,46 @@ it('waits long enough for a new account, which takes Stripe about five seconds',
     vi.useRealTimers();
   }
 });
+
+const intent = (change: object = {}) => ({
+  ...{ id: 'pi_1', object: 'payment_intent', amount: 2000, amount_received: 0, currency: 'eur' },
+  ...{ status: 'requires_payment_method', client_secret: 'pi_1_secret_x', receipt_email: SECRET },
+  metadata: { bookly_business_id: 'the-business', bookly_payment_id: 'the-payment' },
+  ...change,
+});
+
+it('asks for a payment on the account of the business, only with a card', async () => {
+  const { payments, request } = stripe(200, intent());
+  const input = {
+    ...{ accountId: 'acct_1', amountMinor: 2000, currency: 'EUR' },
+    ...{ tenantId: 'the-business', paymentId: 'the-payment' },
+  };
+  // The whole answer, so that nothing about the customer can slip through.
+  expect(await payments.createPayment(input)).toEqual({
+    ...{ id: 'pi_1', status: 'waiting', amountMinor: 2000, receivedMinor: 0, currency: 'EUR' },
+    ...{ clientSecret: 'pi_1_secret_x', tenantId: 'the-business', paymentId: 'the-payment' },
+  });
+  const [url, init] = request.mock.calls[0] ?? [];
+  expect(url).toBe('https://api.stripe.com/v1/payment_intents');
+  const headers = new Headers(init?.headers);
+  expect(headers.get('stripe-account')).toBe('acct_1');
+  expect(headers.get('idempotency-key')).toBe('payment-the-payment');
+  expect(Object.fromEntries(new URLSearchParams(init?.body as string))).toEqual({
+    ...{ amount: '2000', currency: 'eur', 'allowed_payment_method_types[0]': 'card' },
+    'metadata[bookly_business_id]': 'the-business',
+    'metadata[bookly_payment_id]': 'the-payment',
+  });
+});
+
+it.each([
+  ['succeeded', 'succeeded'],
+  ['processing', 'processing'],
+  ['canceled', 'canceled'],
+  ['requires_action', 'waiting'],
+  ['something_new', 'waiting'],
+])('reads a payment that is %s as %s', async (status, expected) => {
+  const { payments, request } = stripe(200, intent({ status, metadata: {} }));
+  const payment = await payments.fetchPayment('pi_1', 'acct_1');
+  expect(payment).toMatchObject({ status: expected, tenantId: null, paymentId: null });
+  expect(new Headers(request.mock.calls[0]?.[1]?.headers).get('stripe-account')).toBe('acct_1');
+});

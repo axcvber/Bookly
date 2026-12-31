@@ -20,8 +20,8 @@ const appointment: AppointmentContent = {
   ...{ appointmentId: 'the-id', service: 'Haircut', staff: 'Maren', customer: null },
   // Already the next day where the business is.
   ...{ startsAt: new Date('2027-01-05T21:00:00Z'), endsAt: new Date('2027-01-05T22:00:00Z') },
-  ...{ priceMinor: 0, currency: 'EUR' },
-  policies: { freeCancellationMin: 0, customersCanReschedule: true },
+  ...{ priceMinor: 0, paidMinor: 0, currency: 'EUR' },
+  policies: { freeCancellationMin: 0, customersCanReschedule: true, keepsLatePayment: true },
 };
 const linkOf = (content: ClaimedNotification['content'], changes: Partial<typeof business> = {}) =>
   toEmail({ business: { ...business, ...changes }, content }, options).content.link;

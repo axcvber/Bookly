@@ -33,6 +33,7 @@ export {
   type TimeOffContent,
 } from './notifications.js';
 export * from './payment-account.js';
+export * from './payments.js';
 export * from './policies.js';
 export * from './profile.js';
 export * from './publishing.js';

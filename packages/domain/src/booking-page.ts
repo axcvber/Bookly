@@ -2,6 +2,7 @@ import type { Database } from '@bookly/db';
 import {
   addDays,
   dateIn,
+  dueOnline,
   policySnapshotSchema,
   slugSchema,
   type AvailabilityInput,
@@ -14,6 +15,8 @@ import { createAppointment } from './appointments.js';
 import { findAvailability, findBusiness, type BookingBusiness } from './availability.js';
 import { DomainError } from './errors.js';
 import { manageToken } from './link-token.js';
+import type { PaymentToStart } from './payments.js';
+import { takesPayments } from './payment-account.js';
 import { onlineBookingOff } from './publishing.js';
 
 // What people without a login can see and do. Only the address of the page says
@@ -61,6 +64,8 @@ async function readBookingPage(
     });
     const all = await tx.service.findMany({ where: { tenantId, active: true }, orderBy: inOrder });
     const services = all
+      // Never offered without the payment that the business asks for.
+      .filter((service) => dueOnline(service) === 0 || takesPayments(business))
       .map((service) => ({
         ...service,
         staffIds: staff
@@ -84,7 +89,8 @@ async function readBookingPage(
       services: services.map((service) => ({
         ...{ id: service.id, categoryId: service.categoryId, name: service.name },
         ...{ description: service.description, durationMin: service.durationMin },
-        ...{ priceMinor: service.priceMinor, staffIds: service.staffIds },
+        ...{ priceMinor: service.priceMinor, dueMinor: dueOnline(service) },
+        staffIds: service.staffIds,
       })),
       staff: staff
         .filter(({ id }) => services.some(({ staffIds }) => staffIds.includes(id)))
@@ -155,28 +161,33 @@ export async function findTimesOrNext(
   return { times: [], nextDate: null };
 }
 
-/** Free of charge online until 5.3, so it is confirmed at once. */
+/** Booked at once, or held until the customer has paid online. */
 export async function bookOnPage(
   db: Database,
   slug: string,
   input: BookingInput,
   { now, linkSecret }: { now: Date; linkSecret: string },
-): Promise<Booked> {
+): Promise<{ booked: Booked; payment: PaymentToStart | null }> {
   const tenantId = await findBusinessBySlug(db, slug);
-  const context = { tenantId, now, linkSecret, source: 'page', status: 'confirmed' } as const;
+  const context = { tenantId, now, linkSecret, source: 'page' } as const;
   const appointment = await createAppointment(db, context, input);
-  const { service, staff } = await db.withTenant(tenantId, (tx) =>
+  const { service, staff, payment } = await db.withTenant(tenantId, (tx) =>
     tx.appointment.findUniqueOrThrow({
       where: { id: appointment.id },
       select: {
         service: { select: { name: true } },
         staff: { select: { name: true, photoKey: true } },
+        payment: true,
       },
     }),
   );
   const { startsAt, endsAt, priceMinor, currency } = appointment;
-  return {
+  const booked = {
     ...{ startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(), priceMinor, currency },
     ...{ service: service.name, staff, manageToken: manageToken(linkSecret, appointment.id) },
+    paymentId: payment?.id ?? null,
   };
+  // A repeated request can find a hold that is over.
+  const isWaiting = appointment.status === 'held' && !payment?.stripePaymentIntentId;
+  return { booked, payment: isWaiting ? payment : null };
 }

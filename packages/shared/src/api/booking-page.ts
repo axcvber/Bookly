@@ -31,6 +31,8 @@ export const bookingPageResponseSchema = z.object({
       description: z.string().nullable(),
       durationMin: z.int(),
       priceMinor: z.int(),
+      /** The part of the price that is paid online when booking. */
+      dueMinor: z.int(),
       staffIds: z.array(z.uuid()),
     }),
   ),
@@ -91,7 +93,46 @@ export const bookedResponseSchema = z.object({
   staff: z.object({ name: z.string(), photoUrl: z.string().nullable() }),
   priceMinor: z.int(),
   currency: z.string(),
+  /** What has to be paid online first. Null when it is already booked. */
+  paymentId: z.uuid().nullable(),
   /** For the link with which the customer manages it. A secret: never log it. */
   manageToken: z.string(),
 });
 export type BookedResponse = z.output<typeof bookedResponseSchema>;
+
+export const paymentStateSchema = z.enum([
+  /** The time is held, and the customer can pay. */
+  'open',
+  /** Paid, but we have not heard it from Stripe yet. */
+  'confirming',
+  'booked',
+  /** Not paid in time, or given up. Nothing was booked. */
+  'expired',
+  /** Paid too late: the time is gone. */
+  'not_booked',
+  /** It was booked, and is cancelled or over by now. */
+  'closed',
+]);
+export type PaymentPageState = z.output<typeof paymentStateSchema>;
+
+/**
+ * For whoever has the address of the page where a customer pays. Never add the customer or
+ * the link of the appointment: Stripe's script knows this address, too.
+ */
+export const paymentResponseSchema = z.object({
+  state: paymentStateSchema,
+  startsAt: z.string(),
+  endsAt: z.string(),
+  service: z.string(),
+  staff: z.object({ name: z.string(), photoUrl: z.string().nullable() }),
+  priceMinor: z.int(),
+  dueMinor: z.int(),
+  currency: z.string(),
+  /** From the time of booking. */
+  policies: policySnapshotSchema,
+  /** Not a moment: the clock of the browser can be wrong. 0 when it is over. */
+  expiresInSec: z.int().min(0),
+  /** Only while it is open. With the secret a browser can pay: never log it. */
+  stripe: z.object({ clientSecret: z.string(), accountId: z.string() }).nullable(),
+});
+export type PaymentResponse = z.output<typeof paymentResponseSchema>;

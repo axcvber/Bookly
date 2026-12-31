@@ -69,6 +69,7 @@ const appValues: Record<string, string> = { BOOKING_LINK_SECRET: hex(32) };
 // themselves.
 const stripeValues: Record<string, string> = {
   STRIPE_SECRET_KEY: `sk_test_${hex(32)}`,
+  STRIPE_PUBLISHABLE_KEY: `pk_test_${hex(32)}`,
   STRIPE_CONNECT_WEBHOOK_SECRET: `whsec_${hex(32)}`,
   STRIPE_BILLING_WEBHOOK_SECRET: `whsec_${hex(32)}`,
 };

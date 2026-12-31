@@ -18,7 +18,7 @@ interface AppointmentButtonsProps {
 /** What can be done with an appointment. What is not possible any more has no button. */
 export function AppointmentButtons(props: AppointmentButtonsProps) {
   const { businessId, appointment, now, onMove } = props;
-  const { id, status, startsAt, customer, hasEmail, day, time } = appointment;
+  const { id, status, startsAt, customer, hasEmail, paid, day, time } = appointment;
   const [isCancelling, setIsCancelling] = useState(false);
   const [error, setError] = useState<string>();
   const [isPending, startTransition] = useTransition();
@@ -82,6 +82,12 @@ export function AppointmentButtons(props: AppointmentButtonsProps) {
         {hasEmail
           ? 'We tell the customer by email.'
           : 'We have no email address, so please contact the customer.'}
+        {paid && (
+          <span className="mt-gutter-md block">
+            The customer paid {paid} online. Refund it in your Stripe Dashboard: Bookly does not do
+            that yet.
+          </span>
+        )}
       </ConfirmDialog>
     </div>
   );

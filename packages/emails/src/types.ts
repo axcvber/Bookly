@@ -1,3 +1,5 @@
+import type { PolicySnapshot } from '@bookly/shared';
+
 /** What an email says. The worker takes it from `ClaimedNotification` and adds links. */
 export interface Business {
   name: string;
@@ -19,10 +21,12 @@ export interface AppointmentEmail {
   startsAt: Date;
   endsAt: Date;
   priceMinor: number;
+  /** The part of it that was paid online. */
+  paidMinor: number;
   currency: string;
   service: string;
   staff: string;
-  policies: { freeCancellationMin: number; customersCanReschedule: boolean };
+  policies: PolicySnapshot;
   /** Only for the team. */
   customer: { name: string; phone: string | null; email: string | null } | null;
   /** To the appointment, the booking page or the calendar. Null if there is no use. */

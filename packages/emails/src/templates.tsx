@@ -1,4 +1,4 @@
-import { cancellationText } from '@bookly/shared';
+import { cancellationText, latePaymentText } from '@bookly/shared';
 import * as format from './format.js';
 import { Button, Facts, Layout, Note, Paragraph } from './layout.js';
 import type { AppointmentEmail, Business, InvitationEmail, TimeOffEmail } from './types.js';
@@ -52,7 +52,7 @@ export function appointmentEmail(email: AppointmentEmail, business: Business): T
         day,
         `${start}–${format.time(endsAt, timezone)}`,
         `With ${staff}`,
-        email.priceMinor > 0 ? format.price(email.priceMinor, email.currency) : null,
+        priceLine(email),
       ]}
     />
   );
@@ -97,13 +97,27 @@ export function appointmentEmail(email: AppointmentEmail, business: Business): T
             {isCancelled ? 'Book again' : 'Manage appointment'}
           </Button>
         )}
-        {!isCancelled && <Note>{cancellationText(email.policies)}</Note>}
+        {!isCancelled && (
+          <Note>
+            {cancellationText(email.policies)}
+            {email.paidMinor > 0 && ` ${latePaymentText(email.policies)}`}
+          </Note>
+        )}
         {(address ?? phone ?? contactEmail) && (
           <Facts lines={[business.name, address, phone, contactEmail]} />
         )}
       </Layout>
     ),
   };
+}
+
+function priceLine({ priceMinor, paidMinor, currency }: AppointmentEmail): string | null {
+  if (priceMinor === 0) return null;
+  const price = format.price(priceMinor, currency);
+  if (paidMinor === 0) return price;
+  return paidMinor === priceMinor
+    ? `${price}, paid online`
+    : `${price}, of which ${format.price(paidMinor, currency)} was paid online`;
 }
 
 const roles = { owner: 'an owner', admin: 'an admin', staff: 'a member of staff' };

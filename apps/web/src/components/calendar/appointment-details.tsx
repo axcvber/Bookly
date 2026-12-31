@@ -30,6 +30,8 @@ export interface AppointmentInfo {
   hasEmail: boolean;
   service: string;
   price: string;
+  /** The part of the price that was paid online. Null if nothing was. */
+  paid: string | null;
   staff: string;
 }
 
@@ -55,7 +57,8 @@ export function AppointmentDetails({
   /** For example "Held, 8 min". Default: the name of the status. */
   statusLabel?: string | undefined;
 }) {
-  const { status, time, day, length, customer, phone, email, service, price, staff } = appointment;
+  const { status, time, day, length, customer, phone, email, service, price, paid, staff } =
+    appointment;
   const { customerId } = appointment;
   const { icon: Icon, label } = statuses[status];
   const isGone = status === 'cancelled';
@@ -98,7 +101,14 @@ export function AppointmentDetails({
           <p className="min-w-0 text-body-strong wrap-anywhere">{service}</p>
           <p className="text-title-md tabular-nums">{price}</p>
         </div>
-        <p className="text-label-md wrap-anywhere text-on-surface-variant">With {staff}</p>
+        <div className="flex items-baseline justify-between gap-gutter-sm text-label-md text-on-surface-variant">
+          <p className="min-w-0 wrap-anywhere">With {staff}</p>
+          {paid && (
+            <p className="shrink-0 tabular-nums">
+              {paid === price ? 'Paid online' : `${paid} paid online`}
+            </p>
+          )}
+        </div>
       </Box>
     </div>
   );

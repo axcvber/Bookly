@@ -18,7 +18,7 @@ Check the current phase and step before starting work. If the code and the spec 
 - Self-hosted Supabase: PostgreSQL, Auth, Realtime. Files go to Cloudflare R2 through its S3 interface; Supabase Storage only stands in for it locally and in CI. Do not use the Data API or Edge Functions.
 - Prisma, with raw SQL migrations for constraints, RLS, roles and functions
 - OpenAI through the AI SDK, only in `packages/ai`. Model names come from env, never hard-coded.
-- Stripe Connect and Billing (test mode), only in `packages/payments`. Resend, Langfuse Cloud
+- Stripe Connect and Billing (test mode), only in `packages/payments`. The one exception is the card form in the browser, on the payment page. Resend, Langfuse Cloud
 - Dokploy on a VPS, GHCR, GitHub Actions
 
 Check the official docs for the installed version of Prisma, Supabase, Stripe, AI SDK and Next.js. Do not rely on memory for their APIs.

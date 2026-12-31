@@ -25,6 +25,9 @@ export const at = (time: string, date = DAY) => new Date(`${date}T${time}:00Z`);
 export const minutesLater = (moment: Date, minutes: number) =>
   new Date(moment.getTime() + minutes * 60_000);
 
+/** `held` books the service that has to be paid online. */
+export type BookingOptions = Partial<BookingContext> & { status?: 'held' | 'confirmed' };
+
 /** Works every day from 09:00 to 12:00 and offers one service of an hour. */
 export async function newSalon({
   staff = 1,
@@ -67,16 +70,50 @@ export async function newSalon({
   const request = (changes: Partial<BookingInput> = {}): BookingInput => ({
     ...{ serviceId, staffId, startsAt: at('09:00').toISOString() },
     customer: { name: 'Freja', email: `${randomUUID()}@bookly.test`, phone: null },
-    price: { minor: 8500, currency: 'EUR' },
+    price: { minor: 8500, dueMinor: 0, currency: 'EUR' },
     idempotencyKey: randomUUID(),
     ...changes,
   });
-  const context = { tenantId, now, source: 'page', status: 'confirmed', linkSecret } as const;
+  const context = { tenantId, now, source: 'page', linkSecret } as const;
+
+  const stripeAccountId = `acct_${randomUUID().replaceAll('-', '')}`;
+  const setStripe = (status: 'ready' | 'restricted' | null) =>
+    db.withTenant(tenantId, (tx) =>
+      tx.tenant.update({
+        where: { id: tenantId },
+        data: {
+          stripeAccountId: status && stripeAccountId,
+          stripeAccountStatus: status === 'restricted' ? 'incomplete' : status,
+          stripeCheckedAt: status && now,
+        },
+      }),
+    );
+  /** The same service with a deposit of 20, so that customers have to pay first. */
+  let paid: Promise<string> | undefined;
+  const paidService = () =>
+    (paid ??= (async () => {
+      await setStripe('ready');
+      const payment = { mode: 'deposit' as const, depositMinor: 2000 };
+      return (await createService(db, actor, { ...haircut, payment, staffIds })).id;
+    })());
+  const prepare = async (
+    changes: Partial<BookingInput>,
+    { status, ...other }: BookingOptions = {},
+  ) => {
+    const hold = status === 'held' && {
+      serviceId: await paidService(),
+      price: { minor: 8500, dueMinor: 2000, currency: 'EUR' },
+    };
+    return { context: { ...context, ...other }, input: request({ ...hold, ...changes }) };
+  };
   return {
     ...{ tenantId, actor, serviceId, haircut, staffId, staffIds, addStaff, request, context },
+    ...{ prepare, paidService, setStripe, stripeAccountId },
     policies: allPolicies,
-    book: (changes: Partial<BookingInput> = {}, other: Partial<BookingContext> = {}) =>
-      createAppointment(db, { ...context, ...other }, request(changes)),
+    book: async (changes: Partial<BookingInput> = {}, options: BookingOptions = {}) => {
+      const { context: used, input } = await prepare(changes, options);
+      return createAppointment(db, used, input);
+    },
     /** Start times in UTC on one day. */
     async times(changes: { staffId?: string | null; now?: Date; date?: string } = {}) {
       const { date = DAY, ...rest } = changes;

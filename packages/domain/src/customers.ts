@@ -1,4 +1,4 @@
-import { isUniqueViolation, type Database, type TenantTx } from '@bookly/db';
+import { isUniqueViolation, type Database, type TenantTx, type Payment } from '@bookly/db';
 import {
   dateIn,
   type CalendarStatus,
@@ -10,6 +10,7 @@ import {
 } from '@bookly/shared';
 import { matchCustomers } from './customer-search.js';
 import { DomainError } from './errors.js';
+import { paidMinorOf } from './paid.js';
 import { lockCustomer, shareBusiness } from './lock.js';
 import type { Actor } from './members.js';
 import { planReminders } from './notifications.js';
@@ -87,7 +88,8 @@ export async function getCustomer(
     const { name, email, phone, notes, createdAt } = await findSaved(tx, tenantId, id);
     const { timezone } = await tx.tenant.findUniqueOrThrow({ where: { id: tenantId } });
     const of = { tenantId, customerId: id };
-    const include = { service: { select: { name: true } }, staff: { select: { name: true } } };
+    const onlyName = { select: { name: true } };
+    const include = { service: onlyName, staff: onlyName, payment: true };
     const upcoming = await tx.appointment.findMany({
       where: { ...of, ...isUpcoming(now) },
       orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
@@ -129,6 +131,7 @@ interface Row {
   endsAt: Date;
   staffId: string;
   priceMinor: number;
+  payment: Payment | null;
   currency: string;
   service: { name: string };
   staff: { name: string };
@@ -138,7 +141,7 @@ const toAppointment = (row: Row): CustomerAppointment => ({
   ...{ id: row.id, status: row.status as CalendarStatus, staffId: row.staffId },
   ...{ startsAt: row.startsAt.toISOString(), endsAt: row.endsAt.toISOString() },
   ...{ service: row.service.name, staff: row.staff.name },
-  ...{ priceMinor: row.priceMinor, currency: row.currency },
+  ...{ priceMinor: row.priceMinor, currency: row.currency, paidMinor: paidMinorOf(row.payment) },
 });
 
 /** Someone who was erased does not exist any more. */

@@ -31,6 +31,7 @@ export const domainErrorStatus: Record<DomainErrorCode, HttpStatus> = {
   PRICE_TOO_HIGH: HttpStatus.UNPROCESSABLE_ENTITY,
   PAYMENT_NOT_VALID: HttpStatus.UNPROCESSABLE_ENTITY,
   PAYMENTS_NOT_READY: HttpStatus.CONFLICT,
+  PAYMENT_NOT_FOUND: HttpStatus.NOT_FOUND,
   STAFF_NOT_FOUND: HttpStatus.NOT_FOUND,
   LOGIN_TAKEN: HttpStatus.CONFLICT,
   TIME_OFF_NOT_FOUND: HttpStatus.NOT_FOUND,

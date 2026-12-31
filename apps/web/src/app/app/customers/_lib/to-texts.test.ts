@@ -20,7 +20,7 @@ it('links each appointment to its day in the calendar', () => {
     status: 'confirmed' as const,
     ...{ id: 'b', service: 'Haircut', staff: 'Maren', staffId: 'maren' },
     ...{ startsAt: '2027-01-05T23:30:00Z', endsAt: '2027-01-06T00:15:00Z' },
-    ...{ priceMinor: 8500, currency: 'EUR' },
+    ...{ priceMinor: 8500, paidMinor: 0, currency: 'EUR' },
   };
   const { upcoming, past, since } = toCustomerDetails({
     ...{ ...clock, ...customer, notes: null, createdAt: '2026-12-27T23:30:00Z' },
@@ -35,4 +35,13 @@ it('links each appointment to its day in the calendar', () => {
     },
   ]);
   expect(past[0]?.status).toBe('completed');
+
+  const whatOf = (paidMinor: number) =>
+    toCustomerDetails({
+      ...{ ...clock, ...customer, notes: null, createdAt: '2026-12-27T23:30:00Z' },
+      counts: { appointments: 1, cancelled: 0, noShows: 0 },
+      ...{ upcoming: [{ ...appointment, paidMinor }], past: [], hasMorePast: false },
+    }).upcoming[0]?.what;
+  expect(whatOf(2000)).toBe('Haircut with Maren · €85, €20 paid online');
+  expect(whatOf(8500)).toBe('Haircut with Maren · €85, paid online');
 });

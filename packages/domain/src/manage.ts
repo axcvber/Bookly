@@ -22,6 +22,7 @@ import { findBusiness, findCandidates, findFree } from './availability.js';
 import { findTimesOrNext } from './booking-page.js';
 import { DomainError } from './errors.js';
 import { hashToken } from './link-token.js';
+import { paidMinorOf } from './paid.js';
 
 // What a customer can do with the link of an appointment. Whoever has it can do this,
 // so it never says who the customer is.
@@ -54,10 +55,10 @@ export async function getManagedAppointment(
   return db.withTenant(tenantId, async (tx) => {
     const found = await tx.appointment.findUnique({
       where: { id },
-      include: { service: { select: { name: true } }, staff: true },
+      include: { service: { select: { name: true } }, staff: true, payment: true },
     });
     if (!found) throw notFound();
-    const { service, staff, ...appointment } = found;
+    const { service, staff, payment, ...appointment } = found;
     const business = await tx.tenant.findUniqueOrThrow({ where: { id: tenantId } });
     const canMove = customerCanMove(appointment, now);
     const { serviceId, startsAt, endsAt, priceMinor, currency } = appointment;
@@ -74,6 +75,7 @@ export async function getManagedAppointment(
     return {
       ...{ state: stateOf(appointment, now), service: service.name, staff: personOf(staff) },
       ...{ startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(), priceMinor, currency },
+      paidMinor: paidMinorOf(payment),
       policies: policySnapshotSchema.parse(appointment.policySnapshot),
       ...{ freeUntil: free.toISOString(), isFree: now <= free },
       ...{ canCancel: customerCanCancel(appointment, now), canMove },

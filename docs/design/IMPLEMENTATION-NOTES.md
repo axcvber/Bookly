@@ -34,6 +34,15 @@ Behaviour and corrections that the mocks do not show. Where a mock and this file
 - The confirmation names the address that the email goes to, and still shows the manage link in case it does not arrive.
 - Show "Book by chat" and deposits only when the business's plan includes them. Show the "Powered by Bookly" badge on the Free plan.
 
+## Paying
+
+There is no mock for this page. It uses the parts of the booking page.
+
+- The summary splits the price into "Pay now" and "At your appointment", from the moment a service is chosen.
+- The card fields are on a page of Stripe, so they get our colours and radii but not our font. While they load, a line of text says so.
+- "Confirming your payment…" stays until our server has heard from Stripe. After two minutes it says that an email will come and that the page can be closed.
+- What Stripe says about a card is shown as it is. Its fields mark their own mistakes, so we do not repeat those.
+
 ## Guided setup
 
 There is no mock for these pages. They use the forms and lists of the dashboard, without its menu.

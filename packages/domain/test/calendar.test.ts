@@ -75,6 +75,7 @@ describe('the appointments', () => {
         ...{ startsAt: `${DAY}T09:00:00.000Z`, endsAt: `${DAY}T10:00:00.000Z` },
         ...{ blockedFrom: `${DAY}T09:00:00.000Z`, blockedTo: `${DAY}T10:15:00.000Z` },
         ...{ serviceId: salon.serviceId, service: 'Haircut', priceMinor: 8500, currency: 'EUR' },
+        paidMinor: 0,
         customer: {
           ...{ id: customerId, name: 'Freja', phone: '+45 1' },
           ...{ hasEmail: true, email: 'freja@bookly.test' },

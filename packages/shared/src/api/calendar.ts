@@ -63,6 +63,8 @@ export const calendarResponseSchema = z.object({
       serviceId: z.uuid(),
       service: z.string(),
       priceMinor: z.int(),
+      /** The part of the price that the customer has paid online. */
+      paidMinor: z.int(),
       currency: z.string(),
       customer: z.object({
         /** For the page about them. Left out for people with the role staff, and once erased. */

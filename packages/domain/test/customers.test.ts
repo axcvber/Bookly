@@ -142,7 +142,7 @@ describe('one customer', () => {
       upcoming: [
         {
           ...{ id: appointment.id, status: 'confirmed', service: 'Haircut', staff: 'Maren' },
-          ...{ priceMinor: 8500, currency: 'EUR' },
+          ...{ priceMinor: 8500, paidMinor: 0, currency: 'EUR' },
         },
       ],
       past: [{ id: cancelled.id, status: 'cancelled' }],

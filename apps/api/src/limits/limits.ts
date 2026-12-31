@@ -15,6 +15,8 @@ export const visitorLimits = {
     { max: 5, seconds: 10 * MINUTE },
     { max: 30, seconds: 24 * HOUR },
   ],
+  // The page asks every few seconds until the payment is confirmed.
+  pay: [{ max: 120, seconds: MINUTE }],
   change: [{ max: 20, seconds: 10 * MINUTE }],
 } satisfies Record<string, Limit[]>;
 export type VisitorLimit = keyof typeof visitorLimits;

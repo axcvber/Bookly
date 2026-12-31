@@ -59,6 +59,8 @@ const customerAppointmentSchema = z.object({
   staffId: z.uuid(),
   staff: z.string(),
   priceMinor: z.int(),
+  /** The part of the price that was paid online. */
+  paidMinor: z.int(),
   currency: z.string(),
 });
 export type CustomerAppointment = z.output<typeof customerAppointmentSchema>;
@@ -111,6 +113,8 @@ export const customerExportSchema = z.object({
       endsAt: z.string(),
       /** In the smallest unit of the currency, such as cents. */
       priceMinor: z.int(),
+      /** The part of it that was paid online. */
+      paidMinor: z.int(),
       currency: z.string(),
       /** How it was booked. */
       bookedVia: z.enum(['page', 'assistant', 'dashboard']),

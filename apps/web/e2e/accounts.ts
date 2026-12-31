@@ -4,6 +4,7 @@ import { promisify } from 'node:util';
 import {
   addFailedNotification,
   addTestAppointment,
+  connectTestStripe,
   loadTestEnv,
   openTestDatabase,
   testEnv,
@@ -107,6 +108,32 @@ function openAccounts() {
       const database = openTestDatabase();
       try {
         return await addTestAppointment(database.db, appointment);
+      } finally {
+        await database.cleanUp([]);
+      }
+    },
+
+    /** Lets services ask for a payment. Stripe itself does not know the account. */
+    async connectStripe(tenantId: string) {
+      const database = openTestDatabase();
+      try {
+        await connectTestStripe(database.db, tenantId);
+      } finally {
+        await database.cleanUp([]);
+      }
+    },
+
+    /** Ends the only payment of a business, and returns its ID. */
+    async releasePayment(tenantId: string, slug: string): Promise<string> {
+      const database = openTestDatabase();
+      try {
+        const { id } = await database.db.withTenant(tenantId, (tx) =>
+          tx.payment.findFirstOrThrow(),
+        );
+        const path = `${API}/public/businesses/${slug}/payments/${id}/release`;
+        const { status } = await fetch(path, { method: 'POST' });
+        if (status !== 204) throw new Error(`${status} from releasing a payment`);
+        return id;
       } finally {
         await database.cleanUp([]);
       }

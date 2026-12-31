@@ -15,9 +15,8 @@ import {
   OverlapsError,
   setWeeklyHours,
   settleAppointment,
-  type BookingContext,
 } from '../src/index.js';
-import { at, cleanUp, DAY, db, minutesLater, newSalon, now } from './salon.js';
+import { at, cleanUp, DAY, db, minutesLater, newSalon, now, type BookingOptions } from './salon.js';
 
 // Two pools, like two containers of the API: nothing may work only because the
 // requests share the memory of one process.
@@ -55,12 +54,15 @@ function count(results: PromiseSettledResult<{ status: string } | void>[]) {
   return counts;
 }
 
-const bookOn = (
+const bookOn = async (
   salon: Salon,
   index: number,
   changes: Partial<BookingInput>,
-  context: Partial<BookingContext> = {},
-) => createAppointment(serverOf(index), { ...salon.context, ...context }, salon.request(changes));
+  options: BookingOptions = {},
+) => {
+  const { context, input } = await salon.prepare(changes, options);
+  return createAppointment(serverOf(index), context, input);
+};
 
 const by = (salon: Salon, when = now) => ({
   ...{ tenantId: salon.tenantId, actor: 'customer' as const, now: when },
@@ -89,6 +91,7 @@ describe('100 customers at the same moment', () => {
 
   it('get one hold for one time', async () => {
     const salon = await newSalon();
+    await salon.paidService();
     const results = await many(100, (index) => bookOn(salon, index, {}, { status: 'held' }));
     expect(count(results)).toEqual({ held: 1, SLOT_TAKEN: 99 });
   });

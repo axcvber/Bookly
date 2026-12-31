@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { REQUEST_ID_HEADER } from '@bookly/shared';
 import type { NextRequest } from 'next/server';
-import { contentSecurityPolicy } from '@/lib/security-headers';
+import { contentSecurityPolicy, isPaymentPath } from '@/lib/security-headers';
 import { getEnv } from '@/lib/server-env';
 import { updateSession } from '@/lib/auth/supabase/proxy';
 
@@ -17,6 +17,7 @@ export async function proxy(request: NextRequest) {
     development: process.env.NODE_ENV === 'development',
     filesUrl: FILES_URL,
     realtimeUrl: REALTIME_URL,
+    isPaymentPage: isPaymentPath(request.nextUrl.pathname),
   });
   // Next.js reads the nonce from here and adds it to its scripts.
   request.headers.set('content-security-policy', policy);

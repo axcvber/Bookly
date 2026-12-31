@@ -1,4 +1,4 @@
-import type { Database, Service, TenantTx } from '@bookly/db';
+import type { Database, PaymentAccountStatus, Service, TenantTx } from '@bookly/db';
 import {
   findSlots,
   mergeSlots,
@@ -42,6 +42,8 @@ export type BookingBusiness = Policies & {
   currency: string;
   /** Null while online booking is off. */
   publishedAt: Date | null;
+  stripeAccountId: string | null;
+  stripeAccountStatus: PaymentAccountStatus | null;
 };
 
 export async function findBusiness(tx: TenantTx, tenantId: string): Promise<BookingBusiness> {

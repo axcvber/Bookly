@@ -330,14 +330,14 @@ export const week: CalendarColumn[] = [
 const signe: AppointmentInfo = {
   ...{ id: 'm2', status: 'confirmed', time: '11:30–12:15', day: 'Tue 22 December' },
   ...{ length: '45 min + 15 min buffer', customer: 'Signe Hald', phone: '+45 28 41 90 12' },
-  ...{ email: 'signe@example.com', service: 'Architectural haircut', price: '€85' },
+  ...{ email: 'signe@example.com', service: 'Architectural haircut', price: '€85', paid: '€20' },
   ...{ staff: 'Maren', staffId: 'maren', serviceId: 'haircut' },
   startsAt: '2026-12-22T10:30:00Z',
   ...{ hasEmail: true, customerId: 'signe' },
 };
 export const details: AppointmentInfo[] = [
   signe,
-  { ...signe, id: 'd2', status: 'held' },
+  { ...signe, id: 'd2', status: 'held', paid: null },
   { ...signe, id: 'd3', status: 'no_show', phone: null },
   { ...signe, id: 'd4', status: 'cancelled', email: null },
 ];

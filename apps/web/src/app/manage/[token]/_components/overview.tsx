@@ -7,6 +7,7 @@ import { TimeZoneNote } from '@/components/booking/time-zone-note';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Notice } from '@/components/ui/notice';
+import { paymentLines } from '@/lib/booking/payment-lines';
 import { formatPrice } from '@/lib/format';
 import { cancelAppointment } from '../_lib/actions';
 import { cancelText, changesText, describeMoment, describeTime } from '../_lib/texts';
@@ -38,7 +39,8 @@ interface OverviewProps {
 
 export function Overview(props: OverviewProps) {
   const { token, appointment, heading, message, onMessage, onMove } = props;
-  const { state, service, staff, startsAt, priceMinor, currency, business } = appointment;
+  const { state, service, staff, startsAt, priceMinor, paidMinor, currency, business } =
+    appointment;
   const { canCancel, canMove } = appointment;
   const { address, phone, contactEmail } = business;
   const [isCancelling, setIsCancelling] = useState(false);
@@ -57,6 +59,7 @@ export function Overview(props: OverviewProps) {
         {...(state !== 'cancelled' &&
           state !== 'expired' && {
             total: { label: 'Total', amount: formatPrice(priceMinor, currency, LOCALE) },
+            lines: paymentLines({ priceMinor, onlineMinor: paidMinor, currency }, 'Paid online'),
           })}
         {...(isOpen && { note: changesText(appointment) })}
       >

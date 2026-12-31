@@ -1,6 +1,6 @@
 import { isUniqueViolation, type Appointment, type Database, type TenantTx } from '@bookly/db';
 import { timesOf, type ServiceLength } from '@bookly/scheduling';
-import { dateIn, policySnapshotSchema, type BookingInput } from '@bookly/shared';
+import { dateIn, dueOnline, policySnapshotSchema, type BookingInput } from '@bookly/shared';
 import {
   changeStatus,
   notChangeable,
@@ -27,6 +27,7 @@ import {
 import { DomainError } from './errors.js';
 import { lockCustomer, lockStaff, shareBusiness } from './lock.js';
 import { planMoved } from './notifications.js';
+import { takesPayments } from './payment-account.js';
 import { onlineBookingOff } from './publishing.js';
 
 const MINUTE = 60_000;
@@ -38,8 +39,6 @@ export interface BookingContext {
   tenantId: string;
   now: Date;
   source: 'page' | 'assistant';
-  /** Held when it still has to be paid. Decided by the server, never by the request. */
-  status: 'held' | 'confirmed';
   /** BOOKING_LINK_SECRET, for the link with which the customer manages it. */
   linkSecret: string;
 }
@@ -65,7 +64,7 @@ export async function createAppointment(
 
 async function book(
   tx: TenantTx,
-  { tenantId, now, source, status, linkSecret }: BookingContext,
+  { tenantId, now, source, linkSecret }: BookingContext,
   input: BookingInput,
 ): Promise<Appointment> {
   await shareBusiness(tx, tenantId);
@@ -77,9 +76,17 @@ async function book(
   const business = await findBusiness(tx, tenantId);
   if (!business.publishedAt) throw onlineBookingOff();
   const service = await findBookableService(tx, serviceId);
-  if (input.price.minor !== service.priceMinor || input.price.currency !== business.currency) {
+  const { price } = input;
+  const dueMinor = dueOnline(service);
+  const isSamePrice = price.minor === service.priceMinor && price.dueMinor === dueMinor;
+  if (!isSamePrice || price.currency !== business.currency) {
     throw new DomainError('PRICE_CHANGED', 'The price has changed. Check it and book again.');
   }
+  // Never without the payment that the business asks for.
+  if (dueMinor > 0 && !takesPayments(business)) {
+    throw new DomainError('PAYMENTS_NOT_READY', 'This service cannot be paid online right now.');
+  }
+  const status = dueMinor > 0 ? 'held' : 'confirmed';
   const candidates = await findCandidates(tx, { tenantId, serviceId, staffId });
   const query = { service, startsAt, now };
 
@@ -99,12 +106,14 @@ async function book(
   await expireStaleHolds(tx, { tenantId, staffId: chosen, ...times, now });
   const customerId = await findOrCreateCustomer(tx, tenantId, input.customer);
   await assertNotTooMany(tx, { tenantId, customerId, now });
-  return insertAppointment(tx, {
+  const appointment = await insertAppointment(tx, {
     ...{ tenantId, now, source, status, linkSecret, idempotencyKey, actor: 'customer' },
-    ...{ business, service, customerId, times, staffId: chosen },
+    ...{ business, service, dueMinor, customerId, times, staffId: chosen },
     // What was asked for, to recognise the same request.
     asked: { status, serviceId, staffId, startsAt: startsAt.toISOString() },
   });
+  if (dueMinor > 0) await addPayment(tx, appointment, business);
+  return appointment;
 }
 
 /** The appointment that an earlier request with this key created. */
@@ -147,6 +156,18 @@ async function assertNotTooMany(
   }
 }
 
+/** What the customer has to pay, to the account that the business has right now. */
+async function addPayment(
+  tx: TenantTx,
+  { id: appointmentId, tenantId, depositMinor, currency }: Appointment,
+  { stripeAccountId }: BookingBusiness,
+): Promise<void> {
+  if (!stripeAccountId) throw new Error('A business that takes payments has an account');
+  await tx.payment.create({
+    data: { tenantId, appointmentId, stripeAccountId, amountMinor: depositMinor, currency },
+  });
+}
+
 interface FreeAtQuery {
   staffIds: string[];
   service: ServiceLength;
@@ -181,6 +202,13 @@ export async function confirmAppointment(
     const before = await readLocked(tx, id);
     // The people of the business can take a no-show back, but no payment does.
     if (before.status === 'no_show') throw notChangeable();
+    // Nor does it bring back what is over, or someone who was erased in the meantime. The
+    // worker needs a moment to say that a hold ran out.
+    const isLate = before.holdExpiresAt !== null && before.holdExpiresAt <= now;
+    if (before.status === 'expired' || (before.status === 'held' && isLate)) {
+      const customer = await tx.customer.findUnique({ where: { id: before.customerId } });
+      if (before.startsAt <= now || !customer || customer.erasedAt) throw notChangeable();
+    }
     if (before.status === 'expired') await expireStaleHolds(tx, { ...before, now });
     return changeStatus(tx, id, 'confirmed', { actor: 'system', now });
   });

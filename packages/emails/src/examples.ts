@@ -12,9 +12,9 @@ const appointment: AppointmentEmail = {
   appointmentId: '11111111-1111-4111-8111-111111111111',
   startsAt: new Date('2027-01-05T09:15:00Z'),
   endsAt: new Date('2027-01-05T10:00:00Z'),
-  ...{ priceMinor: 8500, currency: 'EUR', service: 'Architectural haircut' },
+  ...{ priceMinor: 8500, paidMinor: 0, currency: 'EUR', service: 'Architectural haircut' },
   staff: 'Maren Lindholm',
-  policies: { freeCancellationMin: 1440, customersCanReschedule: true },
+  policies: { freeCancellationMin: 1440, customersCanReschedule: true, keepsLatePayment: true },
   customer: null,
   link: 'https://bookly.example/manage/token',
 };
@@ -42,9 +42,11 @@ export const examples: Record<string, EmailContent> = {
     business: { ...business, address: null, phone: null, contactEmail: null },
     content: {
       ...{ ...appointment, priceMinor: 0 },
-      policies: { freeCancellationMin: 0, customersCanReschedule: false },
+      policies: { freeCancellationMin: 0, customersCanReschedule: false, keepsLatePayment: true },
     },
   },
+  'confirmation with a deposit': forCustomer('confirmation', { paidMinor: 2000 }),
+  'confirmation that is paid in full': forCustomer('confirmation', { paidMinor: 8500 }),
   reminder: forCustomer('reminder'),
   'new time': forCustomer('rescheduled', { version: 1 }),
   cancelled: forCustomer('cancelled', {

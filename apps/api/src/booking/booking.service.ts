@@ -19,6 +19,7 @@ import { ConfigService } from '@nestjs/config';
 import { DATABASE } from '../database/database.constants.js';
 import type { Env } from '../env.js';
 import { FilesService } from '../files/files.service.js';
+import { AppointmentPaymentsService } from './appointment-payments.service.js';
 
 @Injectable()
 export class BookingService {
@@ -27,6 +28,7 @@ export class BookingService {
   constructor(
     @Inject(DATABASE) private readonly db: Database,
     private readonly files: FilesService,
+    private readonly payments: AppointmentPaymentsService,
     config: ConfigService<Env, true>,
   ) {
     this.linkSecret = config.get('BOOKING_LINK_SECRET', { infer: true });
@@ -59,8 +61,9 @@ export class BookingService {
 
   async book(slug: string, input: BookingInput): Promise<BookedResponse> {
     const context = { now: new Date(), linkSecret: this.linkSecret };
-    const { staff, ...booked } = await bookOnPage(this.db, slug, input, context);
-    return { ...booked, staff: this.withPhoto(staff) };
+    const { booked, payment } = await bookOnPage(this.db, slug, input, context);
+    if (payment) await this.payments.start(payment);
+    return { ...booked, staff: this.withPhoto(booked.staff) };
   }
 
   private withPhoto<T extends { photoKey: string | null }>({ photoKey, ...person }: T) {

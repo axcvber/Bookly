@@ -66,6 +66,10 @@ const event = (tenantId: string, appointmentId: string = randomUUID()) => ({
   ...{ tenantId, appointmentId, type: 'created', actor: 'customer' },
 });
 
+const payment = (tenantId: string, appointmentId: string = randomUUID()) => ({
+  ...{ tenantId, appointmentId, stripeAccountId: 'acct_x', amountMinor: 2000, currency: 'EUR' },
+});
+
 beforeAll(async () => {
   for (const { tenantId, userId } of [a, b]) {
     await auth.$executeRaw`insert into auth.users (id) values (${userId}::uuid)`;
@@ -85,6 +89,7 @@ beforeAll(async () => {
       const data = appointment(tenantId, { staffId, serviceId, customerId });
       const { id } = await tx.appointment.create({ data });
       await tx.appointmentEvent.create({ data: event(tenantId, id) });
+      await tx.payment.create({ data: payment(tenantId, id) });
     });
   }
 });
@@ -199,6 +204,15 @@ const tables: Record<string, TableCase> = {
       (await tx.appointmentEvent.findMany()).map((row) => row.tenantId),
     insert: (tx: TenantTx, tenantId: string) =>
       tx.appointmentEvent.create({ data: event(tenantId) }),
+  },
+  payments: {
+    tenantIds: async (tx: TenantTx) => (await tx.payment.findMany()).map((row) => row.tenantId),
+    insert: (tx: TenantTx, tenantId: string) => tx.payment.create({ data: payment(tenantId) }),
+    update: (tx: TenantTx, tenantId: string) =>
+      tx.payment.updateMany({
+        where: { tenantId },
+        data: { stripePaymentIntentId: 'pi_x', status: 'paid', paidAt: new Date() },
+      }),
   },
   audit_log: {
     tenantIds: async (tx: TenantTx) =>
@@ -568,6 +582,45 @@ describe('rules on the data', () => {
         /permission denied/,
       );
     }
+  });
+
+  it('never deletes payments, nor changes what has to be paid to whom', async () => {
+    const attempts = [
+      (tx: TenantTx) => tx.payment.deleteMany(),
+      (tx: TenantTx) => tx.payment.updateMany({ data: { amountMinor: 1 } }),
+      (tx: TenantTx) => tx.payment.updateMany({ data: { currency: 'JPY' } }),
+      (tx: TenantTx) => tx.payment.updateMany({ data: { stripeAccountId: 'acct_y' } }),
+    ];
+    for (const attempt of attempts) {
+      await expect(db.withTenant<unknown>(a.tenantId, attempt)).rejects.toThrow(
+        /permission denied/,
+      );
+    }
+  });
+
+  it.each([
+    ['a payment of nothing', { amountMinor: 0 }, /payments_amount_range/],
+    ['a client secret', { stripePaymentIntentId: 'pi_1_secret_2' }, /payments_intent_format/],
+    ['another kind of account', { stripeAccountId: 'cus_1' }, /payments_account_format/],
+    ['paid without a time', { status: 'paid', stripePaymentIntentId: 'pi_1' }, /payments_paid/],
+    ['paid without Stripe', { status: 'paid', paidAt: new Date() }, /payments_paid/],
+  ] as const)('refuses %s', async (_name, change, error) => {
+    const data = { ...payment(a.tenantId), ...change };
+    await expect(db.withTenant(a.tenantId, (tx) => tx.payment.create({ data }))).rejects.toThrow(
+      error,
+    );
+  });
+
+  it("refuses a payment for another business's appointment, and a second one", async () => {
+    const [own, other] = await Promise.all(
+      [a, b].map(({ tenantId }) => db.withTenant(tenantId, (tx) => tx.payment.findFirstOrThrow())),
+    );
+    const add = (appointmentId = '') =>
+      db.withTenant(a.tenantId, (tx) =>
+        tx.payment.create({ data: payment(a.tenantId, appointmentId) }),
+      );
+    await expect(add(other?.appointmentId)).rejects.toThrow(/[Ff]oreign key/);
+    await expect(add(own?.appointmentId)).rejects.toThrow(/[Uu]nique/);
   });
 
   it('never changes or deletes audit entries', async () => {

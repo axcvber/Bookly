@@ -181,5 +181,8 @@ function toDetails(
     ...{ customer: customer.name, phone: customer.phone, email: customer.email ?? null },
     ...{ hasEmail: customer.hasEmail, customerId: customer.id ?? null },
     price: formatPrice(appointment.priceMinor, appointment.currency, LOCALE),
+    paid: appointment.paidMinor
+      ? formatPrice(appointment.paidMinor, appointment.currency, LOCALE)
+      : null,
   };
 }

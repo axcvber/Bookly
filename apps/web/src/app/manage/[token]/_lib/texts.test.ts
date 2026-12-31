@@ -25,3 +25,18 @@ it('says what can still change', () => {
   expect(cancelText(appointment)).toContain('Cancelling is free.');
   expect(cancelText(late)).toContain('may ask you to pay');
 });
+
+it('says what happens to a payment', () => {
+  const paid = {
+    ...{ ...appointment, paidMinor: 2000, currency: 'EUR' },
+    business: { ...appointment.business, name: 'Atelier Nord' },
+  };
+  expect(changesText(paid)).toContain('If you cancel later, what you paid online is not refunded.');
+  expect(cancelText(paid)).toBe(
+    'Atelier Nord has to refund what you paid online, €20, to you. You cannot undo this.',
+  );
+  const late = { ...paid, isFree: false };
+  expect(cancelText(late)).toContain('what you paid online, €20, is not refunded.');
+  const policies = { ...paid.policies, keepsLatePayment: false };
+  expect(cancelText({ ...late, policies })).toContain('has to refund');
+});

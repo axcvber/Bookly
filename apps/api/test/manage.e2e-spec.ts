@@ -82,7 +82,14 @@ it('shows exactly this, and nothing about the customer', async () => {
   const person = (id: string, staffName: string) => ({ id, name: staffName, photoUrl: null });
   const today = dateIn(timezone, new Date());
   expect(await show()).toEqual({
-    ...{ state: 'upcoming', service: 'Haircut', startsAt, priceMinor: 8500, currency: 'EUR' },
+    ...{
+      state: 'upcoming',
+      service: 'Haircut',
+      startsAt,
+      priceMinor: 8500,
+      paidMinor: 0,
+      currency: 'EUR',
+    },
     endsAt: new Date(start + 45 * 60_000).toISOString(),
     staff: person(maren, 'Maren'),
     policies: { freeCancellationMin: 1440, customersCanReschedule: true, keepsLatePayment: true },

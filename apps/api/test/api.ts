@@ -33,6 +33,8 @@ const noPayments: Payments = {
   createAccount: notExpected,
   createOnboardingLink: notExpected,
   fetchAccount: notExpected,
+  createPayment: notExpected,
+  fetchPayment: notExpected,
 };
 
 /** The whole API, with real accounts from Supabase Auth. */

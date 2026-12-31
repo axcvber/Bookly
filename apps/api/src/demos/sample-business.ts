@@ -227,11 +227,11 @@ export async function createSampleBusiness(
     const email = `${guest.toLowerCase().replaceAll(/[^a-z]+/g, '.')}@${DEMO_EMAIL_DOMAIN}`;
     const appointment = await createAppointment(
       db,
-      { tenantId: id, now: bookedAt, source: 'page', status: 'confirmed', linkSecret },
+      { tenantId: id, now: bookedAt, source: 'page', linkSecret },
       {
         ...{ serviceId, staffId, startsAt: slot.startsAt.toISOString() },
         customer: { name: guest, email, phone: '+45 20 30 40 50' },
-        price: { minor: priceMinor, currency },
+        price: { minor: priceMinor, dueMinor: 0, currency },
         idempotencyKey: randomUUID(),
       },
     );

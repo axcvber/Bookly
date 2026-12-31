@@ -19,6 +19,7 @@ export type DomainErrorCode =
   | 'PRICE_TOO_HIGH'
   | 'PAYMENT_NOT_VALID'
   | 'PAYMENTS_NOT_READY'
+  | 'PAYMENT_NOT_FOUND'
   | 'STAFF_NOT_FOUND'
   | 'LOGIN_TAKEN'
   | 'TIME_OFF_NOT_FOUND'

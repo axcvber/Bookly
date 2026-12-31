@@ -16,6 +16,8 @@ export const manageResponseSchema = z.object({
   service: z.string(),
   staff: z.object({ id: z.uuid(), name: z.string(), photoUrl: z.string().nullable() }),
   priceMinor: z.int(),
+  /** The part of the price that was paid online. */
+  paidMinor: z.int(),
   currency: z.string(),
   /** From the time of booking. */
   policies: policySnapshotSchema,

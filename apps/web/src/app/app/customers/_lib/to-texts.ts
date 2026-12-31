@@ -54,13 +54,20 @@ export function toCustomerDetails(customer: CustomerResponse): CustomerDetails {
   };
 }
 
+function priceOf({ priceMinor, paidMinor, currency }: CustomerAppointment): string {
+  const price = formatPrice(priceMinor, currency, LOCALE);
+  if (paidMinor === 0) return price;
+  const paid = formatPrice(paidMinor, currency, LOCALE);
+  return paid === price ? `${price}, paid online` : `${price}, ${paid} paid online`;
+}
+
 function toHistoryItem(item: CustomerAppointment, clock: Clock): HistoryItem {
-  const { id, status, startsAt, endsAt, service, staff, staffId, priceMinor, currency } = item;
+  const { id, status, startsAt, endsAt, service, staff, staffId } = item;
   const date = dateIn(clock.timezone, new Date(startsAt));
   return {
     ...{ id, status },
     when: `${dayOf(startsAt, clock)}, ${timeOf(startsAt, clock)}–${timeOf(endsAt, clock)}`,
-    what: `${service} with ${staff} · ${formatPrice(priceMinor, currency, LOCALE)}`,
+    what: `${service} with ${staff} · ${priceOf(item)}`,
     href: pathOf({ view: 'day', date, staffId }, clock.today),
   };
 }

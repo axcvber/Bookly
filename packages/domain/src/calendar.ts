@@ -1,4 +1,4 @@
-import type { Database, TenantTx } from '@bookly/db';
+import type { Database, TenantTx, Payment } from '@bookly/db';
 import {
   addDays,
   countDays,
@@ -10,6 +10,7 @@ import {
 import { findBusiness, findWorkingTime, takesTime } from './availability.js';
 import { fromDay, toDay } from './days.js';
 import { DomainError } from './errors.js';
+import { paidMinorOf } from './paid.js';
 import type { ScheduleActor } from './schedules.js';
 import { findViewer } from './viewer.js';
 
@@ -55,6 +56,7 @@ export async function getCalendar(
       orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
       include: {
         service: { select: { name: true } },
+        payment: true,
         customer: { select: { id: true, name: true, phone: true, email: true, erasedAt: true } },
       },
     });
@@ -108,6 +110,7 @@ interface Row {
   blockedTo: Date;
   holdExpiresAt: Date | null;
   priceMinor: number;
+  payment: Payment | null;
   currency: string;
   service: { name: string };
   customer: {
@@ -124,6 +127,7 @@ function toAppointment(row: Row, isManager: boolean): Calendar['appointments'][n
   const status = row.status as Calendar['appointments'][number]['status'];
   return {
     ...{ id, staffId, serviceId, status, priceMinor, currency, service: row.service.name },
+    paidMinor: paidMinorOf(row.payment),
     ...{ startsAt: row.startsAt.toISOString(), endsAt: row.endsAt.toISOString() },
     ...{ blockedFrom: row.blockedFrom.toISOString(), blockedTo: row.blockedTo.toISOString() },
     holdExpiresAt: status === 'held' ? (row.holdExpiresAt?.toISOString() ?? null) : null,

@@ -11,12 +11,14 @@ import {
   DEMO_EMAIL_DOMAIN,
   policySnapshotSchema,
   type FailedNotificationsResponse,
+  type PolicySnapshot,
 } from '@bookly/shared';
 import type { AppointmentActor } from './appointment-states.js';
 import { fromDay, toDay } from './days.js';
 import { DomainError } from './errors.js';
 import { lockAppointment } from './lock.js';
 import type { Actor } from './members.js';
+import { paidMinorOf } from './paid.js';
 
 // Emails about appointments, invitations and time off. The functions that start with `plan` run in the
 // transaction of the change, so there is never one without the other. The worker then
@@ -273,10 +275,12 @@ export interface AppointmentContent {
   startsAt: Date;
   endsAt: Date;
   priceMinor: number;
+  /** The part of it that was paid online. */
+  paidMinor: number;
   currency: string;
   service: string;
   staff: string;
-  policies: { freeCancellationMin: number; customersCanReschedule: boolean };
+  policies: PolicySnapshot;
   /** Only for the team. Customers can book with the email of someone else. */
   customer: { name: string; phone: string | null; email: string | null } | null;
 }
@@ -313,7 +317,7 @@ const everything = {
   tenant: true,
   appointment: {
     include: {
-      ...{ service: true, staff: true, customer: true },
+      ...{ service: true, staff: true, customer: true, payment: true },
       events: { where: { type: { in: ['rescheduled', 'cancelled'] } }, select: { id: true } },
     },
   },
@@ -346,6 +350,7 @@ function describe(row: Loaded, now: Date) {
         ...{ kind: 'appointment', type, isForCustomer: !membership, version: events.length },
         ...{ appointmentId: appointment.id, startsAt, endsAt, priceMinor, currency },
         ...{ service: service.name, staff: staff.name },
+        paidMinor: paidMinorOf(appointment.payment),
         policies: policySnapshotSchema.parse(policySnapshot),
         customer: membership
           ? { name: customer.name, phone: customer.phone, email: customer.email }

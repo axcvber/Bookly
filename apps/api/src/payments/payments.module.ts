@@ -19,5 +19,6 @@ import { PaymentsService } from './payments.service.js';
     },
     PaymentsService,
   ],
+  exports: [PAYMENTS],
 })
 export class PaymentsModule {}

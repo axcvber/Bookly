@@ -182,7 +182,7 @@ ALTER TABLE app.appointments
 | – | `held` | Customer starts a booking that needs payment |
 | – | `confirmed` | Booking with no payment, or a manual booking by staff |
 | `held` | `confirmed` | Payment succeeded |
-| `held` | `expired` | Hold ran out |
+| `held` | `expired` | Hold ran out, the customer gave it back, or Stripe refused the payment |
 | `expired` | `confirmed` | Late payment and the slot is still free |
 | `confirmed` | `cancelled` | Customer or business cancels |
 | `confirmed` | `completed` | End time passed |
@@ -190,6 +190,8 @@ ALTER TABLE app.appointments
 | `no_show` | `confirmed` | Staff undoes it before the end, if the time is still free |
 | `no_show` | `completed` | Staff undoes it after the end |
 
+- The server decides whether a booking is held: only when the service has something to pay online.
+- A late payment does not bring back an appointment that would have started already, or one of a customer who was erased.
 - Holds last 10 minutes. A worker expires old holds every minute. The booking transaction also expires any stale hold that overlaps the requested slot, so a slow worker never blocks a customer.
 - Every transition locks the appointment row and writes to `appointment_events`. Events never contain names or contact details.
 - The worker also completes appointments whose end time has passed, in the same run every minute.
@@ -257,13 +259,20 @@ Bookly uses Stripe for two separate things. They have separate webhook endpoints
 
 ### Appointment payment flow
 
-1. The API creates a `held` appointment.
-2. It creates a PaymentIntent on the connected account, using the appointment ID in the idempotency key and metadata.
-3. The customer pays with the Stripe Payment Element.
-4. The webhook confirms the appointment. The browser redirect never does.
-5. If payment arrives after the hold expired, the system tries `expired → confirmed`. If the constraint rejects it, the payment is refunded in full and the customer is told.
+1. In one transaction, the API creates a `held` appointment and an `open` payment, with the Stripe account that the business has at that moment.
+2. Outside of it, the API creates a PaymentIntent on that account. The idempotency key and the metadata have our IDs of the payment and the business, and nothing about the customer. If Stripe does not answer, the same request goes on with the same hold. If Stripe refuses the payment, the hold ends.
+3. The customer pays on `/b/[slug]/pay/[id]` with the Stripe Payment Element, while the page counts down. They can also give the time back.
+4. The webhook `v1.payment_intent.succeeded` confirms the appointment. The browser never does: it only waits and asks our API.
+5. If payment arrives after the hold expired, the system tries `expired → confirmed`. If the constraint rejects it, the payment is refunded in full and the customer is told. (The refund comes in step 5.4. Until then, the worker logs an error.)
 
-Prices are stored as integer minor units with a currency. The price and deposit are copied onto the appointment.
+![Paying a deposit while booking](diagrams/paid-booking.svg)
+
+- The worker finds the business of a payment in the metadata. A business can change that in its own Stripe account, so it is only a hint: business, PaymentIntent, account, amount and currency all have to match the saved payment.
+- Disconnecting Stripe does not stop a payment that has begun. It ends with its hold.
+- Customers pay by card, because cards answer at once. Slow methods can take days.
+- We use PaymentIntents and not Checkout Sessions, which Stripe recommends by now: a session lives for at least 30 minutes, longer than a hold.
+
+Prices are stored as integer minor units with a currency. The price and what is due online are copied onto the appointment.
 
 - The decimals of a currency come from a fixed ISO 4217 table in `packages/shared/src/money.ts`, never from `Intl`, whose answer depends on the version of Node or the browser.
 - Services use the currency of the business. When it changes, prices keep their numbers (€85 becomes ¥85) in the same transaction, after the owner has confirmed it. Appointments keep the price and currency they were booked with, so totals are always per currency. A service form says which currency its price was typed in, and is refused when that is no longer the current one.
@@ -423,9 +432,9 @@ All tables have `id`, `created_at` and, except where noted, `tenant_id`.
 | `schedule_overrides` | staff_id, date, start_min, end_min, closed |
 | `time_off` | staff_id (empty for the whole business), starts_on, ends_on, start_min, end_min, reason, status (pending, approved or declined) |
 | `customers` | name, email (optional, for people who walk in or were erased), phone, notes, erased_at; unique on tenant and email |
-| `appointments` | staff_id, service_id, customer_id, status, starts_at, ends_at, blocked_from, blocked_to, hold_expires_at, price_minor, deposit_minor (from step 5.3 on), currency, policy_snapshot, source, manage_token_hash, idempotency_key |
+| `appointments` | staff_id, service_id, customer_id, status, starts_at, ends_at, blocked_from, blocked_to, hold_expires_at, price_minor, deposit_minor (what is due online, so all of it for a full payment), currency, policy_snapshot, source, manage_token_hash, idempotency_key |
 | `appointment_events` | appointment_id, type, actor, data |
-| `payments` | appointment_id, stripe_payment_intent_id, amount_minor, status |
+| `payments` | appointment_id (one payment each), stripe_account_id, stripe_payment_intent_id, amount_minor, currency, status (open or paid), paid_at. The app can never change the amount or the account |
 | `refunds` | payment_id, stripe_refund_id, amount_minor, reason, status |
 | `subscriptions` | stripe_customer_id, stripe_subscription_id, plan, status, current_period_end |
 | `stripe_events` (no `tenant_id`) | id (Stripe's), source (connect or billing), type, account_id, object_id, status, attempts, next_attempt_at, error_code, processed_at |
@@ -449,6 +458,7 @@ All tables have `id`, `created_at` and, except where noted, `tenant_id`.
 | Guided setup, later with the assistant | `/onboarding`, `/onboarding/services`, `/onboarding/staff`, `/onboarding/publish` | New owner; Admin, Owner |
 | Preview of the booking page | `/preview` | Admin, Owner |
 | Public booking page with AI chat | `/b/[slug]` | Customers |
+| Pay for a booking | `/b/[slug]/pay/[id]` | Customers |
 | Manage booking | `/manage/[token]` | Customer with the link |
 | Calendar | `/app/calendar` | All roles |
 | Customers and customer detail | `/app/customers`, `/app/customers/[id]` | Admin, Owner |
@@ -484,7 +494,7 @@ The visual design is in `docs/design/`. Pages without a mock are built from the 
 - Before the web app calls Supabase to sign someone in or to send an email, it asks the API, which counts the attempt. Supabase cannot do it: it only sees our server. There is no limit for an email alone when signing in, because with it anyone could lock out an owner.
 - The visitor's address is the last entry of `X-Forwarded-For`, which our proxy adds. Earlier ones can be made up. If it is private, we do not see the real one: limits per visitor are skipped, with a warning in the log.
 - The counters are in Redis, with keyed hashes instead of addresses and emails. When Redis is down, nothing is limited and an error is logged, so that people can still book.
-- There is no bot check. Someone with many addresses can get around the limits per visitor. Cloudflare Turnstile can be added if that happens.
+- There is no bot check, also not for paid services: an unpaid hold blocks a time for 10 minutes, but a free booking blocks it for good. Someone with many addresses can get around the limits per visitor. Cloudflare Turnstile can be added if that happens.
 - Public responses never include customer data or reasons for busy times. The public API routes are under `/public/businesses/:slug` and, for whoever has the link of an appointment, `/public/appointments/:token`. Like the rest of the API, except for Stripe's webhooks, they are not reachable from the internet: browsers only talk to the web app.
 - Owners and admins can export everything about one customer as a JSON file. It says whether the customer, the business or the system did something, but not which person of the team.
 - They can also erase a customer. The name becomes "Erased customer", and the email, phone and notes are deleted, which a check in the database keeps that way. The appointments stay with their price, for the calendar and the records of the business. Their manage links stop working and emails that wait are not sent.
@@ -506,6 +516,9 @@ The visual design is in `docs/design/`. Pages without a mock are built from the 
 - The API and the worker refuse to start with a Stripe key that is not for test mode.
 - Of our API, only the two addresses for Stripe's webhooks are public. They have no rate limit: an event without Stripe's signature, or signed more than five minutes ago, is refused before anything is stored. `stripe_events` has only IDs, never names, emails or amounts.
 - A Content Security Policy with a nonce per request: only our own scripts run. So every page is rendered per request.
+- The payment page is the only exception: it may load Stripe's script and frames. A browser keeps the policy of the page it loaded first, so this page is always opened and left with a full load (`loadPage`).
+- Stripe's script knows the address of the payment page, so it has the random ID of the payment and never the manage link. Whoever has that address sees what was booked and can pay or give the time back, but never who the customer is. The manage link waits in the `sessionStorage` of the tab.
+- With the client secret of a PaymentIntent, a browser can pay. The API gets it from Stripe when the page opens, and it is neither stored nor logged.
 
 ## 14. Deployment
 

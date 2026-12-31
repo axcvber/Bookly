@@ -17,7 +17,7 @@ export {
   type TenantTx,
   type UserMembership,
 } from './database.js';
-export type { Appointment, Invitation, Service, TimeOff } from './generated/client.js';
+export type { Appointment, Invitation, Payment, Service, TimeOff } from './generated/client.js';
 export type {
   AppointmentSource,
   AppointmentStatus,

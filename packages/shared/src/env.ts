@@ -46,3 +46,8 @@ export const appDatabaseUrlSchema = z
 export const stripeSecretKeySchema = z
   .string()
   .regex(/^(sk|rk)_test_\S{16,}$/, 'must be a secret key for test mode, sk_test_ or rk_test_');
+
+/** For browsers. It cannot do anything secret. */
+export const stripePublishableKeySchema = z
+  .string()
+  .regex(/^pk_test_\S{16,}$/, 'must be a publishable key for test mode, pk_test_');

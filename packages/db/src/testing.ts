@@ -119,3 +119,16 @@ export function addFailedNotification(
     });
   });
 }
+
+/** As if Stripe had approved an account of this business. At Stripe, it does not exist. */
+export async function connectTestStripe(db: Database, tenantId: string): Promise<void> {
+  await db.withTenant(tenantId, (tx) =>
+    tx.tenant.update({
+      where: { id: tenantId },
+      data: {
+        stripeAccountId: `acct_${tenantId.replaceAll('-', '')}`,
+        ...{ stripeAccountStatus: 'ready', stripeCheckedAt: new Date() },
+      },
+    }),
+  );
+}

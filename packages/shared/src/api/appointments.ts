@@ -17,7 +17,12 @@ export const bookingSchema = z.object({
     phone: optional(phoneSchema),
   }),
   /** What the customer saw. Nobody is booked for another price. */
-  price: z.object({ minor: z.int().min(0), currency: currencySchema }),
+  price: z.object({
+    minor: z.int().min(0),
+    /** The part of it that is paid online now. */
+    dueMinor: z.int().min(0).default(0),
+    currency: currencySchema,
+  }),
   /** New for every booking, and the same when the request is sent again. */
   idempotencyKey: z.uuid(),
 });

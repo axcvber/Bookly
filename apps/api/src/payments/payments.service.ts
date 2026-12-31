@@ -11,7 +11,7 @@ import {
   type Actor,
   type PaymentAccount,
 } from '@bookly/domain';
-import { PaymentsError, type Payments } from '@bookly/payments';
+import type { Payments } from '@bookly/payments';
 import type { OnboardingLinkResponse, PaymentAccountResponse } from '@bookly/shared';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -19,6 +19,7 @@ import { DATABASE } from '../database/database.constants.js';
 import type { Env } from '../env.js';
 import { onboardingLimit } from '../limits/limits.js';
 import { LimitsService } from '../limits/limits.service.js';
+import { askStripe, notAvailable } from './ask-stripe.js';
 import { PAYMENTS } from './payments.constants.js';
 
 @Injectable()
@@ -101,17 +102,11 @@ export class PaymentsService {
     return url.toString();
   }
 
-  private async ask<T>(call: () => Promise<T>): Promise<T> {
-    try {
-      return await call();
-    } catch (error) {
-      if (!(error instanceof PaymentsError)) throw error;
-      this.logger.warn(`Stripe: ${error.code} (${error.kind})`);
-      if (error.kind !== 'refused') throw notAvailable();
-      throw new DomainError('STRIPE_REFUSED', 'Stripe does not accept this business.');
-    }
+  private ask<T>(call: () => Promise<T>): Promise<T> {
+    return askStripe(
+      this.logger,
+      call,
+      () => new DomainError('STRIPE_REFUSED', 'Stripe does not accept this business.'),
+    );
   }
 }
-
-const notAvailable = () =>
-  new DomainError('STRIPE_NOT_AVAILABLE', 'Stripe does not answer right now. Try again later.');

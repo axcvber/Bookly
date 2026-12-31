@@ -148,6 +148,7 @@ model Tenant {
   timeOff           TimeOff[]
   customers         Customer[]
   appointments      Appointment[]
+  payments          Payment[]
   appointmentEvents AppointmentEvent[]
   notifications     Notification[]
   auditLog          AuditLogEntry[]
@@ -426,6 +427,8 @@ model Appointment {
   holdExpiresAt   DateTime?         @map("hold_expires_at") @db.Timestamptz(6)
   /// Copies from the time of booking, so later changes do not affect it
   priceMinor      Int               @map("price_minor")
+  /// The part of the price that is due online. The whole price for a full payment
+  depositMinor    Int               @default(0) @map("deposit_minor")
   currency        String
   policySnapshot  Json              @map("policy_snapshot")
   /// SHA-256 of the token in the customer's link, in hex
@@ -439,6 +442,7 @@ model Appointment {
   customer      Customer           @relation(fields: [tenantId, customerId], references: [tenantId, id], onDelete: NoAction, onUpdate: NoAction)
   events        AppointmentEvent[]
   notifications Notification[]
+  payment       Payment?
 
   @@unique([tenantId, id])
   @@unique([tenantId, idempotencyKey])
@@ -449,6 +453,39 @@ model Appointment {
   @@index([status, holdExpiresAt])
   @@index([status, endsAt])
   @@map("appointments")
+  @@schema("app")
+}
+
+enum PaymentStatus {
+  open
+  /// Said by Stripe, never by a browser
+  paid
+
+  @@map("payment_status")
+  @@schema("app")
+}
+
+/// What a customer pays online for an appointment. Everything else about it is at Stripe.
+model Payment {
+  id                    String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt             DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenantId              String        @map("tenant_id") @db.Uuid
+  appointmentId         String        @map("appointment_id") @db.Uuid
+  /// Of the business at that time. It can connect another one later
+  stripeAccountId       String        @map("stripe_account_id")
+  /// Empty until Stripe has answered
+  stripePaymentIntentId String?       @unique @map("stripe_payment_intent_id")
+  amountMinor           Int           @map("amount_minor")
+  currency              String
+  status                PaymentStatus @default(open)
+  paidAt                DateTime?     @map("paid_at") @db.Timestamptz(6)
+
+  tenant      Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  appointment Appointment @relation(fields: [tenantId, appointmentId], references: [tenantId, id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, appointmentId])
+  @@map("payments")
   @@schema("app")
 }
 

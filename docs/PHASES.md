@@ -79,9 +79,9 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 
 - [x] **5.1 Webhook base.** Separate endpoints for Connect and Billing, signature checks, `stripe_events`, idempotent jobs.
 - [x] **5.2 Connect onboarding.** Connect a test account, show its status. The country of the business in its profile, because Stripe needs it.
-- [ ] **5.3 Paid bookings.** Block paid services until the Stripe account is ready (`isReadyForPayments`), when saving a service and when booking. Store the Stripe account with each payment, because a business can disconnect it and connect another one, and decide what disconnecting means for unpaid holds. A payment that arrives late must not bring back an appointment of a customer who was erased. Decide again about the bot check, because unpaid holds block a calendar. Payment mode and deposit per service (new columns and form fields), and the deposit copied onto the appointment (`deposit_minor`). A booking policy for whether a late cancellation keeps the deposit. Deposit and full payment, hold countdown, confirmation by webhook only. Diagram: paid booking flow.
-- [ ] **5.4 Failure cases.** Failed payment, abandoned payment, late payment, duplicate and out-of-order events.
-- [ ] **5.5 Refunds.** Policy-based and manual refunds, with emails.
+- [x] **5.3 Paid bookings.** Pay at the appointment, a deposit or the full price per service, only with a Stripe account that is ready. Whether a late cancellation keeps the payment. Hold with a countdown, confirmation by webhook only. Diagram: paid booking flow.
+- [ ] **5.4 Failure cases.** Failed payment, abandoned payment (cancel its PaymentIntent), late payment (refund it when the time is gone; until then the worker only logs an error), duplicate and out-of-order events.
+- [ ] **5.5 Refunds.** Policy-based and manual refunds, with emails. Then replace the texts that send people to the Stripe Dashboard: when cancelling in the calendar and on the manage page.
 - [ ] **5.6 Subscriptions.** Free, Pro and Business. Checkout, Customer Portal, switching between paid plans, failed renewals, cancellation.
 - [ ] **5.7 Plan limits.** Central `PLANS` config from §7, usage counts, server checks, 80% warning, upgrade prompts, downgrade handling, "Powered by Bookly" badge. Tests at, below and above each limit. AI limits are added in Phase 6.
 
@@ -126,4 +126,4 @@ Do one step per Claude Code session, and split a step if it grows too large. Tic
 
 ## Later
 
-Google Calendar sync, waitlist, SMS, several services per appointment. A bot check (Cloudflare Turnstile) before booking and before emails, if the rate limits are not enough.
+Apple Pay and Google Pay, which need our domain registered for the account of each business. Google Calendar sync, waitlist, SMS, several services per appointment. A bot check (Cloudflare Turnstile) before booking and before emails, if the rate limits are not enough.

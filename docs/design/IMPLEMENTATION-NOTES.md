@@ -39,7 +39,7 @@ Behaviour and corrections that the mocks do not show. Where a mock and this file
 There is no mock for this page. It uses the parts of the booking page.
 
 - The summary splits the price into "Pay now" and "At your appointment", from the moment a service is chosen.
-- The card fields are on a page of Stripe, so they get our colours and radii but not our font. While they load, a line of text says so.
+- The card fields are on a page of Stripe, so they get our colours and radii but not our font. While they load, grey blocks in their shape keep the place.
 - "Confirming your payment…" stays until our server has heard from Stripe. After two minutes it says that an email will come and that the page can be closed.
 - What Stripe says about a card is shown as it is. Its fields mark their own mistakes, so we do not repeat those.
 

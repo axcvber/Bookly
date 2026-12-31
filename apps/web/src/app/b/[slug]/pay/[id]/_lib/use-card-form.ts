@@ -36,6 +36,8 @@ export function useCardForm(
       const elements = stripe.elements({
         clientSecret,
         appearance: appearanceOf(container.current),
+        // The page has its own placeholder. The one of Stripe is higher than its fields.
+        loader: 'never',
       });
       const card = elements.create('payment', {
         layout: 'tabs',

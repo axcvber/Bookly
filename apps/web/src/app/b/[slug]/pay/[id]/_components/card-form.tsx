@@ -4,6 +4,7 @@ import { useRef, useState, type RefObject } from 'react';
 import { ChevronLeftIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
+import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/cn';
 import { clockText } from '../_lib/clock-text';
 import { useCardForm } from '../_lib/use-card-form';
@@ -86,13 +87,13 @@ export function CardForm(props: CardFormProps) {
           They come from Stripe. Check your connection, or whether something blocks them.
         </Notice>
       ) : (
-        <div className="relative min-h-44">
-          {status === 'loading' && (
-            <p className="absolute inset-0 text-body-md text-on-surface-variant">
-              Loading the card fields…
-            </p>
-          )}
-          <div ref={container} className={cn(status === 'loading' && 'opacity-0')} />
+        // Until the fields are ready, they take no room: Stripe first makes them too high.
+        <div className="@container relative">
+          {status === 'loading' && <CardFieldsSkeleton />}
+          <div
+            ref={container}
+            className={cn(status === 'loading' && 'absolute inset-x-0 top-0 opacity-0')}
+          />
         </div>
       )}
       {error && <Notice tone="error" title={error} />}
@@ -118,5 +119,34 @@ export function CardForm(props: CardFormProps) {
         Stripe handles the payment. We never see your card details.
       </p>
     </section>
+  );
+}
+
+/**
+ * In the shape of Stripe's fields: card number, expiry date, security code and country. From
+ * 600px on, Stripe puts the first three in one row.
+ */
+function CardFieldsSkeleton() {
+  return (
+    <div>
+      <p role="status" className="sr-only">
+        Loading the card fields…
+      </p>
+      <div className="grid grid-cols-2 gap-gutter-lg @min-[600px]:grid-cols-4">
+        <FieldSkeleton className="col-span-2" />
+        <FieldSkeleton />
+        <FieldSkeleton />
+        <FieldSkeleton className="col-span-full" />
+      </div>
+    </div>
+  );
+}
+
+function FieldSkeleton({ className }: { className?: string }) {
+  return (
+    <div className={className}>
+      <Skeleton className="mb-2 h-4 w-24 rounded-sm" />
+      <Skeleton className="h-12.5" />
+    </div>
   );
 }

@@ -1,7 +1,13 @@
 'use client';
 
 import { useActionState, useId, useState } from 'react';
-import { slotIntervals, type Policies, cancellationText, writeLength } from '@bookly/shared';
+import {
+  slotIntervals,
+  type Policies,
+  cancellationText,
+  latePaymentText,
+  writeLength,
+} from '@bookly/shared';
 import { toTime } from '@/components/schedule/day-hours';
 import { Field } from '@/components/ui/field';
 import { Form } from '@/components/ui/form';
@@ -42,7 +48,6 @@ const choices: Record<
 };
 
 export function PoliciesForm({ businessId, saved }: { businessId: string; saved: Policies }) {
-  const id = useId();
   const [state, action, isPending] = useActionState(savePolicies, {});
   const [policies, setPolicies] = useState(saved);
   const [isChanged, setIsChanged] = useState(false);
@@ -81,6 +86,7 @@ export function PoliciesForm({ businessId, saved }: { businessId: string; saved:
         hidden={{
           businessId,
           customersCanReschedule: policies.customersCanReschedule ? 'yes' : 'no',
+          keepsLatePayment: policies.keepsLatePayment ? 'yes' : 'no',
         }}
         footer={<SaveRow label="Save policies" {...{ state, isPending, isChanged }} />}
       >
@@ -106,30 +112,59 @@ export function PoliciesForm({ businessId, saved }: { businessId: string; saved:
             'Customers can also cancel later, but then it no longer counts as free.',
           )}
         </div>
-        <div className="flex items-center justify-between gap-gutter-lg rounded-tile bg-surface-container-low p-gutter-lg">
-          <div className="min-w-0">
-            <label htmlFor={id} className="text-label-lg">
-              Customers can move their appointment
-            </label>
-            <p id={`${id}-description`} className="text-label-md text-on-surface-variant">
-              Until the same time as free cancellation. After that they have to contact you.
-            </p>
-          </div>
-          <Switch
-            id={id}
-            aria-describedby={`${id}-description`}
-            checked={policies.customersCanReschedule}
-            onCheckedChange={(customersCanReschedule) => change({ customersCanReschedule })}
-          />
-        </div>
+        <PolicySwitch
+          label="Customers can move their appointment"
+          description="Until the same time as free cancellation. After that they have to contact you."
+          checked={policies.customersCanReschedule}
+          onChange={(customersCanReschedule) => change({ customersCanReschedule })}
+        />
+        <PolicySwitch
+          label="Keep payments after a late cancellation"
+          description="For services that customers pay online, a deposit or the full price. When you cancel, they always get it back."
+          checked={policies.keepsLatePayment}
+          onChange={(keepsLatePayment) => change({ keepsLatePayment })}
+        />
         <div role="group" aria-label="What customers read" className="flex flex-col gap-2">
           <p className="text-label-md">What customers read</p>
           <p className="rounded-tile bg-primary-tint p-gutter-lg text-body-md text-on-primary-tint">
             {cancellationText(policies)}
+            <span className="mt-gutter-sm block">
+              <strong className="text-body-strong">When they pay online:</strong>{' '}
+              {latePaymentText(policies)}
+            </span>
           </p>
         </div>
       </Form>
     </Panel>
+  );
+}
+
+interface PolicySwitchProps {
+  label: string;
+  description: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}
+
+function PolicySwitch({ label, description, checked, onChange }: PolicySwitchProps) {
+  const id = useId();
+  return (
+    <div className="flex items-center justify-between gap-gutter-lg rounded-tile bg-surface-container-low p-gutter-lg">
+      <div className="min-w-0">
+        <label htmlFor={id} className="text-label-lg">
+          {label}
+        </label>
+        <p id={`${id}-description`} className="text-label-md text-on-surface-variant">
+          {description}
+        </p>
+      </div>
+      <Switch
+        id={id}
+        aria-describedby={`${id}-description`}
+        checked={checked}
+        onCheckedChange={onChange}
+      />
+    </div>
   );
 }
 

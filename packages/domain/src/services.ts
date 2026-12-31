@@ -2,8 +2,11 @@ import type { Database, TenantTx } from '@bookly/db';
 import {
   currencyDigits,
   MAX_PRICE_MINOR,
+  onlineMinimum,
+  paymentProblem,
   type MoveDirection,
   type SaveServiceInput,
+  type ServicePayment,
   type ServiceListResponse,
   type ServiceResponse,
 } from '@bookly/shared';
@@ -11,17 +14,19 @@ import { DomainError } from './errors.js';
 import { lockBusiness } from './lock.js';
 import { setStaffOfService } from './assignments.js';
 import type { Actor } from './members.js';
+import { takesPayments } from './payment-account.js';
 
 const inOrder = [{ position: 'asc' as const }, { id: 'asc' as const }];
 
 /** Everything, including archived services. */
 export async function listServices(db: Database, tenantId: string): Promise<ServiceListResponse> {
   return db.withTenant(tenantId, async (tx) => {
-    const currency = await currencyOf(tx, tenantId);
+    const business = await findOwn(tx, tenantId);
     const categories = await tx.serviceCategory.findMany({ where: { tenantId }, orderBy: inOrder });
     const services = await tx.service.findMany({ where: { tenantId }, orderBy: inOrder });
     return {
-      currency,
+      currency: business.currency,
+      canTakePayments: takesPayments(business),
       categories: categories.map(({ id, name }) => ({ id, name })),
       services: services.map(toResponse),
     };
@@ -35,7 +40,7 @@ export async function createService(
 ): Promise<ServiceResponse> {
   const { tenantId } = actor;
   return db.withTenant(tenantId, async (tx) => {
-    const data = await lockAndCheck(tx, tenantId, input);
+    const data = await lockAndCheck(tx, tenantId, input, null);
     const position = await nextPosition(tx, tenantId);
     const service = await tx.service.create({ data: { ...data, tenantId, position } });
     if (staffIds) await setStaffOfService(tx, tenantId, service.id, staffIds);
@@ -52,8 +57,9 @@ export async function updateService(
 ): Promise<ServiceResponse> {
   const { tenantId } = actor;
   return db.withTenant(tenantId, async (tx) => {
-    const data = await lockAndCheck(tx, tenantId, input);
+    await lockBusiness(tx, tenantId);
     const before = await findService(tx, serviceId);
+    const data = await lockAndCheck(tx, tenantId, input, before);
     const names = Object.keys(data) as (keyof typeof data)[];
     const fields: string[] = names.filter((name) => data[name] !== before[name]);
     if (staffIds && (await setStaffOfService(tx, tenantId, serviceId, staffIds))) {
@@ -119,16 +125,17 @@ export async function setServiceActive(
 }
 
 /**
- * Keeps the numbers: 85 euros become 85 yen. Only the minor units change. Call it
- * after lockBusiness, in the transaction that changes the currency. Returns how
- * many prices there are.
+ * Keeps the numbers: 85 euros become 85 yen. Only the minor units change. Where the online
+ * payment would no longer be possible, everything is paid at the appointment. Call it after
+ * lockBusiness, in the transaction that changes the currency. Returns how many prices there
+ * are, and how many services lost their payment.
  */
 export async function convertPrices(
   tx: TenantTx,
   tenantId: string,
   from: string,
   to: string,
-): Promise<number> {
+): Promise<{ prices: number; paymentsRemoved: number }> {
   const where = { tenantId, priceMinor: { gt: 0 } };
   const { _count, _max } = await tx.service.aggregate({
     where,
@@ -136,15 +143,29 @@ export async function convertPrices(
     _max: { priceMinor: true },
   });
   const shift = currencyDigits(to) - currencyDigits(from);
-  if (shift === 0 || _count === 0) return _count;
+  if (_count === 0) return { prices: 0, paymentsRemoved: 0 };
   if ((_max.priceMinor ?? 0) * 10 ** shift > MAX_PRICE_MINOR) {
     throw new DomainError('PRICE_TOO_HIGH', 'A price would be too high in this currency.');
   }
-  await tx.$executeRaw`
+  // First, because the database refuses a deposit that is not below the price.
+  const paymentsRemoved = await tx.$executeRaw`
     update app.services
-    set price_minor = round(price_minor * power(10::numeric, ${shift}::int))::int
-    where tenant_id = ${tenantId}::uuid`;
-  return _count;
+    set payment_mode = 'none', deposit_minor = null
+    where tenant_id = ${tenantId}::uuid and payment_mode <> 'none' and (
+      ${onlineMinimum(to) ?? null}::int is null
+      or round(coalesce(deposit_minor, price_minor) * power(10::numeric, ${shift}::int))
+        < ${onlineMinimum(to) ?? null}::int
+      or round(deposit_minor * power(10::numeric, ${shift}::int))
+        >= round(price_minor * power(10::numeric, ${shift}::int))
+    )`;
+  if (shift !== 0) {
+    await tx.$executeRaw`
+      update app.services
+      set price_minor = round(price_minor * power(10::numeric, ${shift}::int))::int,
+        deposit_minor = round(deposit_minor * power(10::numeric, ${shift}::int))::int
+      where tenant_id = ${tenantId}::uuid`;
+  }
+  return { prices: _count, paymentsRemoved };
 }
 
 /** What the columns of a service become, when the input fits the business. */
@@ -152,22 +173,44 @@ async function lockAndCheck(
   tx: TenantTx,
   tenantId: string,
   input: Omit<SaveServiceInput, 'staffIds'>,
+  /** Null for a new one. */
+  before: ServicePayment | null,
 ) {
-  const { currency, ...data } = input;
+  const { currency, payment, ...data } = input;
   await lockBusiness(tx, tenantId);
-  if (currency !== (await currencyOf(tx, tenantId))) {
+  const business = await findOwn(tx, tenantId);
+  if (currency !== business.currency) {
     throw new DomainError('CURRENCY_CHANGED', 'The business now uses another currency.');
   }
   if (data.categoryId && !(await tx.serviceCategory.count({ where: { id: data.categoryId } }))) {
     throw new DomainError('CATEGORY_NOT_FOUND', 'This category does not exist.');
   }
-  return data;
+  const next = {
+    ...{ paymentMode: before?.paymentMode ?? 'none', depositMinor: before?.depositMinor ?? null },
+    ...(payment && {
+      paymentMode: payment.mode,
+      depositMinor: payment.mode === 'deposit' ? payment.depositMinor : null,
+    }),
+  };
+  // Also when only the price changes: a deposit has to stay below it.
+  if (paymentProblem({ ...next, priceMinor: data.priceMinor }, currency)) {
+    throw new DomainError(
+      'PAYMENT_NOT_VALID',
+      'Customers cannot pay this online. Check the price, the deposit and the currency.',
+    );
+  }
+  // One that already has a payment can still be changed while Stripe is not ready.
+  const isNew = next.paymentMode !== 'none' && next.paymentMode !== before?.paymentMode;
+  if (isNew && !takesPayments(business)) {
+    throw new DomainError('PAYMENTS_NOT_READY', 'Online payments are not set up yet.');
+  }
+  return { ...data, ...next };
 }
 
-async function currencyOf(tx: TenantTx, tenantId: string): Promise<string> {
+async function findOwn(tx: TenantTx, tenantId: string) {
   const tenant = await tx.tenant.findUnique({ where: { id: tenantId } });
   if (!tenant) throw new DomainError('BUSINESS_NOT_FOUND', 'This business does not exist.');
-  return tenant.currency;
+  return tenant;
 }
 
 async function findService(tx: TenantTx, id: string) {
@@ -200,8 +243,9 @@ function audit(
 function toResponse(service: ServiceResponse): ServiceResponse {
   const { id, categoryId, name, description, durationMin } = service;
   const { bufferBeforeMin, bufferAfterMin, priceMinor, active } = service;
+  const { paymentMode, depositMinor } = service;
   return {
     ...{ id, categoryId, name, description, durationMin },
-    ...{ bufferBeforeMin, bufferAfterMin, priceMinor, active },
+    ...{ bufferBeforeMin, bufferAfterMin, priceMinor, paymentMode, depositMinor, active },
   };
 }

@@ -8,6 +8,12 @@ export interface Service extends ServiceResponse {
   price: string;
   /** The price as its form shows it, such as "85.50" */
   typedPrice: string;
+  /** For example "Deposit €20". Empty when everything is paid at the appointment */
+  payment: string;
+  /** The deposit as its form shows it. Empty without one */
+  typedDeposit: string;
+  /** Customers have to pay online, but the business cannot take payments. */
+  isUnpayable: boolean;
   /** Who offers it, without archived people */
   staffIds: string[];
   /** There are staff, but no bookable one offers it. */
@@ -17,6 +23,13 @@ export interface Service extends ServiceResponse {
 export interface StaffChoice {
   id: string;
   name: string;
+}
+
+/** What the form needs to know about paying online. */
+export interface PaymentSetup {
+  canTakePayments: boolean;
+  /** Only owners can connect Stripe. */
+  isOwner: boolean;
 }
 
 export interface Category extends ServiceCategoryResponse {

@@ -11,7 +11,7 @@ afterAll(() => api.stop());
 
 const defaults: Policies = {
   ...{ slotIntervalMin: 15, minNoticeMin: 120, maxDaysAhead: 60 },
-  ...{ freeCancellationMin: 1440, customersCanReschedule: true },
+  ...{ freeCancellationMin: 1440, customersCanReschedule: true, keepsLatePayment: true },
 };
 
 async function newBusiness() {
@@ -40,11 +40,11 @@ it('start with the defaults and can be changed, also to the limits', async () =>
   for (const input of [
     {
       ...{ slotIntervalMin: 60, minNoticeMin: 0, maxDaysAhead: 7 },
-      ...{ freeCancellationMin: 0, customersCanReschedule: false },
+      ...{ freeCancellationMin: 0, customersCanReschedule: false, keepsLatePayment: false },
     },
     {
       ...{ slotIntervalMin: 5, minNoticeMin: 10_080, maxDaysAhead: 365 },
-      ...{ freeCancellationMin: 10_080, customersCanReschedule: true },
+      ...{ freeCancellationMin: 10_080, customersCanReschedule: true, keepsLatePayment: true },
     },
   ]) {
     const changed = await business.set(input);
@@ -68,6 +68,7 @@ it.each([
   ['freeCancellationMin', '60'],
   ['customersCanReschedule', 'yes'],
   ['customersCanReschedule', undefined],
+  ['keepsLatePayment', undefined],
 ])('refuse %s %j and stay as they were', async (field, value) => {
   const business = await newBusiness();
   const response = await business.set({ ...defaults, [field]: value });

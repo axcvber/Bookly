@@ -15,6 +15,7 @@ export async function savePolicies(_state: FormState, form: FormData): Promise<F
     maxDaysAhead: number('maxDaysAhead'),
     freeCancellationMin: number('freeCancellationMin'),
     customersCanReschedule: text(form, 'customersCanReschedule') === 'yes',
+    keepsLatePayment: text(form, 'keepsLatePayment') === 'yes',
   });
   const error = await runChange(() =>
     api(`/businesses/${idSchema.parse(text(form, 'businessId'))}/policies`, {

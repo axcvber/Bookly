@@ -10,6 +10,17 @@ export function writeLength(minutes: number): string {
   return plural(minutes / 1440, 'day');
 }
 
+/** What customers read before they pay online. */
+export function latePaymentText({
+  freeCancellationMin,
+  keepsLatePayment,
+}: Pick<Policies, 'freeCancellationMin' | 'keepsLatePayment'>): string {
+  const isKept = keepsLatePayment && freeCancellationMin > 0;
+  return isKept
+    ? 'If you cancel later, what you paid online is not refunded.'
+    : 'If you cancel, what you paid online is refunded.';
+}
+
 /** What customers read before they book. */
 export function cancellationText({
   freeCancellationMin,

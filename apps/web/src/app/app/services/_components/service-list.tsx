@@ -13,11 +13,12 @@ import { CategoryBlock } from './category-block';
 import { CategoryDialog } from './category-dialog';
 import { ServiceDialog } from './service-dialog';
 import { ServiceRows } from './service-rows';
-import type { Category, Service, StaffChoice } from '../_lib/types';
+import type { Category, PaymentSetup, Service, StaffChoice } from '../_lib/types';
 
 interface ServiceListProps {
   businessId: string;
   currency: string;
+  paymentSetup: PaymentSetup;
   categories: Category[];
   /** Without a category */
   others: Service[];
@@ -32,6 +33,7 @@ const topButton = 'max-sm:grow max-sm:px-3';
 export function ServiceList({
   businessId,
   currency,
+  paymentSetup,
   categories,
   others,
   archived,
@@ -115,14 +117,14 @@ export function ServiceList({
         announce={setMessage}
       />
       <ServiceDialog
-        {...{ businessId, currency, categories, staff }}
+        {...{ businessId, currency, paymentSetup, categories, staff }}
         open={adding === 'services'}
         onOpenChange={(open) => setAdding(open ? 'services' : undefined)}
         returnFocusTo={() => addService.current}
       />
       {editing && (
         <ServiceDialog
-          {...{ businessId, currency, categories, staff }}
+          {...{ businessId, currency, paymentSetup, categories, staff }}
           service={editing}
           open={isEditing}
           onOpenChange={setIsEditing}

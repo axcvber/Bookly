@@ -37,7 +37,7 @@ async function book(accounts: Accounts) {
     accounts.change(owner, id, method, path, body);
   await change('PUT', '/policies', {
     ...{ slotIntervalMin: 15, minNoticeMin: 0, maxDaysAhead: 60 },
-    ...{ freeCancellationMin: 1440, customersCanReschedule: true },
+    ...{ freeCancellationMin: 1440, customersCanReschedule: true, keepsLatePayment: true },
   });
   await change('PATCH', '/profile', {
     ...{ name: 'Atelier Nord', slug, timezone, currency: 'EUR', accentColor: null },

@@ -35,6 +35,13 @@ export interface PaymentAccount {
 export const isReadyForPayments = ({ status }: Pick<PaymentAccount, 'status'>): boolean =>
   status === 'ready';
 
+/** The same for a business that is already loaded. */
+export const takesPayments = ({
+  stripeAccountStatus,
+}: {
+  stripeAccountStatus: PaymentAccountStatus | null;
+}): boolean => isReadyForPayments({ status: stripeAccountStatus ?? 'none' });
+
 /** Without an account, or with one that is gone. */
 export const canConnect = ({ status }: Pick<PaymentAccount, 'status'>): boolean =>
   status === 'none' || status === 'closed';

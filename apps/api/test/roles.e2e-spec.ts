@@ -308,7 +308,7 @@ const access: Record<
     ...{ owner: 200, admin: 200, staff: 403 },
     body: {
       ...{ slotIntervalMin: 30, minNoticeMin: 0, maxDaysAhead: 30 },
-      ...{ freeCancellationMin: 0, customersCanReschedule: false },
+      ...{ freeCancellationMin: 0, customersCanReschedule: false, keepsLatePayment: false },
     },
   },
   'PUT /images/{kind}': {

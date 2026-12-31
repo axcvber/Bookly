@@ -51,9 +51,20 @@ function ServiceRow({ service, index, count, ...shared }: ServiceRowProps) {
             {description}
           </p>
         )}
+        {/* Too long to be next to the name on a phone. */}
+        {service.isUnpayable && (
+          <Badge variant="destructive" className="mt-gutter-xs">
+            Not bookable without Stripe
+          </Badge>
+        )}
       </div>
       {service.isUnoffered && <Badge variant="destructive">Nobody offers this</Badge>}
-      <p className="text-title-md tabular-nums">{service.price}</p>
+      <div className="text-right tabular-nums">
+        <p className="text-title-md">{service.price}</p>
+        {service.payment && (
+          <p className="text-label-md text-on-surface-variant">{service.payment}</p>
+        )}
+      </div>
       <ActionsMenu
         id={id}
         name={name}

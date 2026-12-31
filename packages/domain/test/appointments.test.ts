@@ -42,7 +42,10 @@ describe('booking', () => {
       ...{ status: 'confirmed', source: 'page', staffId: salon.staffId, holdExpiresAt: null },
       ...{ startsAt: at('09:00'), endsAt: at('10:00') },
       ...{ blockedFrom: at('09:00'), blockedTo: at('10:15'), priceMinor: 8500, currency: 'EUR' },
-      policySnapshot: { freeCancellationMin: 1440, customersCanReschedule: true },
+      policySnapshot: {
+        ...{ freeCancellationMin: 1440, customersCanReschedule: true },
+        keepsLatePayment: true,
+      },
     });
     const { serviceId, staffId } = salon;
     const data = { status: 'confirmed', serviceId, staffId, startsAt: iso('09:00') };

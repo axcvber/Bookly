@@ -2,6 +2,7 @@ import {
   priceText,
   serviceListResponseSchema,
   staffListResponseSchema,
+  type PaymentMode,
   type ServiceResponse,
   type StaffResponse,
 } from '@bookly/shared';
@@ -18,14 +19,16 @@ export const instant = false;
 
 export default async function ServicesPage() {
   const {
-    business: { id },
+    business: { id, role },
   } = await requireBusiness('owner', 'admin');
-  const [{ currency, categories, services }, { staff }] = await Promise.all([
+  const [{ currency, canTakePayments, categories, services }, { staff }] = await Promise.all([
     api(`/businesses/${id}/services`, { response: serviceListResponseSchema }),
     api(`/businesses/${id}/staff`, { response: staffListResponseSchema }),
   ]);
   const activeStaff = staff.filter((person) => person.active);
-  const items = services.map((service) => toItem(service, currency, activeStaff));
+  const items = services.map((service) =>
+    toItem(service, { currency, canTakePayments }, activeStaff),
+  );
   const active = items.filter((service) => service.active);
   return (
     <ServiceList
@@ -33,6 +36,7 @@ export default async function ServicesPage() {
       key={id}
       businessId={id}
       currency={currency}
+      paymentSetup={{ canTakePayments, isOwner: role === 'owner' }}
       categories={categories.map((category) => ({
         ...category,
         services: active.filter(({ categoryId }) => categoryId === category.id),
@@ -44,8 +48,19 @@ export default async function ServicesPage() {
   );
 }
 
-function toItem(service: ServiceResponse, currency: string, staff: StaffResponse[]): Service {
+const paymentTexts: Record<PaymentMode, (deposit: string) => string> = {
+  none: () => '',
+  deposit: (deposit) => `Deposit ${deposit}`,
+  full: () => 'Paid online',
+};
+
+function toItem(
+  service: ServiceResponse,
+  { currency, canTakePayments }: { currency: string; canTakePayments: boolean },
+  staff: StaffResponse[],
+): Service {
   const { durationMin, bufferBeforeMin, bufferAfterMin, priceMinor } = service;
+  const { paymentMode, depositMinor } = service;
   const offering = staff.filter(({ serviceIds }) => serviceIds.includes(service.id));
   return {
     ...service,
@@ -60,5 +75,8 @@ function toItem(service: ServiceResponse, currency: string, staff: StaffResponse
       .join(' · '),
     price: formatPrice(priceMinor, currency, 'en-GB'),
     typedPrice: priceText(priceMinor, currency),
+    payment: paymentTexts[paymentMode](formatPrice(depositMinor ?? 0, currency, 'en-GB')),
+    typedDeposit: depositMinor === null ? '' : priceText(depositMinor, currency),
+    isUnpayable: paymentMode !== 'none' && !canTakePayments,
   };
 }

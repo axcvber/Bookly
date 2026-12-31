@@ -35,7 +35,10 @@ export class ServicesController {
     status: HttpStatus.CREATED,
     response: serviceResponseSchema,
     hasInput: true,
-    errors: ['CATEGORY_NOT_FOUND', 'CURRENCY_CHANGED', 'STAFF_NOT_FOUND'],
+    errors: [
+      ...(['CATEGORY_NOT_FOUND', 'CURRENCY_CHANGED', 'STAFF_NOT_FOUND'] as const),
+      ...(['PAYMENT_NOT_VALID', 'PAYMENTS_NOT_READY'] as const),
+    ],
   })
   create(
     @CurrentUser() user: AuthenticatedUser,
@@ -51,7 +54,10 @@ export class ServicesController {
     roles: ['owner', 'admin'],
     response: serviceResponseSchema,
     hasInput: true,
-    errors: ['SERVICE_NOT_FOUND', 'CATEGORY_NOT_FOUND', 'CURRENCY_CHANGED', 'STAFF_NOT_FOUND'],
+    errors: [
+      ...(['SERVICE_NOT_FOUND', 'CATEGORY_NOT_FOUND', 'CURRENCY_CHANGED'] as const),
+      ...(['STAFF_NOT_FOUND', 'PAYMENT_NOT_VALID', 'PAYMENTS_NOT_READY'] as const),
+    ],
   })
   update(
     @CurrentUser() user: AuthenticatedUser,

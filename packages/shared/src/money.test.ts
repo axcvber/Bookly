@@ -1,5 +1,12 @@
 import { expect, it } from 'vitest';
-import { currencyDigits, MAX_PRICE_MINOR, parsePrice, priceText } from './money.js';
+import {
+  currencyDigits,
+  dueOnline,
+  MAX_PRICE_MINOR,
+  parsePrice,
+  paymentProblem,
+  priceText,
+} from './money.js';
 
 it.each([
   ['EUR', 2],
@@ -56,4 +63,28 @@ it.each([
 ])('writes %i %s as "%s", which reads back the same', (minor, currency, text) => {
   expect(priceText(minor, currency)).toBe(text);
   expect(parsePrice(text, currency)).toBe(minor);
+});
+
+it.each([
+  ['none', null, 0, undefined],
+  ['full', null, 8500, undefined],
+  ['deposit', 2000, 2000, undefined],
+  ['deposit', 50, 50, undefined],
+  ['deposit', 49, 49, 'too_low'],
+  ['deposit', null, 0, 'too_low'],
+  ['deposit', 8499, 8499, undefined],
+  ['deposit', 8500, 8500, 'not_below_price'],
+] as const)('knows what is due online: %s %s', (paymentMode, depositMinor, due, problem) => {
+  const service = { priceMinor: 8500, paymentMode, depositMinor };
+  expect(dueOnline(service)).toBe(due);
+  expect(paymentProblem(service, 'EUR')).toBe(problem);
+});
+
+it('takes no online payments where Stripe counts differently or says no minimum', () => {
+  // Stripe wants two decimals for ISK and UGX, none for MGA, and others are not on its list.
+  for (const currency of ['ISK', 'UGX', 'MGA', 'KWD', 'CLF']) {
+    const service = { priceMinor: 850_000, paymentMode: 'full', depositMinor: null } as const;
+    expect(paymentProblem(service, currency)).toBe('currency');
+    expect(paymentProblem({ ...service, paymentMode: 'none' }, currency)).toBeUndefined();
+  }
 });

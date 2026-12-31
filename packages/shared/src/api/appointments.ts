@@ -24,10 +24,10 @@ export const bookingSchema = z.object({
 export type BookingInput = z.output<typeof bookingSchema>;
 
 /** Copied onto each appointment, so later changes do not affect it. */
-export const policySnapshotSchema = policiesSchema.pick({
-  freeCancellationMin: true,
-  customersCanReschedule: true,
-});
+export const policySnapshotSchema = policiesSchema
+  .pick({ freeCancellationMin: true, customersCanReschedule: true })
+  // Missing in those from before there were payments.
+  .extend({ keepsLatePayment: z.boolean().default(false) });
 export type PolicySnapshot = z.output<typeof policySnapshotSchema>;
 
 // What the people of a business do by hand, in the calendar.

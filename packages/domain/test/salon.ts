@@ -40,7 +40,7 @@ export async function newSalon({
   const actor = { tenantId, userId };
   const allPolicies = {
     ...{ slotIntervalMin: 30 as const, minNoticeMin: 0, maxDaysAhead: 365 },
-    ...{ freeCancellationMin: 1440, customersCanReschedule: true },
+    ...{ freeCancellationMin: 1440, customersCanReschedule: true, keepsLatePayment: true },
     ...policies,
   };
   await setPolicies(db, actor, allPolicies);

@@ -205,7 +205,7 @@ ALTER TABLE app.appointments
 
 ### Booking policies
 
-Set per business: slot interval, minimum notice, maximum days ahead, free-cancellation window, whether customers may reschedule, and, together with deposits, whether a late cancellation keeps the deposit.
+Set per business: slot interval, minimum notice, maximum days ahead, free-cancellation window, whether customers may reschedule, and whether a late cancellation keeps what was paid online: a deposit or the full price. It does unless the business switches it off.
 
 - Start times are counted from the full hour, not from the start of a shift: with 15 minutes, a shift from 09:10 offers 09:15 first.
 - Minimum notice and days ahead apply to customers and the assistant. People of the business can book any time by hand, see below. Days ahead are calendar days in the time zone of the business; today is day 0.
@@ -247,6 +247,13 @@ Bookly uses Stripe for two separate things. They have separate webhook endpoints
 - Coming back from the form does not mean that it is complete. The status is what Stripe says: after the form the API asks, and later changes arrive as webhooks. An answer that is older than the saved one is dropped.
 - The status is `incomplete`, `in_review`, `ready`, `refused` or `closed`. Only with `ready` can customers pay. A closed account can be replaced by a new one.
 - An owner can disconnect the account, for example because of a wrong country. Bookly then forgets it, but it stays at Stripe, because it belongs to the business. It cannot be connected again.
+
+### What a service costs online
+
+- Each service is paid at the appointment (`none`), with a deposit online and the rest at the appointment (`deposit`), or in full online (`full`). The deposit is part of the price and less than it.
+- A payment can only be added while the Stripe account is `ready`. If it stops being ready later, the setting stays, but customers cannot book the service: it is never offered without its payment.
+- Customers can pay online in the currencies for which Stripe publishes a minimum, and not less than that. The list is in `packages/shared/src/money.ts`. Stripe counts the decimals of all of them as we do, which is not true for others, such as ISK.
+- When the currency of the business changes, deposits are converted like prices. Where the payment would no longer be possible, the service is paid at the appointment.
 
 ### Appointment payment flow
 
@@ -405,7 +412,7 @@ All tables have `id`, `created_at` and, except where noted, `tenant_id`.
 
 | Table | Key columns |
 | --- | --- |
-| `tenants` (no `tenant_id`) | name, slug, timezone, currency, accent_color, logo_key, cover_key, address, phone, contact_email, slot_interval_min, min_notice_min, max_days_ahead, free_cancellation_min, customers_can_reschedule, published_at, reminder_offsets_min, country, stripe_account_id, stripe_account_status, stripe_needs_action, stripe_checked_at |
+| `tenants` (no `tenant_id`) | name, slug, timezone, currency, accent_color, logo_key, cover_key, address, phone, contact_email, slot_interval_min, min_notice_min, max_days_ahead, free_cancellation_min, customers_can_reschedule, keeps_late_payment, published_at, reminder_offsets_min, country, stripe_account_id, stripe_account_status, stripe_needs_action, stripe_checked_at |
 | `memberships` | user_id (foreign key to `auth.users`, deleted with the user), email (copied when joining), role |
 | `invitations` | email, role (admin or staff), token_hash, expires_at, accepted_at |
 | `staff` | name, title, photo_key, membership_id (optional, unique), bookable, position, active |

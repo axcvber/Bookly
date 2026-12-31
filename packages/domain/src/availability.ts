@@ -1,4 +1,4 @@
-import type { Database, TenantTx } from '@bookly/db';
+import type { Database, Service, TenantTx } from '@bookly/db';
 import {
   findSlots,
   mergeSlots,
@@ -50,7 +50,7 @@ export async function findBusiness(tx: TenantTx, tenantId: string): Promise<Book
   return business as BookingBusiness;
 }
 
-export async function findBookableService(tx: TenantTx, id: string) {
+export async function findBookableService(tx: TenantTx, id: string): Promise<Service> {
   const service = await tx.service.findUnique({ where: { id } });
   if (!service?.active) {
     throw new DomainError('SERVICE_NOT_FOUND', 'This service does not exist.');

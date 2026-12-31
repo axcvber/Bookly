@@ -85,7 +85,7 @@ it('shows exactly this, and nothing about the customer', async () => {
     ...{ state: 'upcoming', service: 'Haircut', startsAt, priceMinor: 8500, currency: 'EUR' },
     endsAt: new Date(start + 45 * 60_000).toISOString(),
     staff: person(maren, 'Maren'),
-    policies: { freeCancellationMin: 1440, customersCanReschedule: true },
+    policies: { freeCancellationMin: 1440, customersCanReschedule: true, keepsLatePayment: true },
     freeUntil: new Date(start - 86_400_000).toISOString(),
     ...{ isFree: true, canCancel: true, canMove: true },
     staffChoices: [person(maren, 'Maren'), person(soren, 'Soren')],

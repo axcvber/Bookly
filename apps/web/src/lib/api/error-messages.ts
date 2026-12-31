@@ -34,6 +34,10 @@ const messages: Record<string, string> = {
     'You have upcoming appointments, so the time zone cannot change. Their times would be wrong.',
   CURRENCY_CHANGED:
     'The currency of the business has changed. Close this form, open it again and check the price.',
+  PAYMENT_NOT_VALID:
+    'Customers cannot pay this online any more. Under Services, check the price and the deposit.',
+  PAYMENTS_NOT_READY:
+    'Customers cannot pay you online yet. An owner has to finish the Stripe setup in the settings.',
   SLOT_TAKEN: 'This time was just taken. Choose another one.',
   APPOINTMENT_NOT_FOUND: 'This appointment does not exist any more.',
   APPOINTMENT_NOT_CHANGEABLE:

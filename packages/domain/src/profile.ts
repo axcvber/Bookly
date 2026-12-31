@@ -45,8 +45,8 @@ export async function updateProfile(
       await audit(tx, actor, 'business.profile_changed', { fields: changed });
       if (changed.includes('currency')) {
         const change = { from: before.currency, to: after.currency };
-        const prices = await convertPrices(tx, tenantId, change.from, change.to);
-        await audit(tx, actor, 'business.currency_changed', { ...change, prices });
+        const converted = await convertPrices(tx, tenantId, change.from, change.to);
+        await audit(tx, actor, 'business.currency_changed', { ...change, ...converted });
       }
       return toProfile(after);
     });

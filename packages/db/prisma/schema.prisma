@@ -122,6 +122,8 @@ model Tenant {
   /// Until how long before the start customers can cancel for free, or move it
   freeCancellationMin    Int     @default(1440) @map("free_cancellation_min")
   customersCanReschedule Boolean @default(true) @map("customers_can_reschedule")
+  /// Whether the business keeps what was paid online when a customer cancels later than that
+  keepsLatePayment       Boolean @default(true) @map("keeps_late_payment")
   /// How long before the start customers get reminders. For new and moved appointments.
   reminderOffsetsMin     Int[]   @default([1440]) @map("reminder_offsets_min")
 
@@ -215,23 +217,37 @@ model ServiceCategory {
   @@schema("app")
 }
 
+enum PaymentMode {
+  none
+  deposit
+  /// The whole price
+  full
+
+  @@map("payment_mode")
+  @@schema("app")
+}
+
 /// Archived, never deleted: old appointments refer to them.
 model Service {
-  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  tenantId        String   @map("tenant_id") @db.Uuid
-  categoryId      String?  @map("category_id") @db.Uuid
+  id              String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenantId        String      @map("tenant_id") @db.Uuid
+  categoryId      String?     @map("category_id") @db.Uuid
   name            String
   description     String?
-  durationMin     Int      @map("duration_min")
-  bufferBeforeMin Int      @default(0) @map("buffer_before_min")
-  bufferAfterMin  Int      @default(0) @map("buffer_after_min")
+  durationMin     Int         @map("duration_min")
+  bufferBeforeMin Int         @default(0) @map("buffer_before_min")
+  bufferAfterMin  Int         @default(0) @map("buffer_after_min")
   /// In the currency of the business
-  priceMinor      Int      @map("price_minor")
+  priceMinor      Int         @map("price_minor")
+  /// What customers pay online when they book. The rest is paid at the appointment.
+  paymentMode     PaymentMode @default(none) @map("payment_mode")
+  /// Only for a deposit. Less than the price
+  depositMinor    Int?        @map("deposit_minor")
   /// Within its category. Lower comes first. Numbers may be missing.
   position        Int
   /// False means archived.
-  active          Boolean  @default(true)
+  active          Boolean     @default(true)
 
   tenant       Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   category     ServiceCategory? @relation(fields: [tenantId, categoryId], references: [tenantId, id], onDelete: NoAction, onUpdate: NoAction)
@@ -368,9 +384,9 @@ model TimeOff {
 
 /// Created by their first booking. Erased by making them anonymous, never deleted.
 model Customer {
-  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  tenantId  String   @map("tenant_id") @db.Uuid
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenantId  String    @map("tenant_id") @db.Uuid
   name      String
   /// In lower case. Empty for someone who walked in, or who was erased.
   email     String?

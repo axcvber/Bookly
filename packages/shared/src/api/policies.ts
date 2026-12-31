@@ -17,5 +17,7 @@ export const policiesSchema = z.object({
   freeCancellationMin: z.int().min(0).max(WEEK),
   /** Whether they can move it at all. */
   customersCanReschedule: z.boolean(),
+  /** Whether the business keeps what was paid online when they cancel later than that. */
+  keepsLatePayment: z.boolean(),
 });
 export type Policies = z.output<typeof policiesSchema>;

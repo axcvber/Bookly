@@ -68,11 +68,14 @@ async function newBusiness(currency = 'EUR') {
 describe('services', () => {
   it('start empty, and can be added and changed', async () => {
     const business = await newBusiness();
-    expect(await business.list()).toEqual({ currency: 'EUR', categories: [], services: [] });
+    expect(await business.list()).toEqual({
+      ...{ currency: 'EUR', canTakePayments: false, categories: [], services: [] },
+    });
 
     const service = await business.add({ name: ' Haircut ', description: ' ' });
     const { currency: _, ...fields } = haircut;
-    expect(service).toEqual({ ...fields, id: service.id, active: true });
+    const unpaid = { paymentMode: 'none', depositMinor: null };
+    expect(service).toEqual({ ...fields, ...unpaid, id: service.id, active: true });
 
     const changes = {
       ...{ name: 'Colour', description: 'With a wash', durationMin: 90 },
@@ -109,6 +112,9 @@ describe('services', () => {
     ['priceMinor', 1_000_000_001],
     ['currency', 'EURO'],
     ['categoryId', 'hair'],
+    ['payment', { mode: 'later' }],
+    ['payment', { mode: 'deposit' }],
+    ['payment', { mode: 'deposit', depositMinor: 0 }],
   ])('refuse %s %j', async (field, value) => {
     const business = await newBusiness();
     const { id } = await business.add();
@@ -119,7 +125,9 @@ describe('services', () => {
     ] as const) {
       const response = await business.send(method, path, input);
       expect(response.status).toBe(400);
-      expect((response.body as { issues: string[] }).issues[0]).toMatch(new RegExp(`^${field}: `));
+      expect((response.body as { issues: string[] }).issues[0]).toMatch(
+        new RegExp(`^${field}[:.]`),
+      );
     }
   });
 
@@ -199,6 +207,134 @@ describe('services', () => {
     }
     expect((await other.list()).services).toEqual([foreign]);
     expect((await business.send('post', '/services/x/archive')).status).toBe(400);
+  });
+});
+
+describe('online payments', () => {
+  /** What Stripe said about the account of the business. */
+  const setStripe = (id: string, status: 'ready' | 'in_review' | null) =>
+    api.db.withTenant(id, (tx) =>
+      tx.tenant.update({
+        where: { id },
+        data: {
+          stripeAccountStatus: status,
+          stripeAccountId: status && `acct_${id.replaceAll('-', '')}`,
+          stripeCheckedAt: status && new Date(),
+        },
+      }),
+    );
+  const deposit = (depositMinor: number) => ({ payment: { mode: 'deposit', depositMinor } });
+  const full = { payment: { mode: 'full' } };
+  const codeOf = ({ status, body }: { status: number; body: unknown }) =>
+    `${status} ${(body as { code?: string }).code}`;
+
+  it('need a Stripe account that is ready, also for a service that exists', async () => {
+    const business = await newBusiness();
+    const { id } = await business.add();
+    for (const status of [null, 'in_review'] as const) {
+      await setStripe(business.id, status);
+      expect((await business.list()).canTakePayments).toBe(false);
+      for (const payment of [deposit(2000), full]) {
+        const input = { ...haircut, ...payment };
+        expect(codeOf(await business.send('post', '/services', input))).toBe(
+          '409 PAYMENTS_NOT_READY',
+        );
+        expect(codeOf(await business.send('patch', `/services/${id}`, input))).toBe(
+          '409 PAYMENTS_NOT_READY',
+        );
+      }
+    }
+    expect((await business.list()).services).toHaveLength(1);
+
+    await setStripe(business.id, 'ready');
+    expect((await business.list()).canTakePayments).toBe(true);
+    expect(await business.add(deposit(2000))).toMatchObject({
+      ...{ paymentMode: 'deposit', depositMinor: 2000 },
+    });
+    const changed = await business.send('patch', `/services/${id}`, { ...haircut, ...full });
+    expect(changed.body).toMatchObject({ paymentMode: 'full', depositMinor: null });
+  });
+
+  it('stay when a form does not mention them, also without Stripe', async () => {
+    const business = await newBusiness();
+    await setStripe(business.id, 'ready');
+    const { id } = await business.add(deposit(2000));
+    await setStripe(business.id, null);
+    const path = `/services/${id}`;
+    const kept = { paymentMode: 'deposit', depositMinor: 2000 };
+
+    const renamed = await business.send('patch', path, { ...haircut, name: 'Trim' });
+    expect(renamed.body).toMatchObject({ name: 'Trim', ...kept });
+    // The form of the dashboard sends what was there.
+    const same = await business.send('patch', path, { ...haircut, ...deposit(1500) });
+    expect(same.body).toMatchObject({ ...kept, depositMinor: 1500 });
+    // Another kind of payment is a new one.
+    expect(codeOf(await business.send('patch', path, { ...haircut, ...full }))).toBe(
+      '409 PAYMENTS_NOT_READY',
+    );
+    const none = await business.send('patch', path, { ...haircut, payment: { mode: 'none' } });
+    expect(none.body).toMatchObject({ paymentMode: 'none', depositMinor: null });
+  });
+
+  it('refuse amounts that nobody could pay', async () => {
+    const business = await newBusiness();
+    await setStripe(business.id, 'ready');
+    for (const change of [
+      deposit(49),
+      deposit(8500),
+      deposit(9000),
+      { ...full, priceMinor: 0 },
+      { ...full, priceMinor: 49 },
+    ]) {
+      const response = await business.send('post', '/services', { ...haircut, ...change });
+      expect(codeOf(response)).toBe('422 PAYMENT_NOT_VALID');
+    }
+    // Also when only the price changes.
+    const { id } = await business.add(deposit(2000));
+    const cheaper = { ...haircut, priceMinor: 2000 };
+    expect(codeOf(await business.send('patch', `/services/${id}`, cheaper))).toBe(
+      '422 PAYMENT_NOT_VALID',
+    );
+
+    const iceland = await newBusiness('ISK');
+    await setStripe(iceland.id, 'ready');
+    const króna = { ...haircut, currency: 'ISK', ...full };
+    expect(codeOf(await iceland.send('post', '/services', króna))).toBe('422 PAYMENT_NOT_VALID');
+  });
+
+  it('follow a new currency, or end where they no longer work', async () => {
+    const business = await newBusiness();
+    await setStripe(business.id, 'ready');
+    const kept = await business.add({ name: 'kept', ...deposit(2000) });
+    const small = await business.add({ name: 'small', ...deposit(100) });
+    const rounded = await business.add({ name: 'rounded', priceMinor: 6040, ...deposit(6010) });
+    const whole = await business.add({ name: 'whole', ...full });
+    const payments = async () =>
+      Object.fromEntries(
+        (await business.list()).services.map((item) => [
+          item.id,
+          item.depositMinor ?? item.paymentMode,
+        ]),
+      );
+
+    // In Denmark, the least is 2.50.
+    expect((await business.setCurrency('DKK')).status).toBe(200);
+    const after = { [kept.id]: 2000, [small.id]: 'none', [whole.id]: 'full' };
+    expect(await payments()).toEqual({ ...after, [rounded.id]: 6010 });
+    // 60.40 and 60.10 both become 60, and the least is 50.
+    expect((await business.setCurrency('JPY')).status).toBe(200);
+    expect(await payments()).toEqual({
+      ...{ [kept.id]: 'none', [small.id]: 'none', [whole.id]: 'full', [rounded.id]: 'none' },
+    });
+    expect((await business.setCurrency('ISK')).status).toBe(200);
+    expect(new Set(Object.values(await payments()))).toEqual(new Set(['none']));
+
+    const entries = (await business.actions()).filter(
+      ({ action }) => action === 'business.currency_changed',
+    );
+    expect(entries.map(({ data }) => (data as object)['paymentsRemoved' as never])).toEqual([
+      1, 2, 1,
+    ]);
   });
 });
 
@@ -309,7 +445,9 @@ describe('a new currency', () => {
     const entries = (await business.actions()).filter(
       ({ action }) => action === 'business.currency_changed',
     );
-    expect(entries[0]?.data).toEqual({ from: 'EUR', to: 'USD', prices: 3 });
+    expect(entries[0]?.data).toEqual({
+      ...{ from: 'EUR', to: 'USD', prices: 3, paymentsRemoved: 0 },
+    });
     expect(entries).toHaveLength(4);
   });
 

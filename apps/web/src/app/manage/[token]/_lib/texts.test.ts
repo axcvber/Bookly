@@ -5,7 +5,7 @@ import { cancelText, changesText, describeTime } from './texts';
 const appointment = {
   ...{ startsAt: '2027-01-05T09:00:00.000Z', endsAt: '2027-01-05T09:45:00.000Z' },
   ...{ freeUntil: '2027-01-04T09:00:00.000Z', isFree: true, canMove: true, canCancel: true },
-  policies: { freeCancellationMin: 1440, customersCanReschedule: true },
+  policies: { freeCancellationMin: 1440, customersCanReschedule: true, keepsLatePayment: true },
   business: { timezone: 'Europe/Copenhagen', today: '2026-12-28' },
 } as ManageResponse;
 
@@ -18,7 +18,7 @@ it('says what can still change', () => {
     'Free cancellation until Mon 4 January 2027, 10:00. You can move your appointment until then.',
   );
   expect(changesText({ ...appointment, canMove: false })).toContain('To move your appointment,');
-  const policies = { freeCancellationMin: 0, customersCanReschedule: true };
+  const policies = { freeCancellationMin: 0, customersCanReschedule: true, keepsLatePayment: true };
   expect(changesText({ ...appointment, policies })).toContain('until your appointment starts.');
   const late = { ...appointment, isFree: false, canMove: false };
   expect(changesText(late)).toContain('Free cancellation ended on Mon 4 January 2027, 10:00.');

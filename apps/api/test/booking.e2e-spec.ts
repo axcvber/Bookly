@@ -85,7 +85,7 @@ describe('the booking page', () => {
       ...{ name: business.name, slug: business.slug, address: null, phone: null },
       ...{ contactEmail: null, accentColor: null, logoUrl: null, coverUrl: null },
       ...{ timezone, currency: 'EUR', today: today(), lastDay: addDays(today(), 60) },
-      policies: { freeCancellationMin: 1440, customersCanReschedule: true },
+      policies: { freeCancellationMin: 1440, customersCanReschedule: true, keepsLatePayment: true },
       categories: [],
       services: [
         {

@@ -13,6 +13,49 @@ const digitsByCurrency = new Map(
 
 export const currencyDigits = (currency: string): number => digitsByCurrency.get(currency) ?? 2;
 
+/**
+ * The least that a card payment can be, in minor units, as Stripe publishes it:
+ * https://docs.stripe.com/currencies#minimum-and-maximum-charge-amounts. Customers can only
+ * pay online in these currencies. For all of them, Stripe counts the decimals as we do.
+ */
+const onlineMinimums = new Map(
+  Object.entries({
+    ...{ USD: 50, AED: 200, ARS: 50, AUD: 50, BRL: 50, CAD: 50, CHF: 50, COP: 50, CZK: 1500 },
+    ...{ DKK: 250, EUR: 50, GBP: 30, HKD: 400, HUF: 17500, IDR: 50, ILS: 50, INR: 50 },
+    ...{ JPY: 50, KRW: 50, MXN: 1000, MYR: 200, NOK: 300, NZD: 50, PHP: 50, PLN: 200 },
+    ...{ RON: 200, RUB: 50, SEK: 300, SGD: 50, THB: 1000, ZAR: 50 },
+  }),
+);
+
+/** Undefined when customers cannot pay online in this currency. */
+export const onlineMinimum = (currency: string): number | undefined => onlineMinimums.get(currency);
+
+export interface ServicePayment {
+  priceMinor: number;
+  paymentMode: 'none' | 'deposit' | 'full';
+  /** Only for a deposit */
+  depositMinor: number | null;
+}
+
+/** What a customer pays online when booking. The rest is paid at the appointment. */
+export function dueOnline({ priceMinor, paymentMode, depositMinor }: ServicePayment): number {
+  if (paymentMode === 'none') return 0;
+  return paymentMode === 'full' ? priceMinor : (depositMinor ?? 0);
+}
+
+/** Why customers cannot pay this online, or undefined when they can. */
+export function paymentProblem(
+  service: ServicePayment,
+  currency: string,
+): 'currency' | 'too_low' | 'not_below_price' | undefined {
+  if (service.paymentMode === 'none') return undefined;
+  const minimum = onlineMinimum(currency);
+  if (minimum === undefined) return 'currency';
+  if (dueOnline(service) < minimum) return 'too_low';
+  const isDeposit = service.paymentMode === 'deposit';
+  return isDeposit && dueOnline(service) >= service.priceMinor ? 'not_below_price' : undefined;
+}
+
 /** In minor units. The database checks the same limit. */
 export const MAX_PRICE_MINOR = 1_000_000_000;
 

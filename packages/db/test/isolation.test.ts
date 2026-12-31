@@ -309,6 +309,23 @@ describe('rules on the data', () => {
     ['an endless buffer after', { bufferAfterMin: 241 }, /buffer_after_range/],
     ['a negative price', { priceMinor: -1 }, /price_range/],
     ['an endless price', { priceMinor: 1_000_000_001 }, /price_range/],
+    ['a deposit without an amount', { paymentMode: 'deposit' as const }, /services_deposit/],
+    ['an amount without a deposit', { depositMinor: 100 }, /services_deposit/],
+    [
+      'a deposit of nothing',
+      { paymentMode: 'deposit' as const, depositMinor: 0 },
+      /services_deposit/,
+    ],
+    [
+      'all as a deposit',
+      { paymentMode: 'deposit' as const, depositMinor: 8500 },
+      /services_deposit/,
+    ],
+    [
+      'a payment for nothing',
+      { paymentMode: 'full' as const, priceMinor: 0 },
+      /services_full_payment/,
+    ],
   ])('refuses %s', async (_name, change, error) => {
     const data = { ...service(a.tenantId), ...change };
     await expect(db.withTenant(a.tenantId, (tx) => tx.service.create({ data }))).rejects.toThrow(

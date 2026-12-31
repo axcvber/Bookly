@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { cancellationText, writeLength } from './policy-text.js';
+import { cancellationText, latePaymentText, writeLength } from './policy-text.js';
 
 it.each([
   [30, '30 minutes'],
@@ -35,3 +35,12 @@ it.each([
     expect(cancellationText({ freeCancellationMin, customersCanReschedule })).toBe(expected);
   },
 );
+
+it.each([
+  [1440, true, 'If you cancel later, what you paid online is not refunded.'],
+  [1440, false, 'If you cancel, what you paid online is refunded.'],
+  // Then no cancellation is late.
+  [0, true, 'If you cancel, what you paid online is refunded.'],
+])('says what happens to a payment: %i, %s', (freeCancellationMin, keepsLatePayment, expected) => {
+  expect(latePaymentText({ freeCancellationMin, keepsLatePayment })).toBe(expected);
+});

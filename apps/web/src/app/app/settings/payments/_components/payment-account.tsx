@@ -123,8 +123,9 @@ export function PaymentAccount({ businessId, account, isLinkExpired }: PaymentAc
         pendingLabel="Disconnecting…"
         onConfirm={() => disconnectStripe(businessId)}
       >
-        Customers cannot pay you online until you connect a new account. Bookly cannot connect this
-        one again. It stays at Stripe, with everything that was paid into it.
+        Customers cannot pay you online until you connect a new account, and cannot book services
+        that they have to pay online. Bookly cannot connect this account again. It stays at Stripe,
+        with everything that was paid into it.
       </ConfirmDialog>
     </Panel>
   );
